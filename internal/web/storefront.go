@@ -16,6 +16,7 @@ import (
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/email"
+	"github.com/dukerupert/hiri/internal/platform/logging"
 	mediapkg "github.com/dukerupert/hiri/internal/platform/media"
 	"github.com/dukerupert/hiri/internal/platform/newsletter"
 	"github.com/dukerupert/hiri/internal/platform/ratelimit"
@@ -736,6 +737,21 @@ func (d *Deps) handleShippingPage(w http.ResponseWriter, r *http.Request) {
 	props := storefront.ShippingProps{
 		CartCount:    d.cartItemCountFromCookie(r),
 		CanonicalURL: d.BaseURL + r.URL.Path,
+	}
+	// The rates paragraph quotes the settings checkout charges by. A failed
+	// load still renders the policy page, just without figures.
+	err := store.Tx(r.Context(), d.Pool, func(tx pgx.Tx) error {
+		cfg, err := d.CheckoutService.GetShippingConfig(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		props.RatesKnown = true
+		props.FlatRateCents = cfg.FlatRateCents
+		props.FreeShippingThresholdCents = cfg.FreeShippingThreshold
+		return nil
+	})
+	if err != nil {
+		logging.FromContext(r.Context()).Error("shipping page: load shipping config", "error", err)
 	}
 	if IsHTMX(r) {
 		storefront.ShippingContent(props).Render(r.Context(), w) //nolint:errcheck

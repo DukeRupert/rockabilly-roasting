@@ -1,10 +1,38 @@
 package storefront
 
-import "github.com/dukerupert/hiri/internal/ui/layouts"
+import (
+	"fmt"
+
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
 
 type ShippingProps struct {
 	CartCount    int
 	CanonicalURL string
+	// FlatRateCents and FreeShippingThresholdCents come from the shipping
+	// settings checkout charges by, so this page can't quote a different rule.
+	// RatesKnown is false when the settings could not be loaded; the page then
+	// names no figures rather than guess.
+	RatesKnown                 bool
+	FlatRateCents              int
+	FreeShippingThresholdCents *int
+}
+
+// shippingRatesCopy is the "Shipping rates" paragraph, written from the same
+// settings checkout uses.
+func shippingRatesCopy(props ShippingProps) string {
+	if !props.RatesKnown {
+		return "Your shipping cost is shown at checkout before you pay."
+	}
+	if props.FlatRateCents == 0 {
+		return "Shipping is free on every order."
+	}
+	flat := formatDollarsShort(props.FlatRateCents)
+	if props.FreeShippingThresholdCents == nil {
+		return fmt.Sprintf("Shipping is a flat %s per order.", flat)
+	}
+	return fmt.Sprintf("Shipping is a flat %s per order. Orders of %s or more ship free, counted after any discount.",
+		flat, formatDollarsShort(*props.FreeShippingThresholdCents))
 }
 
 templ ShippingContent(props ShippingProps) {
@@ -29,7 +57,7 @@ templ ShippingContent(props ShippingProps) {
 					<p>Every order is roasted after you place it. We typically roast and ship within 1 to 3 business days so your coffee arrives at peak freshness.</p>
 				}
 				@legalSection("Shipping rates") {
-					<p>Shipping is calculated at checkout based on your location and order weight. Orders over $40 ship free within the contiguous United States.</p>
+					<p>{ shippingRatesCopy(props) }</p>
 				}
 				@legalSection("Delivery times") {
 					<p>Once shipped, delivery typically takes 2 to 5 business days depending on your location. You'll get a tracking number via email as soon as your order ships.</p>

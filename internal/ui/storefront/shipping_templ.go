@@ -24,6 +24,10 @@ type ShippingProps struct {
 	RatesKnown                 bool
 	FlatRateCents              int
 	FreeShippingThresholdCents *int
+	// LocalDelivery and LocalPickup report a free local channel that checkout
+	// offers to addresses in the local zips. Both false: everything ships.
+	LocalDelivery bool
+	LocalPickup   bool
 }
 
 // shippingRatesCopy is the "Shipping rates" paragraph, written from the same
@@ -32,15 +36,35 @@ func shippingRatesCopy(props ShippingProps) string {
 	if !props.RatesKnown {
 		return "Your shipping cost is shown at checkout before you pay."
 	}
-	if props.FlatRateCents == 0 {
+	// A threshold of $0 waives every order, so it reads as free shipping
+	// rather than "orders of $0 or more ship free".
+	threshold := props.FreeShippingThresholdCents
+	if props.FlatRateCents == 0 || (threshold != nil && *threshold <= 0) {
 		return "Shipping is free on every order."
 	}
 	flat := formatDollarsShort(props.FlatRateCents)
-	if props.FreeShippingThresholdCents == nil {
-		return fmt.Sprintf("Shipping is a flat %s per order.", flat)
+	out := fmt.Sprintf("Shipping is a flat %s per order.", flat)
+	if threshold != nil {
+		out += fmt.Sprintf(" Orders of %s or more ship free, counted after any discount.", formatDollarsShort(*threshold))
 	}
-	return fmt.Sprintf("Shipping is a flat %s per order. Orders of %s or more ship free, counted after any discount.",
-		flat, formatDollarsShort(*props.FreeShippingThresholdCents))
+	if local := localFulfillmentCopy(props); local != "" {
+		out += " " + local
+	}
+	return out
+}
+
+// localFulfillmentCopy names the free local options, which a flat-rate
+// sentence alone would hide from shoppers in the local zips.
+func localFulfillmentCopy(props ShippingProps) string {
+	switch {
+	case props.LocalDelivery && props.LocalPickup:
+		return "Local delivery and pickup are free, and checkout offers them when your address is in our delivery area."
+	case props.LocalDelivery:
+		return "Local delivery is free, and checkout offers it when your address is in our delivery area."
+	case props.LocalPickup:
+		return "Pickup at the shop is free, and checkout offers it when your address is in our local area."
+	}
+	return ""
 }
 
 func ShippingContent(props ShippingProps) templ.Component {
@@ -109,7 +133,7 @@ func ShippingContent(props ShippingProps) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(shippingRatesCopy(props))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/shipping.templ`, Line: 60, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/shipping.templ`, Line: 84, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {

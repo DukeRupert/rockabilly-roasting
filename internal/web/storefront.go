@@ -748,6 +748,10 @@ func (d *Deps) handleShippingPage(w http.ResponseWriter, r *http.Request) {
 		props.RatesKnown = true
 		props.FlatRateCents = cfg.FlatRateCents
 		props.FreeShippingThresholdCents = cfg.FreeShippingThreshold
+		// Mirror EligibleLocalMethods: a channel is only offered to a local zip.
+		hasLocalZips := len(cfg.LocalZipCodes) > 0
+		props.LocalDelivery = hasLocalZips && cfg.LocalDeliveryEnabled
+		props.LocalPickup = hasLocalZips && cfg.LocalPickupEnabled
 		return nil
 	})
 	if err != nil {

@@ -81,9 +81,11 @@ templ ShippingContent(props ShippingProps) {
 					<p>We roast small batches every day, and every bag is stamped with its roast date. We typically ship within 1 to 3 business days, so your coffee arrives fresh.</p>
 				}
 				@legalSection("Where we ship") {
+					// The van sentence shows only while checkout would offer delivery
+					// (see ShippingProps). Keep Go comments out of the if block's
+					// lead-in: one there made templ drop the space between sentences.
 					<p>
 						We ship to all 50 states, Alaska and Hawaii included.
-						// Only while checkout would offer it: see ShippingProps.
 						if props.LocalDelivery {
 							In Kennewick, Pasco and Richland, our van also delivers to addresses inside city limits.
 						}

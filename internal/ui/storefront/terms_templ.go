@@ -118,7 +118,7 @@ func TermsContent(props TermsProps) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>We roast to order and typically ship within 1 to 3 business days. Delivery times depend on your location and the carrier. We aren't responsible for delays caused by the shipping carrier once a package has left our facility.</p><p>Risk of loss passes to you upon delivery. If a package is lost or damaged in transit, contact us and we'll work with the carrier to sort it out.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>We roast daily and typically ship within 1 to 3 business days. Delivery times depend on your location and the carrier. We aren't responsible for delays caused by the shipping carrier once a package has left our facility.</p><p>Risk of loss passes to you upon delivery. If a package is lost or damaged in transit, contact us and we'll work with the carrier to sort it out.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

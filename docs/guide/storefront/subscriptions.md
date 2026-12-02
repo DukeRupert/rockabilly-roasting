@@ -6,7 +6,7 @@ Rockabilly Roasting offers a subscription service called **The Daily Grind**. Wh
 
 ## What Is a Coffee Subscription?
 
-A subscription is a recurring coffee delivery. You pick a coffee, choose how often you want it delivered, and we handle the rest. Your coffee is roasted to order before each shipment -- it never sits on a shelf.
+A subscription is a recurring coffee delivery. You pick a coffee, choose how often you want it delivered, and we handle the rest. We roast daily, and every bag is stamped with its roast date.
 
 Key things to know:
 

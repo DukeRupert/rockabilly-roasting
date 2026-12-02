@@ -77,8 +77,11 @@ templ ShippingContent(props ShippingProps) {
 			</header>
 			<!-- Legal body -->
 			<article class="space-y-10">
-				@legalSection("Roasted fresh to order") {
-					<p>Every order is roasted after you place it. We typically roast and ship within 1 to 3 business days so your coffee arrives at peak freshness.</p>
+				@legalSection("Roasted daily") {
+					<p>We roast small batches every day, and every bag is stamped with its roast date. We typically ship within 1 to 3 business days, so your coffee arrives fresh.</p>
+				}
+				@legalSection("Where we ship") {
+					<p>We ship to all 50 states, Alaska and Hawaii included. In Kennewick, Pasco and Richland, our van also delivers to addresses inside city limits.</p>
 				}
 				@legalSection("Shipping rates") {
 					<p>{ shippingRatesCopy(props) }</p>

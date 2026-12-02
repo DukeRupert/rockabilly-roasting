@@ -10,10 +10,13 @@ the shop. Numbering follows theirs (there is no 8).
 - [x] 10. The shipping page and the subscriptions guide say the roast date is
       stamped on every bag
 - [x] 6. Shipping page: "We ship to all 50 states, Alaska and Hawaii included."
-- [x] 7. Shipping page names Kennewick, Pasco and Richland, inside city limits
-- [x] 13. "Small batch" and "specialty grade" were already on the home, about
-      and wholesale pages. No change
-- [x] 14. Footer Friday now 8a to 4p; JSON-LD opening hours match
+- [x] 7. Shipping page names Kennewick, Pasco and Richland, inside city
+      limits, only while local delivery is switched on
+- [x] 13. "Small batch" and "specialty grade" were already on the home and
+      about pages (the wholesale page says "small-batch specialty"). No change
+- [x] 14. Footer Friday now 8a to 4p; JSON-LD opening hours match. The home
+      page's hours strip said "6am – 2pm · Mon – Thu" and now gives the
+      client's full hours
 - [x] 18. Wholesale page: 5 lb minimum, a day's notice, 48 hours over 300 lb
 
 ## Needs code (features)
@@ -44,8 +47,10 @@ the shop. Numbering follows theirs (there is no 8).
       processing" but doesn't name Swiss Water. Edit in admin
 - [ ] WELCOME50's site banner still reads "Black Friday: 50% off your first
       Daily Grind box with code WELCOME50"
-- [ ] 7. Local delivery is decided by ZIP code (`local_zip_codes`), and ZIP
-      codes don't follow city limits. Decide whether that is close enough
+- [ ] 7. Local delivery is decided by ZIP code. Production's list
+      (2026-12-02) also covers Burbank (99323) and West Richland (99353),
+      which the client's answer leaves out, and ZIP codes don't follow city
+      limits. Ask whether to drop those two from the admin shipping settings
 
 ## Waiting on the client
 - [ ] 4. January offer: decide in January

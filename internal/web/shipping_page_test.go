@@ -69,6 +69,7 @@ func TestShippingPageQuotesShippingSettings(t *testing.T) {
 			require.Equal(t, http.StatusOK, rec.Code)
 			assert.Contains(t, rec.Body.String(), want)
 			assert.NotContains(t, rec.Body.String(), "$40")
+			assert.Contains(t, rec.Body.String(), "our van also delivers", "delivery is on, so the van is named")
 		})
 	}
 }
@@ -89,4 +90,5 @@ func TestShippingPageNoLocalZipsNoLocalPromise(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.NotContains(t, rec.Body.String(), "Local delivery")
 	assert.NotContains(t, rec.Body.String(), "Pickup at the shop")
+	assert.NotContains(t, rec.Body.String(), "our van", "no van promise when checkout won't offer delivery")
 }

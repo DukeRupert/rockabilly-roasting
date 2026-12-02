@@ -675,7 +675,7 @@ func ProductContent(props ProductDetailProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if props.Coffee != nil || props.DealersChoice {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Roasted to order &middot; ships within 48 hours</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Roasted daily &middot; ships within 48 hours</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

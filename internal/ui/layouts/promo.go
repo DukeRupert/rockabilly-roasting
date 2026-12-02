@@ -2,6 +2,7 @@ package layouts
 
 import (
 	"context"
+	"strings"
 
 	"github.com/dukerupert/hiri/internal/domain"
 )
@@ -23,4 +24,15 @@ func promoBanners(ctx context.Context) []domain.PromoBanner {
 		return nil
 	}
 	return src()
+}
+
+// promoHasAsterisk reports whether any banner line carries an asterisk, the
+// mark that sends shoppers to the offer limits on the terms page.
+func promoHasAsterisk(banners []domain.PromoBanner) bool {
+	for _, b := range banners {
+		if strings.Contains(b.Text, "*") {
+			return true
+		}
+	}
+	return false
 }

@@ -39,6 +39,9 @@ type CreateDiscountParams struct {
 	Eligibility domain.DiscountEligibility
 	// AppliesTo defaults to one-time orders when empty.
 	AppliesTo domain.DiscountAppliesTo
+	// MaxDiscountCents caps a percentage discount; nil means no cap.
+	MaxDiscountCents *int
+	FreeShipping     bool
 }
 
 // Create inserts a new discount and returns it.
@@ -65,6 +68,8 @@ func (s *DiscountStore) Create(ctx context.Context, tx pgx.Tx, p CreateDiscountP
 		UsageLimit:        string(p.UsageLimit),
 		Eligibility:       string(p.Eligibility),
 		AppliesTo:         string(p.AppliesTo),
+		MaxDiscountCents:  intPtrToInt32Ptr(p.MaxDiscountCents),
+		FreeShipping:      p.FreeShipping,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("insert discount: %w", err)
@@ -96,6 +101,9 @@ type UpdateDiscountParams struct {
 	Eligibility domain.DiscountEligibility
 	// AppliesTo defaults to one-time orders when empty.
 	AppliesTo domain.DiscountAppliesTo
+	// MaxDiscountCents caps a percentage discount; nil means no cap.
+	MaxDiscountCents *int
+	FreeShipping     bool
 }
 
 // Update updates a discount and returns it.
@@ -118,6 +126,8 @@ func (s *DiscountStore) Update(ctx context.Context, tx pgx.Tx, p UpdateDiscountP
 		Active:            p.Active,
 		Eligibility:       string(p.Eligibility),
 		AppliesTo:         string(p.AppliesTo),
+		MaxDiscountCents:  intPtrToInt32Ptr(p.MaxDiscountCents),
+		FreeShipping:      p.FreeShipping,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update discount: %w", err)
@@ -143,7 +153,8 @@ type DiscountFilter struct {
 // List returns discounts matching the given filter (hand-written for dynamic WHERE).
 func (s *DiscountStore) List(ctx context.Context, tx pgx.Tx, f DiscountFilter) ([]domain.Discount, error) {
 	query := `SELECT id, name, description, type, value, minimum_order_cents,
-	                 starts_at, expires_at, active, usage_limit, eligibility, applies_to, is_referral, banner_text, created_at, updated_at
+	                 starts_at, expires_at, active, usage_limit, eligibility, applies_to, is_referral, banner_text,
+	                 max_discount_cents, free_shipping, created_at, updated_at
 	          FROM discounts WHERE true`
 	args := []any{}
 	argN := 1
@@ -180,11 +191,12 @@ func (s *DiscountStore) List(ctx context.Context, tx pgx.Tx, f DiscountFilter) (
 		var d domain.Discount
 		var value int32
 		var startsAt, expiresAt pgtype.Timestamptz
-		var minimumOrderCents *int32
+		var minimumOrderCents, maxDiscountCents *int32
 		var discountType, usageLimit, eligibility, appliesTo string
 		if err := rows.Scan(
 			&d.ID, &d.Name, &d.Description, &discountType, &value, &minimumOrderCents,
-			&startsAt, &expiresAt, &d.Active, &usageLimit, &eligibility, &appliesTo, &d.IsReferral, &d.BannerText, &d.CreatedAt, &d.UpdatedAt,
+			&startsAt, &expiresAt, &d.Active, &usageLimit, &eligibility, &appliesTo, &d.IsReferral, &d.BannerText,
+			&maxDiscountCents, &d.FreeShipping, &d.CreatedAt, &d.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan discount: %w", err)
 		}
@@ -194,6 +206,7 @@ func (s *DiscountStore) List(ctx context.Context, tx pgx.Tx, f DiscountFilter) (
 		d.AppliesTo = domain.DiscountAppliesTo(appliesTo)
 		d.Value = int(value)
 		d.MinimumOrderCents = int32PtrToIntPtr(minimumOrderCents)
+		d.MaxDiscountCents = int32PtrToIntPtr(maxDiscountCents)
 		d.StartsAt = timestampFromPG(startsAt)
 		d.ExpiresAt = timestampFromPG(expiresAt)
 		discounts = append(discounts, d)
@@ -439,6 +452,8 @@ func discountFromRow(r sqlcgen.Discount) *domain.Discount {
 		AppliesTo:         domain.DiscountAppliesTo(r.AppliesTo),
 		IsReferral:        r.IsReferral,
 		BannerText:        r.BannerText,
+		MaxDiscountCents:  int32PtrToIntPtr(r.MaxDiscountCents),
+		FreeShipping:      r.FreeShipping,
 		CreatedAt:         r.CreatedAt,
 		UpdatedAt:         r.UpdatedAt,
 	}

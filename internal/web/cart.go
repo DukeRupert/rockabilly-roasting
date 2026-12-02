@@ -143,6 +143,7 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 
 	var items []storefront.CartItemDisplay
 	var subtotal, discountCents int
+	var coupon *checkoutCartCoupon
 	var shippingConfig *domain.ShippingConfig
 
 	err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
@@ -199,7 +200,7 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 		// on, so the nudge must count it too. Display-only: a missing cart just
 		// means no coupon.
 		if cart, cErr := d.CartService.GetCart(ctx, tx, *cartID); cErr == nil {
-			discountCents, _ = d.appliedCouponDiscount(ctx, tx, cart.AppliedCouponCodeID, subtotal)
+			discountCents, coupon = d.appliedCouponDiscount(ctx, tx, cart.AppliedCouponCodeID, subtotal)
 		}
 
 		shippingConfig, txErr = d.CheckoutService.GetShippingConfig(ctx, tx)
@@ -225,6 +226,9 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 		Subtotal:         subtotal,
 		CartCount:        cartCount,
 		FreeShippingHint: freeShippingHint(shippingConfig, subtotal-discountCents, discountCents > 0),
+	}
+	if coupon != nil && coupon.FreeShipping {
+		props.FreeShippingHint = "Your coupon ships this order free."
 	}
 	if IsHTMX(r) {
 		storefront.CartContent(props).Render(ctx, w)   //nolint:errcheck

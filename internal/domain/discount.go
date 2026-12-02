@@ -96,8 +96,31 @@ type Discount struct {
 	// BannerText is the line staff wrote to promote it in the storefront's
 	// offer strip; empty when it is not promoted.
 	BannerText string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	// MaxDiscountCents caps what a percentage discount takes off one order;
+	// nil means no cap. Fixed amounts never carry one.
+	MaxDiscountCents *int
+	// FreeShipping waives shipping on the order the code is used on.
+	FreeShipping bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+// AmountOff is what d takes off an order with this subtotal, in cents: the
+// percentage or fixed amount, held to the cap, and never more than the
+// subtotal. Every checkout prices a coupon through this, so the cart, the
+// signup and the placed order can't disagree about it.
+func (d *Discount) AmountOff(subtotalCents int) int {
+	var off int
+	switch d.Type {
+	case DiscountTypePercentage:
+		off = subtotalCents * d.Value / 100
+	case DiscountTypeFixedAmount:
+		off = d.Value
+	}
+	if d.MaxDiscountCents != nil {
+		off = min(off, *d.MaxDiscountCents)
+	}
+	return max(min(off, subtotalCents), 0)
 }
 
 // promoCodePattern is the shape a code may take in a promo link

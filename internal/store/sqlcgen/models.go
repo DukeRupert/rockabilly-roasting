@@ -297,6 +297,8 @@ type Discount struct {
 	AppliesTo         string             `json:"applies_to"`
 	IsReferral        bool               `json:"is_referral"`
 	BannerText        string             `json:"banner_text"`
+	MaxDiscountCents  *int32             `json:"max_discount_cents"`
+	FreeShipping      bool               `json:"free_shipping"`
 }
 
 type EmailVerification struct {

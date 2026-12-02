@@ -1,6 +1,6 @@
 -- name: CreateDiscount :one
-INSERT INTO discounts (id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, usage_limit, eligibility, applies_to)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO discounts (id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, usage_limit, eligibility, applies_to, max_discount_cents, free_shipping)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 RETURNING *;
 
 -- name: GetDiscountByID :one
@@ -9,7 +9,8 @@ SELECT * FROM discounts WHERE id = $1;
 -- name: UpdateDiscount :one
 UPDATE discounts
 SET name = $2, description = $3, type = $4, value = $5, minimum_order_cents = $6,
-    starts_at = $7, expires_at = $8, active = $9, eligibility = $10, applies_to = $11, updated_at = now()
+    starts_at = $7, expires_at = $8, active = $9, eligibility = $10, applies_to = $11,
+    max_discount_cents = $12, free_shipping = $13, updated_at = now()
 WHERE id = $1
 RETURNING *;
 

@@ -570,6 +570,16 @@ type createDiscountInput struct {
 	UsageLimit        domain.CouponUsageLimit
 	Eligibility       domain.DiscountEligibility
 	AppliesTo         domain.DiscountAppliesTo
+	MaxDiscountCents  *int
+	FreeShipping      bool
+}
+
+func WithMaxDiscount(cents int) DiscountOption {
+	return func(p *createDiscountInput) { p.MaxDiscountCents = &cents }
+}
+
+func WithFreeShipping() DiscountOption {
+	return func(p *createDiscountInput) { p.FreeShipping = true }
 }
 
 func WithDiscountType(dt domain.DiscountType) DiscountOption {
@@ -639,6 +649,11 @@ func CreateDiscount(t *testing.T, tx pgx.Tx, opts ...DiscountOption) *domain.Dis
 		UsageLimit:        string(input.UsageLimit),
 		Eligibility:       string(input.Eligibility),
 		AppliesTo:         string(input.AppliesTo),
+		FreeShipping:      input.FreeShipping,
+	}
+	if input.MaxDiscountCents != nil {
+		v := int32(*input.MaxDiscountCents)
+		params.MaxDiscountCents = &v
 	}
 	if input.StartsAt != nil {
 		params.StartsAt = pgtype.Timestamptz{Time: *input.StartsAt, Valid: true}
@@ -674,6 +689,8 @@ func CreateDiscount(t *testing.T, tx pgx.Tx, opts ...DiscountOption) *domain.Dis
 		UsageLimit:        domain.CouponUsageLimit(row.UsageLimit),
 		Eligibility:       domain.DiscountEligibility(row.Eligibility),
 		AppliesTo:         domain.DiscountAppliesTo(row.AppliesTo),
+		MaxDiscountCents:  int32PtrToIntPtr(row.MaxDiscountCents),
+		FreeShipping:      row.FreeShipping,
 		CreatedAt:         row.CreatedAt,
 		UpdatedAt:         row.UpdatedAt,
 	}

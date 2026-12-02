@@ -141,6 +141,10 @@ type CreateDiscountParams struct {
 	Eligibility domain.DiscountEligibility
 	// AppliesTo is the kind of order it works on; empty means one-time orders.
 	AppliesTo domain.DiscountAppliesTo
+	// MaxDiscountCents caps a percentage discount; nil means no cap.
+	MaxDiscountCents *int
+	// FreeShipping also waives shipping on the order the code is used on.
+	FreeShipping bool
 }
 
 // CreateWithCode creates a discount and its first coupon code in one step.
@@ -153,6 +157,10 @@ func (s *DiscountService) CreateWithCode(ctx context.Context, tx pgx.Tx, p Creat
 		return nil, ErrDiscountInvalid
 	}
 	if err := validateDiscountShape(p.Type, p.Value); err != nil {
+		return nil, err
+	}
+	capCents, err := discountCap(p.Type, p.MaxDiscountCents)
+	if err != nil {
 		return nil, err
 	}
 	if p.UsageLimit == "" {
@@ -191,6 +199,8 @@ func (s *DiscountService) CreateWithCode(ctx context.Context, tx pgx.Tx, p Creat
 		UsageLimit:        p.UsageLimit,
 		Eligibility:       p.Eligibility,
 		AppliesTo:         p.AppliesTo,
+		MaxDiscountCents:  capCents,
+		FreeShipping:      p.FreeShipping,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create discount: %w", err)
@@ -241,6 +251,20 @@ func validateDiscountShape(t domain.DiscountType, value int) error {
 	return nil
 }
 
+// discountCap checks a discount's cap and returns the one to store. Only a
+// percentage takes a cap: a fixed amount is already its own, so a cap sent
+// with one (the form keeps the field while the type changes) is dropped
+// rather than stored to confuse the next reader.
+func discountCap(t domain.DiscountType, capCents *int) (*int, error) {
+	if capCents == nil || t != domain.DiscountTypePercentage {
+		return nil, nil
+	}
+	if *capCents < 1 {
+		return nil, fmt.Errorf("the most off must be more than $0: %w", ErrDiscountInvalid)
+	}
+	return capCents, nil
+}
+
 // EditDiscountParams holds the editable fields of an existing discount.
 //
 // Active is deliberately absent: activation stays on SetActive so the list's
@@ -260,6 +284,10 @@ type EditDiscountParams struct {
 	Eligibility domain.DiscountEligibility
 	// AppliesTo is editable for the same reason. Empty leaves it as it is.
 	AppliesTo domain.DiscountAppliesTo
+	// MaxDiscountCents and FreeShipping are editable too: they change what
+	// the next order gets, and an order's discount is frozen at checkout.
+	MaxDiscountCents *int
+	FreeShipping     bool
 }
 
 // Update edits an existing discount.
@@ -275,6 +303,10 @@ func (s *DiscountService) Update(ctx context.Context, tx pgx.Tx, id uuid.UUID, p
 		return nil, ErrDiscountInvalid
 	}
 	if err := validateDiscountShape(p.Type, p.Value); err != nil {
+		return nil, err
+	}
+	capCents, err := discountCap(p.Type, p.MaxDiscountCents)
+	if err != nil {
 		return nil, err
 	}
 	if p.Eligibility != "" && !p.Eligibility.Valid() {
@@ -318,6 +350,8 @@ func (s *DiscountService) Update(ctx context.Context, tx pgx.Tx, id uuid.UUID, p
 		Active:            existing.Active,
 		Eligibility:       p.Eligibility,
 		AppliesTo:         p.AppliesTo,
+		MaxDiscountCents:  capCents,
+		FreeShipping:      p.FreeShipping,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update discount: %w", err)

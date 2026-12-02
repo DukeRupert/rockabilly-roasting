@@ -664,6 +664,9 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 		couponNotice     string
 		dropPendingPromo bool
 		couponSignInURL  string
+		// couponFreeShipping: the signup code waives shipping on this first
+		// order, the new member's free first box.
+		couponFreeShipping bool
 	)
 	// The session's customer, if any: the form's email proves nothing, and a
 	// members-only code is held to the session (see app.CouponUse).
@@ -767,9 +770,10 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 			// inflate the panel. The signup order and redemption are the record.
 			switch msg, _, refused := couponRefusal(cErr); {
 			case cErr == nil:
-				discountTotal = calculateDiscountAmount(discount, priced.Subtotal)
+				discountTotal = discount.AmountOff(priced.Subtotal)
 				discountName = discount.Name
 				couponCode = cc.Code
+				couponFreeShipping = discount.FreeShipping
 			case refused:
 				couponNotice = msg
 				if errors.Is(cErr, app.ErrCouponSignInRequired) {
@@ -849,6 +853,11 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 			if shipsWith != nil {
 				shippingCents = 0
 			}
+		}
+		// After the open-shipment lookup, not instead of it: a box packed
+		// with an order on the shelf still has to be recorded as such.
+		if couponFreeShipping {
+			shippingCents = 0
 		}
 
 		return nil

@@ -483,7 +483,7 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, tx pgx.Tx, p PlaceOrde
 		if err != nil {
 			return nil, err
 		}
-		discountAmount = calculateDiscount(appliedDiscount, subtotal)
+		discountAmount = appliedDiscount.AmountOff(subtotal)
 	}
 
 	total := subtotal - discountAmount + p.ShippingCents + p.TaxCents
@@ -762,21 +762,6 @@ func (s *CheckoutService) checkCoupon(ctx context.Context, tx pgx.Tx, coupon *do
 	}
 
 	return discount, nil
-}
-
-// calculateDiscount computes the discount amount based on discount type.
-func calculateDiscount(d *domain.Discount, subtotal int) int {
-	switch d.Type {
-	case domain.DiscountTypePercentage:
-		return subtotal * d.Value / 100
-	case domain.DiscountTypeFixedAmount:
-		if d.Value > subtotal {
-			return subtotal
-		}
-		return d.Value
-	default:
-		return 0
-	}
 }
 
 // ConfirmCheckoutPayment performs the idempotent state transition for a

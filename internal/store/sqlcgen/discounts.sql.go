@@ -117,9 +117,9 @@ func (q *Queries) CreateCouponRedemption(ctx context.Context, arg CreateCouponRe
 }
 
 const createDiscount = `-- name: CreateDiscount :one
-INSERT INTO discounts (id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, usage_limit, eligibility, applies_to)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text
+INSERT INTO discounts (id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, usage_limit, eligibility, applies_to, max_discount_cents, free_shipping)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text, max_discount_cents, free_shipping
 `
 
 type CreateDiscountParams struct {
@@ -135,6 +135,8 @@ type CreateDiscountParams struct {
 	UsageLimit        string             `json:"usage_limit"`
 	Eligibility       string             `json:"eligibility"`
 	AppliesTo         string             `json:"applies_to"`
+	MaxDiscountCents  *int32             `json:"max_discount_cents"`
+	FreeShipping      bool               `json:"free_shipping"`
 }
 
 func (q *Queries) CreateDiscount(ctx context.Context, arg CreateDiscountParams) (Discount, error) {
@@ -151,6 +153,8 @@ func (q *Queries) CreateDiscount(ctx context.Context, arg CreateDiscountParams) 
 		arg.UsageLimit,
 		arg.Eligibility,
 		arg.AppliesTo,
+		arg.MaxDiscountCents,
+		arg.FreeShipping,
 	)
 	var i Discount
 	err := row.Scan(
@@ -170,6 +174,8 @@ func (q *Queries) CreateDiscount(ctx context.Context, arg CreateDiscountParams) 
 		&i.AppliesTo,
 		&i.IsReferral,
 		&i.BannerText,
+		&i.MaxDiscountCents,
+		&i.FreeShipping,
 	)
 	return i, err
 }
@@ -373,7 +379,7 @@ func (q *Queries) GetCouponRedemptionByOrderID(ctx context.Context, orderID uuid
 }
 
 const getDiscountByID = `-- name: GetDiscountByID :one
-SELECT id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text FROM discounts WHERE id = $1
+SELECT id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text, max_discount_cents, free_shipping FROM discounts WHERE id = $1
 `
 
 func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (Discount, error) {
@@ -396,6 +402,8 @@ func (q *Queries) GetDiscountByID(ctx context.Context, id uuid.UUID) (Discount, 
 		&i.AppliesTo,
 		&i.IsReferral,
 		&i.BannerText,
+		&i.MaxDiscountCents,
+		&i.FreeShipping,
 	)
 	return i, err
 }
@@ -429,7 +437,7 @@ func (q *Queries) GetMemberCouponCode(ctx context.Context, arg GetMemberCouponCo
 }
 
 const getReferralDiscount = `-- name: GetReferralDiscount :one
-SELECT id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text FROM discounts WHERE is_referral
+SELECT id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text, max_discount_cents, free_shipping FROM discounts WHERE is_referral
 `
 
 func (q *Queries) GetReferralDiscount(ctx context.Context) (Discount, error) {
@@ -452,12 +460,14 @@ func (q *Queries) GetReferralDiscount(ctx context.Context) (Discount, error) {
 		&i.AppliesTo,
 		&i.IsReferral,
 		&i.BannerText,
+		&i.MaxDiscountCents,
+		&i.FreeShipping,
 	)
 	return i, err
 }
 
 const listBannerDiscounts = `-- name: ListBannerDiscounts :many
-SELECT discounts.id, discounts.name, discounts.description, discounts.type, discounts.value, discounts.minimum_order_cents, discounts.starts_at, discounts.expires_at, discounts.active, discounts.created_at, discounts.updated_at, discounts.usage_limit, discounts.eligibility, discounts.applies_to, discounts.is_referral, discounts.banner_text,
+SELECT discounts.id, discounts.name, discounts.description, discounts.type, discounts.value, discounts.minimum_order_cents, discounts.starts_at, discounts.expires_at, discounts.active, discounts.created_at, discounts.updated_at, discounts.usage_limit, discounts.eligibility, discounts.applies_to, discounts.is_referral, discounts.banner_text, discounts.max_discount_cents, discounts.free_shipping,
        COALESCE((SELECT min(c.code) FROM coupon_codes c
                  WHERE c.discount_id = discounts.id
                    AND c.customer_id IS NULL AND c.redeemed_at IS NULL
@@ -504,6 +514,8 @@ func (q *Queries) ListBannerDiscounts(ctx context.Context) ([]ListBannerDiscount
 			&i.Discount.AppliesTo,
 			&i.Discount.IsReferral,
 			&i.Discount.BannerText,
+			&i.Discount.MaxDiscountCents,
+			&i.Discount.FreeShipping,
 			&i.PromoCode,
 		); err != nil {
 			return nil, err
@@ -788,9 +800,10 @@ func (q *Queries) SetDiscountBannerText(ctx context.Context, arg SetDiscountBann
 const updateDiscount = `-- name: UpdateDiscount :one
 UPDATE discounts
 SET name = $2, description = $3, type = $4, value = $5, minimum_order_cents = $6,
-    starts_at = $7, expires_at = $8, active = $9, eligibility = $10, applies_to = $11, updated_at = now()
+    starts_at = $7, expires_at = $8, active = $9, eligibility = $10, applies_to = $11,
+    max_discount_cents = $12, free_shipping = $13, updated_at = now()
 WHERE id = $1
-RETURNING id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text
+RETURNING id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text, max_discount_cents, free_shipping
 `
 
 type UpdateDiscountParams struct {
@@ -805,6 +818,8 @@ type UpdateDiscountParams struct {
 	Active            bool               `json:"active"`
 	Eligibility       string             `json:"eligibility"`
 	AppliesTo         string             `json:"applies_to"`
+	MaxDiscountCents  *int32             `json:"max_discount_cents"`
+	FreeShipping      bool               `json:"free_shipping"`
 }
 
 func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) (Discount, error) {
@@ -820,6 +835,8 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		arg.Active,
 		arg.Eligibility,
 		arg.AppliesTo,
+		arg.MaxDiscountCents,
+		arg.FreeShipping,
 	)
 	var i Discount
 	err := row.Scan(
@@ -839,6 +856,8 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		&i.AppliesTo,
 		&i.IsReferral,
 		&i.BannerText,
+		&i.MaxDiscountCents,
+		&i.FreeShipping,
 	)
 	return i, err
 }

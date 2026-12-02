@@ -233,8 +233,10 @@ func (s *DiscountService) CreateWithCode(ctx context.Context, tx pgx.Tx, p Creat
 // validateDiscountShape checks a discount's type/value pair. Shared by create
 // and edit so an edit cannot put a discount into a state create would refuse.
 //
-// free_shipping exists in the schema but checkout does not honor it, so it is
-// rejected here rather than allowed to sit in the catalog looking functional.
+// The free_shipping *type* exists in the schema but checkout does not honor
+// it, so it is rejected here rather than allowed to sit in the catalog
+// looking functional. Free shipping is the separate Discount.FreeShipping
+// setting, which works alongside either type.
 func validateDiscountShape(t domain.DiscountType, value int) error {
 	switch t {
 	case domain.DiscountTypePercentage:
@@ -385,19 +387,10 @@ func (s *DiscountService) SetActive(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		return nil
 	}
 
-	updated, err := s.discounts.Update(ctx, tx, store.UpdateDiscountParams{
-		ID:                discount.ID,
-		Name:              discount.Name,
-		Description:       discount.Description,
-		Type:              discount.Type,
-		Value:             discount.Value,
-		MinimumOrderCents: discount.MinimumOrderCents,
-		StartsAt:          discount.StartsAt,
-		ExpiresAt:         discount.ExpiresAt,
-		Active:            active,
-		Eligibility:       discount.Eligibility,
-		AppliesTo:         discount.AppliesTo,
-	})
+	// Writes the flag alone. This used to rewrite the whole row from what it
+	// had read, so every column added later had to be remembered here, and
+	// the cap and free shipping weren't: a deactivate wiped them.
+	updated, err := s.discounts.SetActive(ctx, tx, discount.ID, active)
 	if err != nil {
 		return fmt.Errorf("update discount active: %w", err)
 	}

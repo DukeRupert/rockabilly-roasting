@@ -14,6 +14,11 @@ SET name = $2, description = $3, type = $4, value = $5, minimum_order_cents = $6
 WHERE id = $1
 RETURNING *;
 
+-- name: SetDiscountActive :one
+-- Only the flag: activating or deactivating must leave every rule alone.
+UPDATE discounts SET active = $2, updated_at = now() WHERE id = $1
+RETURNING *;
+
 -- name: DeleteDiscount :exec
 DELETE FROM discounts WHERE id = $1;
 

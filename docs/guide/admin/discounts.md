@@ -28,7 +28,12 @@ Every discount has three settings that decide where its code works, who can use 
 | **Percentage** | Takes a percentage off the subtotal | `15%` |
 | **Fixed Amount** | Takes a flat dollar amount off the subtotal, never more than the subtotal | `$5.00` |
 
-Free-shipping discounts are not available.
+Either type can also:
+
+- **Most off $** -- cap a percentage discount at a dollar amount per order. "50% off, most off $30" takes $9 off an $18 bag and $30 off a $100 box. Blank means no cap. Fixed amounts don't take a cap.
+- **Also ships free** -- waive the shipping charge on the order the code is used on. On a once-per-customer, first-subscription-order code, that is a free first box for each new member.
+
+The referral card members see names both, for example "50% off (up to $30) and free shipping".
 
 ## Creating a Discount
 
@@ -39,6 +44,8 @@ Go to **Admin > Discounts**. The **New Discount** form at the top of the page ha
 - **Type** -- Percentage or Fixed amount.
 - **Value** -- A whole percent (e.g., `20`) or a dollar amount (e.g., `5.00`).
 - **Min order $** -- Optional. The code only works when the subtotal is at least this much.
+- **Most off $** -- Optional. The most a percentage code takes off one order.
+- **Also ships free** -- Tick to waive shipping on the order the code is used on.
 - **How often** -- Single-use or Once per customer. See above. This can't be changed later.
 - **Who can use it** -- Anyone, Daily Grind members only, or New subscribers only.
 - **Order type** -- One-time orders or First subscription order.
@@ -46,14 +53,14 @@ Go to **Admin > Discounts**. The **New Discount** form at the top of the page ha
 
 ## Editing a Discount
 
-Click a discount's name to open its page. The **Edit** panel on the right lets you change the name, a staff-only description, the type and value, the minimum order, **Who can use it**, **Order type**, the **Starts** date and the **Last valid day**.
+Click a discount's name to open its page. The **Edit** panel on the right lets you change the name, a staff-only description, the type and value, the minimum order, **Most off per order**, **Also ships free**, **Who can use it**, **Order type**, the **Starts** date and the **Last valid day**.
 
 - **Starts** -- The code doesn't work before this day.
 - **Last valid day** -- The code works through the end of this day.
 
 Changes only affect future orders. Orders already placed keep the discount they were given.
 
-The **Status** panel turns the discount on or off. An inactive discount can't be used, even if it hasn't expired.
+The **Status** panel turns the discount on or off. An inactive discount can't be used, even if it hasn't expired. Turning it off and on again keeps all its settings.
 
 ## Viewing the Discount List
 
@@ -61,7 +68,7 @@ The list page shows each discount with:
 
 - **Name** -- Click it to open the discount's page.
 - **Code** -- The coupon code. A used-up single-use code is struck through. Once-per-customer codes show how many orders have used them, members-only and new-subscriber discounts say so, and subscription codes say "First subscription order".
-- **Type** and **Value** -- Including the minimum order, if any.
+- **Type** and **Value** -- Including the minimum order, the cap and free shipping, if set.
 - **Status** -- Active or inactive.
 - **Dates** -- The start and expiry dates, if set.
 - **Created** -- When the discount was created (on larger screens).

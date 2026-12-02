@@ -167,3 +167,31 @@ func TestDiscountService_EligibilitySurvivesOtherWrites(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.DiscountEligibilityAnyone, got.Eligibility, "and an edit can change it")
 }
+
+// The cap and free shipping are rules too: turning a discount off and on
+// again must hand back the same offer.
+func TestDiscountService_CapAndFreeShippingSurviveActivation(t *testing.T) {
+	ctx := context.Background()
+	tx := testutil.NewTestTx(t, testPool)
+	svc := app.NewDiscountService(store.NewDiscountStore(), audit.NewAuditWriter(), metrics.NewRegistry())
+	actor := testutil.TestActor()
+	capCents := 3000
+
+	d, err := svc.CreateWithCode(ctx, tx, app.CreateDiscountParams{
+		Name: "Welcome 50", Type: domain.DiscountTypePercentage, Value: 50,
+		Code:             "WELCOME-" + uuid.NewString()[:8],
+		MaxDiscountCents: &capCents, FreeShipping: true,
+	}, actor)
+	require.NoError(t, err)
+
+	for _, active := range []bool{false, true} {
+		require.NoError(t, svc.SetActive(ctx, tx, d.ID, active, actor))
+		got, err := svc.GetDiscount(ctx, tx, d.ID)
+		require.NoError(t, err)
+		assert.Equal(t, active, got.Active)
+		require.NotNil(t, got.MaxDiscountCents, "active=%v keeps the cap", active)
+		assert.Equal(t, 3000, *got.MaxDiscountCents)
+		assert.True(t, got.FreeShipping, "active=%v keeps free shipping", active)
+		assert.Equal(t, 50, got.Value)
+	}
+}

@@ -135,6 +135,15 @@ func (s *DiscountStore) Update(ctx context.Context, tx pgx.Tx, p UpdateDiscountP
 	return discountFromRow(row), nil
 }
 
+// SetActive turns a discount on or off and changes nothing else.
+func (s *DiscountStore) SetActive(ctx context.Context, tx pgx.Tx, id uuid.UUID, active bool) (*domain.Discount, error) {
+	row, err := sqlcgen.New(tx).SetDiscountActive(ctx, sqlcgen.SetDiscountActiveParams{ID: id, Active: active})
+	if err != nil {
+		return nil, fmt.Errorf("set discount active: %w", err)
+	}
+	return discountFromRow(row), nil
+}
+
 // Delete removes a discount by ID.
 func (s *DiscountStore) Delete(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	if err := sqlcgen.New(tx).DeleteDiscount(ctx, id); err != nil {

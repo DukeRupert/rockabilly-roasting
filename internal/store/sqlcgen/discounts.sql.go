@@ -783,6 +783,43 @@ func (q *Queries) ReleaseCouponCodeByOrderID(ctx context.Context, redeemedByOrde
 	return err
 }
 
+const setDiscountActive = `-- name: SetDiscountActive :one
+UPDATE discounts SET active = $2, updated_at = now() WHERE id = $1
+RETURNING id, name, description, type, value, minimum_order_cents, starts_at, expires_at, active, created_at, updated_at, usage_limit, eligibility, applies_to, is_referral, banner_text, max_discount_cents, free_shipping
+`
+
+type SetDiscountActiveParams struct {
+	ID     uuid.UUID `json:"id"`
+	Active bool      `json:"active"`
+}
+
+// Only the flag: activating or deactivating must leave every rule alone.
+func (q *Queries) SetDiscountActive(ctx context.Context, arg SetDiscountActiveParams) (Discount, error) {
+	row := q.db.QueryRow(ctx, setDiscountActive, arg.ID, arg.Active)
+	var i Discount
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Type,
+		&i.Value,
+		&i.MinimumOrderCents,
+		&i.StartsAt,
+		&i.ExpiresAt,
+		&i.Active,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UsageLimit,
+		&i.Eligibility,
+		&i.AppliesTo,
+		&i.IsReferral,
+		&i.BannerText,
+		&i.MaxDiscountCents,
+		&i.FreeShipping,
+	)
+	return i, err
+}
+
 const setDiscountBannerText = `-- name: SetDiscountBannerText :exec
 UPDATE discounts SET banner_text = $2, updated_at = now() WHERE id = $1
 `

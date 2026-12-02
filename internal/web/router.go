@@ -892,7 +892,8 @@ func NewRouter(deps *Deps) http.Handler {
 
 	// Apply middleware stack (outermost runs first)
 	var handler http.Handler = metrics.RecordRoute(mux)
-	handler = deps.withPromoBanners(handler) // reads the session, so inside it
+	handler = redirectTrailingSlash(mux, handler) // /page/ -> /page; see trailing_slash.go
+	handler = deps.withPromoBanners(handler)      // reads the session, so inside it
 	handler = deps.optionalCustomerSession(handler)
 	handler = capturePromoParam(handler) // ?promo=CODE links; see promo_code.go
 	handler = crossOriginProtection(handler)

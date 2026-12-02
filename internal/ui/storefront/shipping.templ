@@ -1,10 +1,62 @@
 package storefront
 
-import "github.com/dukerupert/hiri/internal/ui/layouts"
+import (
+	"fmt"
+
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
 
 type ShippingProps struct {
 	CartCount    int
 	CanonicalURL string
+	// FlatRateCents and FreeShippingThresholdCents come from the shipping
+	// settings checkout charges by, so this page can't quote a different rule.
+	// RatesKnown is false when the settings could not be loaded; the page then
+	// names no figures rather than guess.
+	RatesKnown                 bool
+	FlatRateCents              int
+	FreeShippingThresholdCents *int
+	// LocalDelivery and LocalPickup report a free local channel that checkout
+	// offers to addresses in the local zips. Both false: everything ships.
+	LocalDelivery bool
+	LocalPickup   bool
+}
+
+// shippingRatesCopy is the "Shipping rates" paragraph, written from the same
+// settings checkout uses.
+func shippingRatesCopy(props ShippingProps) string {
+	if !props.RatesKnown {
+		return "Your shipping cost is shown at checkout before you pay."
+	}
+	// A threshold of $0 waives every order, so it reads as free shipping
+	// rather than "orders of $0 or more ship free".
+	threshold := props.FreeShippingThresholdCents
+	if props.FlatRateCents == 0 || (threshold != nil && *threshold <= 0) {
+		return "Shipping is free on every order."
+	}
+	flat := formatDollarsShort(props.FlatRateCents)
+	out := fmt.Sprintf("Shipping is a flat %s per order.", flat)
+	if threshold != nil {
+		out += fmt.Sprintf(" Orders of %s or more ship free, counted after any discount.", formatDollarsShort(*threshold))
+	}
+	if local := localFulfillmentCopy(props); local != "" {
+		out += " " + local
+	}
+	return out
+}
+
+// localFulfillmentCopy names the free local options, which a flat-rate
+// sentence alone would hide from shoppers in the local zips.
+func localFulfillmentCopy(props ShippingProps) string {
+	switch {
+	case props.LocalDelivery && props.LocalPickup:
+		return "Local delivery and pickup are free, and checkout offers them when your address is in our delivery area."
+	case props.LocalDelivery:
+		return "Local delivery is free, and checkout offers it when your address is in our delivery area."
+	case props.LocalPickup:
+		return "Pickup at the shop is free, and checkout offers it when your address is in our local area."
+	}
+	return ""
 }
 
 templ ShippingContent(props ShippingProps) {
@@ -29,7 +81,7 @@ templ ShippingContent(props ShippingProps) {
 					<p>Every order is roasted after you place it. We typically roast and ship within 1 to 3 business days so your coffee arrives at peak freshness.</p>
 				}
 				@legalSection("Shipping rates") {
-					<p>Shipping is calculated at checkout based on your location and order weight. Orders over $40 ship free within the contiguous United States.</p>
+					<p>{ shippingRatesCopy(props) }</p>
 				}
 				@legalSection("Delivery times") {
 					<p>Once shipped, delivery typically takes 2 to 5 business days depending on your location. You'll get a tracking number via email as soon as your order ships.</p>

@@ -16,6 +16,7 @@ import (
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/email"
+	"github.com/dukerupert/hiri/internal/platform/logging"
 	mediapkg "github.com/dukerupert/hiri/internal/platform/media"
 	"github.com/dukerupert/hiri/internal/platform/newsletter"
 	"github.com/dukerupert/hiri/internal/platform/ratelimit"
@@ -737,6 +738,25 @@ func (d *Deps) handleShippingPage(w http.ResponseWriter, r *http.Request) {
 		CartCount:    d.cartItemCountFromCookie(r),
 		CanonicalURL: d.BaseURL + r.URL.Path,
 	}
+	// The rates paragraph quotes the settings checkout charges by. A failed
+	// load still renders the policy page, just without figures.
+	err := store.Tx(r.Context(), d.Pool, func(tx pgx.Tx) error {
+		cfg, err := d.CheckoutService.GetShippingConfig(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		props.RatesKnown = true
+		props.FlatRateCents = cfg.FlatRateCents
+		props.FreeShippingThresholdCents = cfg.FreeShippingThreshold
+		// Mirror EligibleLocalMethods: a channel is only offered to a local zip.
+		hasLocalZips := len(cfg.LocalZipCodes) > 0
+		props.LocalDelivery = hasLocalZips && cfg.LocalDeliveryEnabled
+		props.LocalPickup = hasLocalZips && cfg.LocalPickupEnabled
+		return nil
+	})
+	if err != nil {
+		logging.FromContext(r.Context()).Error("shipping page: load shipping config", "error", err)
+	}
 	if IsHTMX(r) {
 		storefront.ShippingContent(props).Render(r.Context(), w) //nolint:errcheck
 		return
@@ -988,31 +1008,50 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 	storefront.ProductPage(props).Render(ctx, w) //nolint:errcheck
 }
 
+// robotsDisallow is the path list every robots.txt group carries. A crawler
+// obeys only the most specific group that names it and ignores "*", so a named
+// group that leaves a path out lets that crawler into it.
+var robotsDisallow = []string{
+	"/admin/",
+	"/account/",
+	"/cart",
+	"/checkout",
+	"/api/",
+	"/auth/",
+	"/webhooks/",
+	"/wholesale/portal",
+	"/wholesale/checkout",
+	// Filter permutations: an infinite URL space with no index value.
+	// /catalog itself and product detail pages stay crawlable.
+	"/catalog?",
+}
+
+// robotsSlowCrawlers get their own group only to slow them down. They are AI
+// crawlers, not search engines; no search crawler is named or blocked here.
+var robotsSlowCrawlers = []string{"meta-externalagent", "GPTBot"}
+
+// robotsTxt builds the robots.txt body.
+func robotsTxt(baseURL string) string {
+	var b strings.Builder
+	disallow := func() {
+		for _, p := range robotsDisallow {
+			b.WriteString("Disallow: " + p + "\n")
+		}
+	}
+	b.WriteString("User-agent: *\nAllow: /\n\n")
+	disallow()
+	for _, ua := range robotsSlowCrawlers {
+		b.WriteString("\nUser-agent: " + ua + "\nCrawl-delay: 30\n")
+		disallow()
+	}
+	b.WriteString("\nSitemap: " + baseURL + "/sitemap.xml\n")
+	return b.String()
+}
+
 // handleRobotsTxt serves the robots.txt file.
 func (d *Deps) handleRobotsTxt(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	sitemapURL := d.BaseURL + "/sitemap.xml"
-	body := "User-agent: *\nAllow: /\n\n" +
-		"Disallow: /admin/\n" +
-		"Disallow: /account/\n" +
-		"Disallow: /cart\n" +
-		"Disallow: /checkout\n" +
-		"Disallow: /api/\n" +
-		"Disallow: /auth/\n" +
-		"Disallow: /webhooks/\n" +
-		"Disallow: /wholesale/portal\n" +
-		"Disallow: /wholesale/checkout\n" +
-		// Block filter permutations — infinite URL space, no index value.
-		// Crawlers should still index /catalog itself and product detail pages.
-		"Disallow: /catalog?\n\n" +
-		"User-agent: meta-externalagent\n" +
-		"Crawl-delay: 30\n" +
-		"Disallow: /catalog?\n\n" +
-		"User-agent: GPTBot\n" +
-		"Crawl-delay: 30\n" +
-		"Disallow: /catalog?\n\n" +
-		"Sitemap: " + sitemapURL + "\n"
-	w.Write([]byte(body)) //nolint:errcheck
+	w.Write([]byte(robotsTxt(d.BaseURL))) //nolint:errcheck
 }
 
 // handleSitemapXML serves a sitemap with static pages, help articles, and

@@ -10,6 +10,15 @@ func formatCents(cents int) string {
 	return fmt.Sprintf("$%d.%02d", cents/100, cents%100)
 }
 
+// formatDollarsShort formats cents as dollars, dropping ".00" from whole-dollar
+// amounts ($50, but $6.50).
+func formatDollarsShort(cents int) string {
+	if cents%100 == 0 {
+		return fmt.Sprintf("$%d", cents/100)
+	}
+	return formatCents(cents)
+}
+
 // initial returns the first two letters of a title, uppercased, for use as a
 // monogram placeholder when a product has no image. Safe for short titles.
 func initial(title string) string {

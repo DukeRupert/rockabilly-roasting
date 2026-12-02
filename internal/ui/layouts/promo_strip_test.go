@@ -36,4 +36,3 @@ func TestPromoStripOfferTermsLink(t *testing.T) {
 		assert.Contains(t, html, `href="/terms#offers" hx-boost="false"`)
 	}
 }
-

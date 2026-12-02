@@ -440,7 +440,7 @@ func SubscriptionsPage(props SubscriptionsPageProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "The Daily Grind",
+			Title:        "The Daily Grind Coffee Club | Coffee Subscription, Roasted to Order | Rockabilly Roasting Co.",
 			Description:  "Join The Daily Grind — subscribe to your favorite coffee and save on every delivery",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,

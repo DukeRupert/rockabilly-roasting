@@ -120,7 +120,7 @@ func AboutPage(props AboutProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "About",
+			Title:        "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
 			Description:  "About Rockabilly Roasting Co. — small-batch specialty coffee in Kennewick, WA",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,

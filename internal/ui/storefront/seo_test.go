@@ -1,0 +1,70 @@
+package storefront
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/dukerupert/hiri/docs"
+	"github.com/dukerupert/hiri/internal/platform/help"
+)
+
+// Search engines cut descriptions off at about 160 characters; step 9 of
+// the SEO steps doc makes that a hard limit.
+func TestSEODescriptionsFitSnippet(t *testing.T) {
+	for name, table := range map[string]map[string]pageSEO{"product": productSEO, "help": helpArticleSEO} {
+		for slug, s := range table {
+			assert.LessOrEqual(t, len([]rune(s.Description)), 160, "%s %s description is too long", name, slug)
+		}
+	}
+}
+
+// Every title in the tables names the brand, so the layout uses it as
+// written rather than adding the brand a second time.
+func TestSEOTitlesCarryBrand(t *testing.T) {
+	for name, table := range map[string]map[string]pageSEO{"product": productSEO, "help": helpArticleSEO} {
+		for slug, s := range table {
+			assert.Contains(t, s.Title, "Rockabilly Roasting Co.", "%s %s", name, slug)
+		}
+	}
+}
+
+// Rev It Up's and Cascadia's new titles claim "white coffee" and "organic
+// and fair trade", which Kagen has not confirmed. They stay out until he does.
+func TestSEOHoldsUnconfirmedClaims(t *testing.T) {
+	for _, slug := range []string{"rev-it-up", "cascadia"} {
+		_, ok := productSEO[slug]
+		assert.False(t, ok, "%s has unconfirmed claims in its doc title", slug)
+	}
+	for slug, s := range productSEO {
+		for _, claim := range []string{"white coffee", "organic", "fair trade", "WAITING"} {
+			assert.NotContains(t, strings.ToLower(s.Title+" "+s.Description), strings.ToLower(claim), slug)
+		}
+	}
+}
+
+// Every storefront help article has a search title, and none uses a double
+// hyphen (step 9: help page titles use a colon).
+func TestHelpArticleTitles(t *testing.T) {
+	reg, err := help.New(docs.GuideFS)
+	require.NoError(t, err)
+	arts := reg.TOC("storefront")
+	require.NotEmpty(t, arts)
+	for _, a := range arts {
+		title := helpArticleTitle(a.Slug, a.Title)
+		_, ok := helpArticleSEO[a.Slug]
+		assert.True(t, ok, "help article %q has no search title", a.Slug)
+		assert.NotContains(t, title, " - ", a.Slug)
+		assert.NotContains(t, title, "--", a.Slug)
+	}
+	assert.Equal(t, "Brewing: Help", helpArticleTitle("not-in-table", "Brewing"))
+}
+
+func TestProductSEOFallsBack(t *testing.T) {
+	assert.Equal(t, "Ethiopia Light Roast Coffee, Single Origin | Rockabilly Roasting Co.", productPageTitle("ethiopia", "Ethiopia"))
+	assert.Equal(t, "Cascadia", productPageTitle("cascadia", "Cascadia"))
+	// chop-top has a title but its description waits on Jerrod.
+	assert.Equal(t, "long db description", productPageDescription("chop-top", "long db description"))
+}

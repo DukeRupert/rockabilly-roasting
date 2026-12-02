@@ -303,7 +303,7 @@ func ShippingPage(props ShippingProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Shipping & Returns",
+			Title:        "Shipping, Local Delivery and Returns | Rockabilly Roasting Co.",
 			Description:  "Shipping rates, delivery times, and return policy for Rockabilly Roasting Co.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,

@@ -347,8 +347,8 @@ func QuizPage(props QuizProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "What's Your Roast?",
-			Description:  "Six questions, no wrong answers — find your coffee personality and the Rockabilly Roasting subscription to match",
+			Title:        "Coffee Quiz: Find Your Roast in Six Questions | Rockabilly Roasting Co.",
+			Description:  "Not sure which coffee to pick? Answer six quick questions and we'll match you to a Rockabilly roast. Nothing saved, nothing sent.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)

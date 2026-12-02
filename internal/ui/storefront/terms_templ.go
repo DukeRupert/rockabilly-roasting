@@ -346,8 +346,8 @@ func TermsPage(props TermsProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Terms of Service",
-			Description:  "Terms of service for Rockabilly Roasting Co.",
+			Title:        "Terms of Service | Rockabilly Roasting Co.",
+			Description:  "Terms for ordering from Rockabilly Roasting Co., including subscriptions, shipping and refunds.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,15 +39,21 @@ func discountTypeLabel(t domain.DiscountType) string {
 	}
 }
 
-// discountMinimumLabel is the order threshold a discount needs to apply,
-// shown under its value. MinimumOrderCents was settable on the create form and
-// enforced in checkout (see app/checkout.go) but rendered nowhere, so once set
-// it could never be read back — and discounts have no edit page to check it on.
-func discountMinimumLabel(d domain.Discount) string {
-	if d.MinimumOrderCents == nil || *d.MinimumOrderCents <= 0 {
-		return ""
+// discountTermsLabel is what else limits or adds to a discount, shown under
+// its value: the order minimum, the cap and free shipping. Each changes what
+// checkout charges, so each has to be readable without opening the edit form.
+func discountTermsLabel(d domain.Discount) string {
+	var parts []string
+	if d.MinimumOrderCents != nil && *d.MinimumOrderCents > 0 {
+		parts = append(parts, "min "+formatCents(*d.MinimumOrderCents))
 	}
-	return "min " + formatCents(*d.MinimumOrderCents)
+	if d.MaxDiscountCents != nil {
+		parts = append(parts, "at most "+formatCents(*d.MaxDiscountCents)+" off")
+	}
+	if d.FreeShipping {
+		parts = append(parts, "ships free")
+	}
+	return strings.Join(parts, " · ")
 }
 
 // discountUsageLabel says who can use a discount's codes, in the words staff
@@ -220,6 +227,32 @@ templ DiscountListContent(props DiscountListProps) {
 					class="mt-1 block w-full rounded-sm border border-rr-border px-3 py-2 text-sm text-rr-heading placeholder:text-rr-muted focus:border-rr-red focus:ring-1 focus:ring-rr-red focus:outline-none"
 				/>
 			</div>
+			<div class="sm:col-span-1">
+				<label for="discount-max" class="block text-sm font-medium text-rr-body">Most off $</label>
+				<input
+					id="discount-max"
+					name="max_discount"
+					type="text"
+					inputmode="decimal"
+					placeholder="No cap"
+					aria-describedby="discount-max-hint"
+					class="mt-1 block w-full rounded-sm border border-rr-border px-3 py-2 text-sm text-rr-heading placeholder:text-rr-muted focus:border-rr-red focus:ring-1 focus:ring-rr-red focus:outline-none"
+				/>
+				<p id="discount-max-hint" class="mt-1 text-xs text-rr-muted">Percent codes only</p>
+			</div>
+			<div class="sm:col-span-2 flex items-start gap-2 pt-7">
+				<input
+					id="discount-free-shipping"
+					name="free_shipping"
+					type="checkbox"
+					aria-describedby="discount-free-shipping-hint"
+					class="mt-0.5 size-4 rounded-sm border-rr-border text-rr-red focus:ring-rr-red"
+				/>
+				<div>
+					<label for="discount-free-shipping" class="block text-sm font-medium text-rr-body">Also ships free</label>
+					<p id="discount-free-shipping-hint" class="text-xs text-rr-muted">No shipping charge on the order the code is used on</p>
+				</div>
+			</div>
 			<div class="sm:col-span-2">
 				<label for="discount-usage" class="block text-sm font-medium text-rr-body">How often</label>
 				<div class="mt-1 grid grid-cols-1">
@@ -382,8 +415,8 @@ templ DiscountListContent(props DiscountListProps) {
 								</td>
 								<td class="whitespace-nowrap px-3 py-4 text-sm text-rr-heading tabular-nums">
 									{ discountValueDisplay(d) }
-									if discountMinimumLabel(d) != "" {
-										<span class="block text-xs font-normal text-rr-muted">{ discountMinimumLabel(d) }</span>
+									if discountTermsLabel(d) != "" {
+										<span class="block text-xs font-normal text-rr-muted">{ discountTermsLabel(d) }</span>
 									}
 								</td>
 								<td class="whitespace-nowrap px-3 py-4 text-sm">

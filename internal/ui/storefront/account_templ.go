@@ -1627,7 +1627,7 @@ type AccountSubscriptionsProps struct {
 type AccountReferral struct {
 	// Code is the member's own code on the referral offer.
 	Code string
-	// Offer is what a friend gets, e.g. "50% off".
+	// Offer is what a friend gets, e.g. "50% off (up to $30)".
 	Offer string
 	// Friends is how many friends have joined with the code.
 	Friends int
@@ -3828,7 +3828,7 @@ func accountReferralCard(ref AccountReferral) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 293, " their first subscription order with your code. When they join, we&rsquo;ll send you a free bag.</p><div class=\"mt-4 flex flex-wrap items-center gap-3\" x-data=\"{ copied: false }\"><span class=\"font-special text-rust text-xl border-2 border-ink bg-paper px-4 py-2\" style=\"letter-spacing:0.08em;\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 293, " on their first subscription order with your code. When they join, we&rsquo;ll send you a free bag.</p><div class=\"mt-4 flex flex-wrap items-center gap-3\" x-data=\"{ copied: false }\"><span class=\"font-special text-rust text-xl border-2 border-ink bg-paper px-4 py-2\" style=\"letter-spacing:0.08em;\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

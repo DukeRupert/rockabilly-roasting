@@ -64,6 +64,9 @@ type checkoutCartResponse struct {
 type checkoutCartCoupon struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+	// FreeShipping is set when the code also waives shipping, so there is
+	// no threshold to nudge the shopper toward.
+	FreeShipping bool `json:"free_shipping,omitempty"`
 }
 
 type checkoutPrefill struct {
@@ -360,8 +363,10 @@ func (d *Deps) handleCheckoutCart(w http.ResponseWriter, r *http.Request) {
 		if txErr != nil {
 			return fmt.Errorf("get shipping config: %w", txErr)
 		}
-		if remaining, ok := shipCfg.FreeShippingRemaining(resp.Subtotal - discountCents); ok {
-			resp.FreeShippingRemaining = &remaining
+		if coupon == nil || !coupon.FreeShipping {
+			if remaining, ok := shipCfg.FreeShippingRemaining(resp.Subtotal - discountCents); ok {
+				resp.FreeShippingRemaining = &remaining
+			}
 		}
 
 		if customer, ok := auth.CustomerFromContext(ctx); ok {
@@ -771,6 +776,8 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 		chosenMethod    *domain.ShippingMethod
 
 		freeShippingRemaining *int
+		// couponFreeShipping: the applied code waives shipping on this order.
+		couponFreeShipping bool
 	)
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
@@ -838,9 +845,10 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 			})
 			switch msg, label, refused := couponRefusal(ccErr); {
 			case ccErr == nil:
-				discountTotal = calculateDiscountAmount(discount, subtotal)
+				discountTotal = discount.AmountOff(subtotal)
 				discountName = discount.Name
 				couponCode = cc.Code
+				couponFreeShipping = discount.FreeShipping
 			case refused:
 				// Price without it, take it off the cart so the summary and
 				// the next intent agree, and say why. This used to drop the
@@ -934,8 +942,11 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 		eligible := shipCfg.EligibleLocalMethods(shippingAddr.PostalCode)
 		chosenMethod = resolveLocalMethod(eligible, req.ShippingMethod, customer.PreferredLocalFulfillment)
 		shippingTotal = shipCfg.CalculateForMethod(discountedSubtotal, shippingAddr.PostalCode, chosenMethod)
+		if couponFreeShipping {
+			shippingTotal = 0
+		}
 		shippingLabel = shippingDisplayLabel(shipCfg, shippingTotal, shippingAddr.PostalCode, chosenMethod)
-		if chosenMethod == nil || *chosenMethod == domain.ShippingMethodShipped {
+		if !couponFreeShipping && (chosenMethod == nil || *chosenMethod == domain.ShippingMethodShipped) {
 			if remaining, ok := shipCfg.FreeShippingRemaining(discountedSubtotal); ok {
 				freeShippingRemaining = &remaining
 			}
@@ -1191,8 +1202,8 @@ func shippingDisplayLabel(cfg *domain.ShippingConfig, shippingCents int, shipToZ
 		case domain.ShippingMethodLocalDelivery:
 			return "Free local delivery"
 		case domain.ShippingMethodShipped:
-			// Reached only when shippingCents == 0, i.e. the order cleared the
-			// free-shipping threshold, so it really is free shipping.
+			// Reached only when shippingCents == 0: the order cleared the
+			// free-shipping threshold or its coupon waives shipping.
 			return "Free shipping"
 		}
 	}
@@ -1531,22 +1542,7 @@ func (d *Deps) appliedCouponDiscount(ctx context.Context, tx pgx.Tx, couponCodeI
 	if err != nil {
 		return 0, nil
 	}
-	return calculateDiscountAmount(discount, subtotal), &checkoutCartCoupon{Code: cc.Code, Name: discount.Name}
-}
-
-// calculateDiscountAmount computes the discount amount in cents.
-func calculateDiscountAmount(d *domain.Discount, subtotal int) int {
-	switch d.Type {
-	case domain.DiscountTypePercentage:
-		return subtotal * d.Value / 100
-	case domain.DiscountTypeFixedAmount:
-		if d.Value > subtotal {
-			return subtotal
-		}
-		return d.Value
-	default:
-		return 0
-	}
+	return discount.AmountOff(subtotal), &checkoutCartCoupon{Code: cc.Code, Name: discount.Name, FreeShipping: discount.FreeShipping}
 }
 
 func ptrToString(s *string) string {

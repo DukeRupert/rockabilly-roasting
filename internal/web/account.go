@@ -788,10 +788,29 @@ func (d *Deps) accountReferral(ctx context.Context, customer *domain.Customer) *
 }
 
 // referralOfferLabel is what a friend gets, in the words the card uses:
-// "50% off" or "$5.00 off".
+// "50% off" or "$5 off". The cap and free shipping are part of the offer, so the card names them:
+// "50% off (up to $30) and free shipping".
 func referralOfferLabel(d *domain.Discount) string {
+	var label string
 	if d.Type == domain.DiscountTypeFixedAmount {
-		return fmt.Sprintf("$%d.%02d off", d.Value/100, d.Value%100)
+		label = offerDollars(d.Value) + " off"
+	} else {
+		label = fmt.Sprintf("%d%% off", d.Value)
+		if d.MaxDiscountCents != nil {
+			label += " (up to " + offerDollars(*d.MaxDiscountCents) + ")"
+		}
 	}
-	return fmt.Sprintf("%d%% off", d.Value)
+	if d.FreeShipping {
+		label += " and free shipping"
+	}
+	return label
+}
+
+// offerDollars writes cents as dollars, without cents when there are none:
+// "$30", "$7.50".
+func offerDollars(cents int) string {
+	if cents%100 == 0 {
+		return fmt.Sprintf("$%d", cents/100)
+	}
+	return fmt.Sprintf("$%d.%02d", cents/100, cents%100)
 }

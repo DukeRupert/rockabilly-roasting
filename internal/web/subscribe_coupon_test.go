@@ -221,3 +221,58 @@ func TestSubscribePaymentIntent_SignInLinkReturnsToTheBox(t *testing.T) {
 	assert.Equal(t, "/subscribe", next.Path)
 	assert.Equal(t, []string{f.planID.String() + ":" + f.variantID.String() + ":2"}, next.Query()["line"])
 }
+
+// The client's welcome terms: half off the first box, at most $30 off, and
+// the first box ships free.
+func TestSubscribePaymentIntent_CouponCapAndFreeShipping(t *testing.T) {
+	f := newSubscribeFixture(t)
+	capped := func(t *testing.T, opts ...testutil.DiscountOption) string {
+		t.Helper()
+		return newSignupCode(t, append([]testutil.DiscountOption{
+			testutil.WithDiscountValue(50),
+			testutil.WithMaxDiscount(3000),
+			testutil.WithAppliesTo(domain.DiscountAppliesToSubscriptionSignup),
+			testutil.WithEligibility(domain.DiscountEligibilityNewSubscribers),
+			testutil.WithUsageLimit(domain.CouponUsageOncePerCustomer),
+		}, opts...)...)
+	}
+
+	t.Run("one bag is under the cap", func(t *testing.T) {
+		d, _ := newSubscribePaymentDeps(t)
+		withFlatShippingRate(t, d, 0)
+		resp := decodeSubscribeIntent(t, postSubscribePaymentIntent(t, d,
+			subscribePaymentIntentBody(f.planID, f.variantID, 1, withCoupon(capped(t)))))
+		assert.Equal(t, 810, resp.DiscountTotal, "half of 1620")
+	})
+
+	t.Run("a big first box gets no more than the cap", func(t *testing.T) {
+		d, fake := newSubscribePaymentDeps(t)
+		withFlatShippingRate(t, d, 0)
+		resp := decodeSubscribeIntent(t, postSubscribePaymentIntent(t, d,
+			subscribePaymentIntentBody(f.planID, f.variantID, 5, withCoupon(capped(t)))))
+		assert.Equal(t, 8100, resp.Subtotal)
+		assert.Equal(t, 3000, resp.DiscountTotal, "half would be 4050; the cap is 3000")
+		assert.EqualValues(t, resp.Amount, fake.createdIntents[len(fake.createdIntents)-1].AmountCents)
+
+		var discountTotal int
+		require.NoError(t, testPool.QueryRow(context.Background(),
+			`SELECT discount_total FROM orders WHERE stripe_payment_intent_id = $1`,
+			strings.TrimSuffix(resp.ClientSecret, "_secret")).Scan(&discountTotal))
+		assert.Equal(t, 3000, discountTotal, "the placed order agrees with the quote")
+	})
+
+	t.Run("a free-shipping code waives shipping on the first box", func(t *testing.T) {
+		d, _ := newSubscribePaymentDeps(t)
+		withShippingThreshold(t, d, 600, 100000)
+
+		plain := decodeSubscribeIntent(t, postSubscribePaymentIntent(t, d,
+			subscribePaymentIntentBody(f.planID, f.variantID, 1, withCoupon(capped(t)))))
+		require.Equal(t, 600, plain.ShippingTotal, "without the flag the box pays shipping")
+
+		free := decodeSubscribeIntent(t, postSubscribePaymentIntent(t, d,
+			subscribePaymentIntentBody(f.planID, f.variantID, 1, withCoupon(capped(t, testutil.WithFreeShipping())))))
+		assert.Zero(t, free.ShippingTotal)
+		assert.Equal(t, "Free", free.ShippingLabel)
+		assert.Equal(t, free.Subtotal-free.DiscountTotal+free.TaxTotal, free.Amount)
+	})
+}

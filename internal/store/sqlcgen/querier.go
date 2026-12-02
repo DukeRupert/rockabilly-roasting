@@ -339,6 +339,8 @@ type Querier interface {
 	SetCartItemByVariant(ctx context.Context, arg SetCartItemByVariantParams) (CartItem, error)
 	SetCartItemQuantity(ctx context.Context, arg SetCartItemQuantityParams) (CartItem, error)
 	SetDefaultAddress(ctx context.Context, arg SetDefaultAddressParams) error
+	// Only the flag: activating or deactivating must leave every rule alone.
+	SetDiscountActive(ctx context.Context, arg SetDiscountActiveParams) (Discount, error)
 	SetDiscountBannerText(ctx context.Context, arg SetDiscountBannerTextParams) error
 	SetProductCustomerVisibility(ctx context.Context, arg SetProductCustomerVisibilityParams) error
 	SetSubscriptionRenewalPaymentIntent(ctx context.Context, arg SetSubscriptionRenewalPaymentIntentParams) error

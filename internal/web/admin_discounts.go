@@ -160,6 +160,12 @@ func (d *Deps) handleAdminDiscountCreate(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	maxDiscountCents, ok := parseDiscountCap(r.FormValue("max_discount"))
+	if !ok {
+		renderDiscountError(w, r, "Most off per order must be a dollar value.")
+		return
+	}
+
 	usageLimit := domain.CouponUsageLimit(r.FormValue("usage_limit"))
 	if usageLimit == "" {
 		usageLimit = domain.CouponUsageSingleUse
@@ -208,6 +214,8 @@ func (d *Deps) handleAdminDiscountCreate(w http.ResponseWriter, r *http.Request)
 			UsageLimit:        usageLimit,
 			Eligibility:       eligibility,
 			AppliesTo:         appliesTo,
+			MaxDiscountCents:  maxDiscountCents,
+			FreeShipping:      r.FormValue("free_shipping") == "on",
 		}, staffActor(r))
 		return txErr
 	})
@@ -399,6 +407,12 @@ func (d *Deps) handleAdminDiscountUpdate(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	maxDiscountCents, ok := parseDiscountCap(r.FormValue("max_discount"))
+	if !ok {
+		fail("Most off per order must be a dollar value.")
+		return
+	}
+
 	// Blank leaves eligibility as it is; anything else must be a real value.
 	eligibility := domain.DiscountEligibility(r.FormValue("eligibility"))
 	if eligibility != "" && !eligibility.Valid() {
@@ -435,6 +449,8 @@ func (d *Deps) handleAdminDiscountUpdate(w http.ResponseWriter, r *http.Request)
 			ExpiresAt:         expiresAt,
 			Eligibility:       eligibility,
 			AppliesTo:         appliesTo,
+			MaxDiscountCents:  maxDiscountCents,
+			FreeShipping:      r.FormValue("free_shipping") == "on",
 		}, staffActor(r))
 		return txErr
 	})
@@ -510,4 +526,21 @@ func (d *Deps) handleAdminDiscountBanner(w http.ResponseWriter, r *http.Request)
 	default:
 		Error(w, r, err)
 	}
+}
+
+// parseDiscountCap reads the "most off per order" field. Blank or $0 means no
+// cap; anything else must be a dollar value.
+func parseDiscountCap(raw string) (*int, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, true
+	}
+	cents, ok := parseDollars(raw)
+	if !ok || cents < 0 {
+		return nil, false
+	}
+	if cents == 0 {
+		return nil, true
+	}
+	return &cents, true
 }

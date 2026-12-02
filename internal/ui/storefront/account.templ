@@ -573,7 +573,7 @@ type AccountSubscriptionsProps struct {
 type AccountReferral struct {
 	// Code is the member's own code on the referral offer.
 	Code string
-	// Offer is what a friend gets, e.g. "50% off".
+	// Offer is what a friend gets, e.g. "50% off (up to $30)".
 	Offer string
 	// Friends is how many friends have joined with the code.
 	Friends int
@@ -1403,7 +1403,7 @@ templ accountReferralCard(ref AccountReferral) {
 	<section aria-labelledby="referral-heading" class="mb-6 border-2 border-ink bg-cream-hi p-5 sm:p-6 shadow-stamp">
 		<h2 id="referral-heading" class="font-slab text-ink text-lg uppercase" style="letter-spacing:0.02em;">Share the Daily Grind</h2>
 		<p class="mt-2 font-oswald text-ink-soft text-sm max-w-prose" style="letter-spacing:0.04em;">
-			Give a friend { ref.Offer } their first subscription order with your code. When they join, we&rsquo;ll send you a free bag.
+			Give a friend { ref.Offer } on their first subscription order with your code. When they join, we&rsquo;ll send you a free bag.
 		</p>
 		<div class="mt-4 flex flex-wrap items-center gap-3" x-data="{ copied: false }">
 			<span class="font-special text-rust text-xl border-2 border-ink bg-paper px-4 py-2" style="letter-spacing:0.08em;">{ ref.Code }</span>

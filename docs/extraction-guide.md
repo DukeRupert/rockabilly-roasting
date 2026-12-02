@@ -136,7 +136,7 @@ The heart. Read these, write single-channel versions:
     (Stripe two-phase), `Get/UpdateShippingConfig`.
   - Drop: the `isWholesale` parameter threaded through `taxCalculatorForConfig` /
     `CalculateTax` — pass a single retail path. Drop `CreateManualOrder` unless you want
-    admin-created orders. Coupon methods (`ApplyCoupon`, `calculateDiscount`) are optional.
+    admin-created orders. Coupon methods (`ApplyCoupon`, and `domain.Discount.AmountOff` for the math) are optional.
 - `orders.go` — `internal/app/orders.go`. Note the `With*` builder pattern on `OrderService`
   (`WithEmail`, `WithShipments`, etc.) that injects optional deps. Keep the pattern but drop the
   `subscriptions`, `discounts` (unless coupons), `metrics`, and `pricing` (price-match) fields.
@@ -181,7 +181,7 @@ River workers, thin. Keep only:
   and the `CalculateTax` call from `PlaceOrder`. For a tiny hobby shop, dropping it is reasonable —
   confirm your local sales-tax obligations.
 - **Coupons (optional).** If you want a simple "FRIENDS10" code, keep a trimmed `domain.Discount`
-  + `ApplyCoupon`/`calculateDiscount` from `checkout.go`. Drop the wholesale price-list interplay.
+  + `ApplyCoupon` from `checkout.go` and `Discount.AmountOff` from `domain/discount.go`. Drop the wholesale price-list interplay.
 
 ---
 

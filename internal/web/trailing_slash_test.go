@@ -42,9 +42,9 @@ func TestTrailingSlashRedirects(t *testing.T) {
 		{"GET", "/subscriptions", http.StatusOK, ""},         // already clean
 		{"GET", "/static/", http.StatusOK, ""},               // subtree route owns its slash
 		{"GET", "/no-such-page/", http.StatusNotFound, ""},   // nothing to redirect to
-		{"POST", "/cart/add/", http.StatusNotFound, ""},      // never redirect a POST
+		{"POST", "/subscriptions/", http.StatusNotFound, ""}, // left alone; the mux answers 405
 		{"GET", "/subscriptions//", http.StatusNotFound, ""}, // not one clean trailing slash
-		{"GET", "//evil.example/", http.StatusNotFound, ""},  // no protocol-relative redirect
+		{"GET", "//subscriptions/", http.StatusNotFound, ""}, // would be a protocol-relative redirect to host "subscriptions"
 	}
 	for _, c := range cases {
 		t.Run(c.method+" "+c.target, func(t *testing.T) {

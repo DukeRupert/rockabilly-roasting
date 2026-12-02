@@ -80,10 +80,28 @@ func TestSitemapLastModFollowsProducts(t *testing.T) {
 
 	assert.Equal(t, productPageLastMod, byPath["/catalog/guatemala"], "template change is newer than the product")
 	assert.Equal(t, "2027-03-09", byPath["/catalog/cloud-9"], "product edit is newer than the template")
-	for path := range productListingPaths {
-		assert.Equal(t, "2027-03-09", byPath[path], "%s lists products", path)
+	// Its own list, not productListingPaths: a page that shows product
+	// cards but is missing from that map must fail here.
+	for _, path := range []string{"/", "/catalog", "/subscriptions", "/quiz"} {
+		assert.Equal(t, "2027-03-09", byPath[path], "%s shows product cards", path)
 	}
 	assert.Equal(t, pageLastMod["/about"], byPath["/about"], "a page with no products ignores them")
+}
+
+// The public pages search should find are all listed. Pinned here so one
+// dropped from sitemapStaticPaths fails rather than vanishing quietly.
+func TestSitemapListsPublicPages(t *testing.T) {
+	listed := map[string]bool{}
+	for _, e := range sitemapEntries(storefrontArticles(t), nil) {
+		listed[e.Path] = true
+	}
+	for _, path := range []string{
+		"/", "/catalog", "/subscriptions", "/quiz", "/wholesale", "/about",
+		"/help", "/shipping", "/privacy", "/terms",
+		"/help/shopping", "/help/checkout", "/help/subscriptions", "/help/account",
+	} {
+		assert.True(t, listed[path], "%s is missing from the sitemap", path)
+	}
 }
 
 // Cart, checkout, account and code URLs never appear.

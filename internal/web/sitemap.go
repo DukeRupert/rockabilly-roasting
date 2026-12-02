@@ -53,8 +53,8 @@ var sitemapStaticPaths = []string{
 
 // productListingPaths are the pages that show product cards, so a product
 // edit changes them too: their lastmod is the later of their own date and
-// the newest product's.
-var productListingPaths = map[string]bool{"/": true, "/catalog": true, "/subscriptions": true}
+// the newest product's. /quiz renders the subscribable product cards.
+var productListingPaths = map[string]bool{"/": true, "/catalog": true, "/subscriptions": true, "/quiz": true}
 
 type sitemapEntry struct {
 	Path    string

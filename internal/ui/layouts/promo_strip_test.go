@@ -26,7 +26,14 @@ func TestPromoStripOfferTermsLink(t *testing.T) {
 
 	assert.NotContains(t, renderPromoStrip(t, plain), "/terms#offers")
 
-	html := renderPromoStrip(t, plain, starred)
-	assert.Contains(t, html, `href="/terms#offers"`)
-	assert.Contains(t, html, "*Offer terms")
+	// Starred first and last, so checking only one end of the list fails.
+	for _, banners := range [][]domain.PromoBanner{{starred, plain}, {plain, starred}} {
+		html := renderPromoStrip(t, banners...)
+		assert.Contains(t, html, `href="/terms#offers"`)
+		assert.Contains(t, html, "*Offer terms")
+		// Boosted, the link would inherit the body's show:window:top and
+		// land at the top of the terms page instead of on #offers.
+		assert.Contains(t, html, `href="/terms#offers" hx-boost="false"`)
+	}
 }
+

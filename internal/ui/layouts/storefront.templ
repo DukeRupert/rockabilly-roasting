@@ -764,9 +764,11 @@ templ promoStrip(banners []domain.PromoBanner) {
 				}
 				// A banner line with an asterisk points here: its limits, such as
 				// a percentage code's cap, are spelled out on the terms page.
+				// hx-boost="false": a boosted swap inherits the body's
+				// show:window:top, which scrolls back up past #offers.
 				if promoHasAsterisk(banners) {
 					<li class="text-xs font-normal">
-						<a href="/terms#offers" class="underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">*Offer terms</a>
+						<a href="/terms#offers" hx-boost="false" class="underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">*Offer terms</a>
 					</li>
 				}
 			</ul>

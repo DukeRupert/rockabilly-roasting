@@ -43,6 +43,12 @@ templ TermsContent(props TermsProps) {
 				@legalSection("Subscriptions") {
 					<p>Subscriptions renew automatically at the interval you select. The price is shown before you pay. You're charged when you sign up, then on each scheduled order date. You can pause, change, or cancel your subscription anytime from your account page, and there's no fee to cancel. Changes take effect on your next billing cycle.</p>
 				}
+				<!-- The "While supplies last*" note on seasonal subscription lines lands here. -->
+				<div id="seasonal" class="scroll-mt-24">
+					@legalSection("Seasonal coffees") {
+						<p>Seasonal coffees are sold while supplies last.* When a seasonal coffee on your subscription runs out, we'll swap it for a similar roast so your deliveries keep coming. You can change your coffee anytime from your account page.</p>
+					}
+				</div>
 				<!-- The promo strip's "*Offer terms" link lands here. -->
 				<div id="offers" class="scroll-mt-24">
 					@legalSection("Offers & coupon codes") {

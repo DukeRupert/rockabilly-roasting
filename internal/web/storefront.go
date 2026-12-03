@@ -1321,6 +1321,23 @@ func espressoOnly(methods []string) bool {
 	return true
 }
 
+// productIsSeasonal reports whether a product carries the "seasonal"
+// attribute, which marks a limited run sold while supplies last. Subscription
+// lines for such a coffee point the buyer at the terms' seasonal section, which
+// says what happens when it runs out.
+func productIsSeasonal(ctx context.Context, tx pgx.Tx, d *Deps, productID uuid.UUID) (bool, error) {
+	vals, err := d.AttributeService.ListProductAttributeValues(ctx, tx, productID)
+	if err != nil {
+		return false, err
+	}
+	for _, v := range vals {
+		if v.KeySlug == "seasonal" && v.BoolValue() {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // buildCoffeeAttrs converts product attribute values into a CoffeeAttrs for template rendering.
 // Returns nil if no coffee-related attributes are found.
 func buildCoffeeAttrs(vals []domain.ProductAttributeValue) *storefront.CoffeeAttrs {

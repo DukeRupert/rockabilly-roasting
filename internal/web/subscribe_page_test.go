@@ -256,6 +256,77 @@ func TestSubscribeCatalog_ListsSubscribableVariantsAndActivePlans(t *testing.T) 
 	assert.Contains(t, planNames, "Monthly")
 }
 
+// markSeasonal gives a product the "seasonal" boolean attribute, committed, and
+// removes the attribute set again when the test ends.
+func markSeasonal(t *testing.T, d *Deps, productID uuid.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	set, err := d.AttributeService.CreateAttributeSet(ctx, tx, store.CreateAttributeSetParams{
+		Name: "Coffee", Slug: "coffee-" + uuid.New().String()[:8],
+	}, testutil.TestActor())
+	require.NoError(t, err)
+	key, err := d.AttributeService.CreateAttributeKey(ctx, tx, store.CreateAttributeKeyParams{
+		AttributeSetID: set.ID, Name: "Seasonal", Slug: "seasonal",
+		ValueType: domain.AttributeValueTypeBoolean,
+	}, testutil.TestActor())
+	require.NoError(t, err)
+	require.NoError(t, d.AttributeService.AssignAttributeSetToProduct(ctx, tx, productID, set.ID))
+	yes := "true"
+	require.NoError(t, d.AttributeService.SaveProductAttributes(ctx, tx, productID,
+		map[uuid.UUID]store.AttributeValueInput{key.ID: {Value: &yes}}, testutil.TestActor()))
+	require.NoError(t, tx.Commit(ctx))
+	t.Cleanup(func() {
+		tx, err := testPool.Begin(ctx)
+		require.NoError(t, err)
+		require.NoError(t, d.AttributeService.DeleteAttributeSet(ctx, tx, set.ID, testutil.TestActor()))
+		require.NoError(t, tx.Commit(ctx))
+	})
+}
+
+// A seasonal coffee reads "While supplies last*" wherever a subscriber picks or
+// reviews it, the asterisk linking to the terms that say what happens when it
+// runs out. A year-round coffee says nothing of the kind.
+func TestSubscribe_SeasonalCoffeeSaysWhileSuppliesLast(t *testing.T) {
+	f := newMultiLineFixture(t)
+	d := newSubscribeDeps(t)
+	ctx := context.Background()
+
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `UPDATE products SET subscribable = true WHERE id IN ($1, $2)`, f.firstProd, f.secondPr)
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit(ctx))
+	markSeasonal(t, d, f.firstProd)
+
+	t.Run("the picker flags it", func(t *testing.T) {
+		w := getSubscribeCatalog(t, d)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var resp subscribeCatalogResponse
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		byVariant := map[string]subscribeCatalogVariant{}
+		for _, v := range resp.Variants {
+			byVariant[v.VariantID] = v
+		}
+		assert.True(t, byVariant[f.first.String()].Seasonal)
+		assert.False(t, byVariant[f.second.String()].Seasonal)
+	})
+
+	t.Run("its line says while supplies last", func(t *testing.T) {
+		w := getSubscribePage(t, d, lineQuery(f.monthly.ID, f.first, 1), nil)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		assert.Contains(t, w.Body.String(), "While supplies last")
+		assert.Contains(t, w.Body.String(), `href="/terms#seasonal"`)
+	})
+
+	t.Run("a year-round coffee's line does not", func(t *testing.T) {
+		w := getSubscribePage(t, d, lineQuery(f.monthly.ID, f.second, 1), nil)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		assert.NotContains(t, w.Body.String(), "While supplies last")
+	})
+}
+
 func TestParseSubscribeLines(t *testing.T) {
 	weekly, monthly, variant1, variant2 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 

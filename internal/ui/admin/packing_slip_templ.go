@@ -90,7 +90,7 @@ func packingSlipSheet(props PackingSlipProps) templ.Component {
 			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"sheet\"><div class=\"masthead\"><div class=\"brand\"><img src=\"/static/badge-black.png\" alt=\"\" class=\"badge-mark\"><div><div class=\"mark\">Rockabilly <span class=\"accent\">Roasting</span> Co.</div><div class=\"tagline\">Small&mdash;batch. Hand&mdash;packed. Kennewick, WA.</div><div class=\"contact\">101 W Kennewick Ave, Kennewick, WA 99336<br>(509) 585&ndash;2320 &middot; info@rockabillyroasting.com</div></div></div><div class=\"doc-meta\"><div class=\"kind\">Packing Slip</div><div class=\"number\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"sheet\"><div class=\"masthead\"><div class=\"brand\"><img src=\"/static/badge-black.png\" alt=\"\" class=\"badge-mark\"><div><div class=\"mark\">Rockabilly <span class=\"accent\">Roasting</span> Co.</div><div class=\"tagline\">Small&mdash;batch. Hand&mdash;packed. Kennewick, WA.</div><div class=\"contact\">101 W Kennewick Ave, Kennewick, WA 99336<br>(509) 492&ndash;0668 &middot; info@rockabillyroasting.com</div></div></div><div class=\"doc-meta\"><div class=\"kind\">Packing Slip</div><div class=\"number\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -557,7 +557,7 @@ func packingSlipSheet(props PackingSlipProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<div class=\"footer\"><div class=\"thanks\">Thanks for drinking with us.</div><div>Questions? info@rockabillyroasting.com &middot; (509) 585&ndash;2320</div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<div class=\"footer\"><div class=\"thanks\">Thanks for drinking with us.</div><div>Questions? info@rockabillyroasting.com &middot; (509) 492&ndash;0668</div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

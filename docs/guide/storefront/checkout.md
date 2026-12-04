@@ -161,7 +161,7 @@ If you see this error at checkout, your cart may have expired (carts last 30 day
 
 ### "Payment amount does not match order total"
 
-This rare error means the amount Stripe charged does not match what the server calculated. Your payment may need to be reviewed. Contact Rockabilly Roasting at 509-585-2320 or info@rockabillyroasting.com for help.
+This rare error means the amount Stripe charged does not match what the server calculated. Your payment may need to be reviewed. Contact Rockabilly Roasting at 509-492-0668 or info@rockabillyroasting.com for help.
 
 ### Page Loads But Nothing Appears
 

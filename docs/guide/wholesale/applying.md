@@ -61,7 +61,7 @@ When your application is approved, you will receive an email with a link to set 
 
 ## If You Are Declined
 
-If your application is not approved, the team may reach out to you directly with more information. Declined applications include internal notes for the staff but you will not receive an automated rejection notice through the system. If you have not heard back within a few business days, contact the team at the shop (509-585-2320) or through the website contact form.
+If your application is not approved, the team may reach out to you directly with more information. Declined applications include internal notes for the staff but you will not receive an automated rejection notice through the system. If you have not heard back within a few business days, contact the team at the shop (509-492-0668) or through the website contact form.
 
 ## Already Applied?
 

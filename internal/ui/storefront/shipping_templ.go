@@ -304,7 +304,7 @@ func ShippingPage(props ShippingProps) templ.Component {
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
 			Title:        "Shipping, Local Delivery and Returns | Rockabilly Roasting Co.",
-			Description:  "Shipping rates, delivery times, and return policy for Rockabilly Roasting Co.",
+			Description:  "Free shipping on orders of $50 or more, plus free local delivery and pickup in the Tri-Cities. Rates, delivery times and our make-it-right policy.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)

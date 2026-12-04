@@ -5,10 +5,10 @@ package storefront
 // show. Copy comes word for word from Jerrod's page changes docs ("Logan 1A"
 // and "1B"); change it there first.
 //
-// An empty Description keeps the page's current one. That is deliberate for
-// pages whose new description is waiting on approval (over 160 characters,
-// or a claim Kagen has not confirmed). Rev It Up and Cascadia are absent for
-// the same reason: their new titles carry unconfirmed claims.
+// An empty Title or Description keeps the page's current one. That is
+// deliberate where the doc's copy carries a claim Kagen has not confirmed:
+// Rev It Up has a description but no title ("white coffee"), and Cascadia
+// is absent ("organic, fair trade", "decaffeinated without chemicals").
 //
 // A description over 160 characters fails TestSEODescriptionsFitSnippet.
 
@@ -26,12 +26,28 @@ var productSEO = map[string]pageSEO{
 		Title:       "Ethiopia Light Roast Coffee, Single Origin | Rockabilly Roasting Co.",
 		Description: "Single origin Ethiopia, roasted light: lemon citrus, berry and floral notes with a clean, dry finish. Roasted to order in Kennewick, WA. Whole bean or ground.",
 	},
-	// Title only: the new descriptions are over 160 characters and with
-	// Jerrod for trimming.
-	"chop-top":   {Title: "Chop Top Dark Roast Coffee, Roasted to Order | Rockabilly Roasting Co."},
-	"2-stroke":   {Title: "2-Stroke Medium-Dark Roast Coffee and Espresso | Rockabilly Roasting Co."},
-	"bike-blend": {Title: "Bike Blend Medium Roast Coffee, Smooth and Fruity | Rockabilly Roasting Co."},
-	"guatemala":  {Title: "Guatemala Medium-Dark Roast Coffee, Single Origin | Rockabilly Roasting Co."},
+	// Trimmed to 160 characters; Jerrod approved the trims on Dec 3.
+	"chop-top": {
+		Title:       "Chop Top Dark Roast Coffee, Roasted to Order | Rockabilly Roasting Co.",
+		Description: "Chop Top is our dark roast: dark chocolate, raisin and rummy fruit, full and silky, low acidity. Roasted to order in Kennewick, WA. Whole bean or ground.",
+	},
+	"2-stroke": {
+		Title:       "2-Stroke Medium-Dark Roast Coffee and Espresso | Rockabilly Roasting Co.",
+		Description: "2-Stroke is a medium-dark blend from Colombia and Brazil: toasted nuts, chocolate, buttery finish. Great as drip or espresso. Roasted to order in Kennewick, WA.",
+	},
+	"bike-blend": {
+		Title:       "Bike Blend Medium Roast Coffee, Smooth and Fruity | Rockabilly Roasting Co.",
+		Description: "Bike Blend is a medium roast from Ethiopia and Guatemala: milk chocolate, berry and apple, very smooth. Roasted to order in Kennewick, WA. Whole bean or ground.",
+	},
+	"guatemala": {
+		Title:       "Guatemala Medium-Dark Roast Coffee, Single Origin | Rockabilly Roasting Co.",
+		Description: "Single origin Guatemala, roasted medium-dark: milk chocolate, caramel and red apple, malty finish. Roasted to order in Kennewick, WA. Whole bean or ground.",
+	},
+	// Description only: the trim drops "white coffee", but the new title
+	// still says it and waits on Kagen.
+	"rev-it-up": {
+		Description: "Rev It Up: Brazil beans roasted extra light for espresso. Nutty, with almond and peanut butter notes and a tea-like finish. Roasted to order in Kennewick, WA.",
+	},
 }
 
 var helpArticleSEO = map[string]pageSEO{

@@ -26,18 +26,21 @@ func TestSEODescriptionsFitSnippet(t *testing.T) {
 func TestSEOTitlesCarryBrand(t *testing.T) {
 	for name, table := range map[string]map[string]pageSEO{"product": productSEO, "help": helpArticleSEO} {
 		for slug, s := range table {
+			if s.Title == "" {
+				continue // keeps the page's current title
+			}
 			assert.Contains(t, s.Title, "Rockabilly Roasting Co.", "%s %s", name, slug)
 		}
 	}
 }
 
-// Rev It Up's and Cascadia's new titles claim "white coffee" and "organic
-// and fair trade", which Kagen has not confirmed. They stay out until he does.
+// Rev It Up's new title claims "white coffee" and Cascadia's copy claims
+// "organic and fair trade", which Kagen has not confirmed. Rev It Up keeps
+// its current title and Cascadia stays out until he does.
 func TestSEOHoldsUnconfirmedClaims(t *testing.T) {
-	for _, slug := range []string{"rev-it-up", "cascadia"} {
-		_, ok := productSEO[slug]
-		assert.False(t, ok, "%s has unconfirmed claims in its doc title", slug)
-	}
+	_, ok := productSEO["cascadia"]
+	assert.False(t, ok, "cascadia has unconfirmed claims in its doc copy")
+	assert.Empty(t, productSEO["rev-it-up"].Title, "rev-it-up's doc title says white coffee")
 	for slug, s := range productSEO {
 		for _, claim := range []string{"white coffee", "organic", "fair trade", "WAITING"} {
 			assert.NotContains(t, strings.ToLower(s.Title+" "+s.Description), strings.ToLower(claim), slug)
@@ -65,6 +68,7 @@ func TestHelpArticleTitles(t *testing.T) {
 func TestProductSEOFallsBack(t *testing.T) {
 	assert.Equal(t, "Ethiopia Light Roast Coffee, Single Origin | Rockabilly Roasting Co.", productPageTitle("ethiopia", "Ethiopia"))
 	assert.Equal(t, "Cascadia", productPageTitle("cascadia", "Cascadia"))
-	// chop-top has a title but its description waits on Jerrod.
-	assert.Equal(t, "long db description", productPageDescription("chop-top", "long db description"))
+	// rev-it-up has a description but keeps its own title.
+	assert.Equal(t, "Rev It Up", productPageTitle("rev-it-up", "Rev It Up"))
+	assert.Equal(t, "db description", productPageDescription("cascadia", "db description"))
 }

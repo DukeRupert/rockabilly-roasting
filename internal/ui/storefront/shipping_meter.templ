@@ -1,0 +1,61 @@
+package storefront
+
+import "fmt"
+
+// ShippingMeter is the cart's free-shipping meter: how far the basket has
+// come toward free shipping, and the line that says so. Ported from Suriel
+// Tea's cart meter.
+type ShippingMeter struct {
+	// ThresholdCents is the free-shipping threshold. Zero or less means the
+	// order already ships free (a $0 threshold, or a free-shipping coupon).
+	ThresholdCents int
+	// TowardCents is what counts toward the threshold: the subtotal after any
+	// coupon, the same figure checkout prices shipping on.
+	TowardCents int
+	// Hint is the cart's free-shipping line ("You're $32.00 away from free
+	// shipping."), so the bar and the words have one source.
+	Hint string
+}
+
+// Remaining is what is left to spend, never below zero.
+func (m ShippingMeter) Remaining() int {
+	return max(m.ThresholdCents-m.TowardCents, 0)
+}
+
+// Percent is the bar's fill, 0 to 100.
+func (m ShippingMeter) Percent() int {
+	if m.ThresholdCents <= 0 {
+		return 100
+	}
+	return min(max(m.TowardCents*100/m.ThresholdCents, 0), 100)
+}
+
+// meterWidth is the fill's inline width.
+func meterWidth(percent int) string {
+	return fmt.Sprintf("width:%d%%;", min(max(percent, 0), 100))
+}
+
+// shippingMeter is the hint over a bar, or nothing when m is nil. Once the
+// threshold is met the hint reads as a result rather than a nudge.
+templ shippingMeter(m *ShippingMeter) {
+	if m != nil {
+		<div class="space-y-2" data-testid="free-shipping-meter">
+			<p
+				class={ "font-oswald text-xs", templ.KV("text-rust", m.Remaining() > 0), templ.KV("font-bold text-ink", m.Remaining() == 0) }
+				style="letter-spacing:0.06em;"
+			>
+				{ m.Hint }
+			</p>
+			<div
+				role="progressbar"
+				aria-label="Toward free shipping"
+				aria-valuemin="0"
+				aria-valuemax="100"
+				aria-valuenow={ fmt.Sprint(m.Percent()) }
+				class="h-3 border-2 border-ink bg-paper overflow-hidden"
+			>
+				<div class="h-full bg-rust" style={ meterWidth(m.Percent()) }></div>
+			</div>
+		</div>
+	}
+}

@@ -25,6 +25,6 @@ The crew at Rockabilly Roasting Co.
 ------------------------------------------
 {{.StoreName}}
 101 W Kennewick Ave, Kennewick WA
-(509) 585-2320
+(509) 492-0668
 {{.StoreURL}}
 {{end}}

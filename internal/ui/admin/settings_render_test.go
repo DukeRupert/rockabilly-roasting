@@ -40,7 +40,7 @@ func healthyShipping() ShippingSettings {
 		OriginZip:               "99336",
 		OriginCountry:           "US",
 		OriginEmail:             "shop@example.com",
-		OriginPhone:             "5095852320",
+		OriginPhone:             "5094920668",
 	}
 }
 

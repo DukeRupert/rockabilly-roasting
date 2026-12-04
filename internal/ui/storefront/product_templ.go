@@ -1846,8 +1846,8 @@ func ProductPage(props ProductDetailProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        props.Product.Title,
-			Description:  props.Product.Description,
+			Title:        productPageTitle(props.Product.Slug, props.Product.Title),
+			Description:  productPageDescription(props.Product.Slug, props.Product.Description),
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 			OGImage:      props.OGImage,

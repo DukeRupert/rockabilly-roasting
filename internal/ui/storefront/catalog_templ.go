@@ -2386,7 +2386,7 @@ func CatalogPage(props CatalogPageProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Shop",
+			Title:        "Fresh Roasted Coffee Beans, Whole Bean or Ground | Rockabilly Roasting Co.",
 			Description:  "Browse our collection of products",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,

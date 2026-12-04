@@ -2,6 +2,7 @@ package layouts
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/auth"
@@ -58,8 +59,17 @@ func (p StorefrontProps) ogType() string {
 	return "website"
 }
 
+// brandName is the site name every page title carries.
+const brandName = "Rockabilly Roasting Co."
+
+// fullTitle is the page's <title>. A title that already names the brand,
+// as the search titles from the page changes doc do, is used as written;
+// any other gets " | Rockabilly Roasting Co." added.
 func (p StorefrontProps) fullTitle() string {
-	return p.Title + " - Rockabilly Roasting Co."
+	if strings.Contains(p.Title, brandName) {
+		return p.Title
+	}
+	return p.Title + " | " + brandName
 }
 
 templ Storefront(props StorefrontProps) {
@@ -157,7 +167,7 @@ templ Storefront(props StorefrontProps) {
 					window.rrTrack(evt.detail.name, evt.detail.params || {});
 				});
 			</script>
-			<title>{ props.Title } - Rockabilly Roasting Co.</title>
+			<title>{ props.fullTitle() }</title>
 			if props.Description != "" {
 				<meta name="description" content={ props.Description }/>
 			}

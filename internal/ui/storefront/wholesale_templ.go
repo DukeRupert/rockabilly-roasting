@@ -84,7 +84,7 @@ func WholesalePage(props WholesaleProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Wholesale & White Label",
+			Title:        "Wholesale Coffee and White Label Roasting in Washington | Rockabilly Roasting Co.",
 			Description:  "Wholesale coffee and white label roasting for cafes, restaurants, and brands",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,

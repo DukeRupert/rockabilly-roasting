@@ -67,6 +67,43 @@ func localFulfillmentCopy(props ShippingProps) string {
 	return ""
 }
 
+// shippingMetaDescription is the page's search description, built from the
+// same settings as shippingRatesCopy so search results can't promise free
+// shipping or a local option checkout won't give. With the shop's settings
+// ($50 threshold, delivery and pickup on) it is the copy Jerrod approved on
+// Dec 3, word for word.
+func shippingMetaDescription(props ShippingProps) string {
+	const tail = "Rates, delivery times and our make-it-right policy."
+	ship := ""
+	if props.RatesKnown {
+		threshold := props.FreeShippingThresholdCents
+		switch {
+		case props.FlatRateCents == 0 || (threshold != nil && *threshold <= 0):
+			ship = "Free shipping on every order"
+		case threshold != nil:
+			ship = fmt.Sprintf("Free shipping on orders of %s or more", formatDollarsShort(*threshold))
+		}
+	}
+	local := ""
+	switch {
+	case props.LocalDelivery && props.LocalPickup:
+		local = "free local delivery and pickup in the Tri-Cities"
+	case props.LocalDelivery:
+		local = "free local delivery in the Tri-Cities"
+	case props.LocalPickup:
+		local = "free pickup in the Tri-Cities"
+	}
+	switch {
+	case ship != "" && local != "":
+		return ship + ", plus " + local + ". " + tail
+	case ship != "":
+		return ship + ". " + tail
+	case local != "":
+		return "F" + local[1:] + ". " + tail
+	}
+	return "Shipping rates, delivery times and our make-it-right policy at Rockabilly Roasting Co."
+}
+
 func ShippingContent(props ShippingProps) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -165,7 +202,7 @@ func ShippingContent(props ShippingProps) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(shippingRatesCopy(props))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/shipping.templ`, Line: 95, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/shipping.templ`, Line: 132, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -303,8 +340,8 @@ func ShippingPage(props ShippingProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Shipping & Returns",
-			Description:  "Shipping rates, delivery times, and return policy for Rockabilly Roasting Co.",
+			Title:        "Shipping, Local Delivery and Returns | Rockabilly Roasting Co.",
+			Description:  shippingMetaDescription(props),
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)

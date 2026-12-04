@@ -250,8 +250,8 @@ func PrivacyPage(props PrivacyProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Privacy Policy",
-			Description:  "How Rockabilly Roasting Co. handles your data.",
+			Title:        "Privacy Policy | Rockabilly Roasting Co.",
+			Description:  "What Rockabilly Roasting Co. collects, who we share it with and how to opt out.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)

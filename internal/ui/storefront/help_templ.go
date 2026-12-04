@@ -147,8 +147,8 @@ func HelpIndexPage(props HelpIndexProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Help Center",
-			Description:  "Help and guides for Rockabilly Roasting Co.",
+			Title:        "Help Center | Rockabilly Roasting Co.",
+			Description:  "Guides for shopping, checkout, The Daily Grind and your account at Rockabilly Roasting Co.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
@@ -342,8 +342,8 @@ func HelpArticlePage(props HelpArticleProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        props.Article.Title + " - Help",
-			Description:  "Help: " + props.Article.Title,
+			Title:        helpArticleTitle(props.Article.Slug, props.Article.Title),
+			Description:  helpArticleDescription(props.Article.Slug, props.Article.Title),
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)

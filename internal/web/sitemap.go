@@ -19,30 +19,32 @@ import (
 // the same commit as a copy change to the page's template or help article,
 // and leave it alone for refactors that change nothing a reader sees.
 //
-// Seeded on 2026-12-01 from the last commit to each page's source.
+// Seeded on 2026-12-01 from the last commit to each page's source. Every
+// page moved to 2026-12-04 with #91, which rewrote each page's <title> and
+// many descriptions.
 // TestSitemapEveryPageHasLastMod fails if a sitemap page has no entry.
 var pageLastMod = map[string]string{
-	"/":              "2026-07-12", // home.templ
-	"/catalog":       "2026-04-26", // catalog.templ
-	"/subscriptions": "2026-07-12", // subscriptions.templ
-	"/quiz":          "2026-07-12", // quiz.templ
-	"/wholesale":     "2026-06-04", // wholesale.templ
-	"/about":         "2026-04-24", // about.templ
-	"/help":          "2026-04-24", // help.templ
-	"/shipping":      "2026-04-24", // shipping.templ
-	"/privacy":       "2026-11-27", // privacy.templ
-	"/terms":         "2026-04-24", // terms.templ
+	"/":              "2026-12-04", // home.templ
+	"/catalog":       "2026-12-04", // catalog.templ
+	"/subscriptions": "2026-12-04", // subscriptions.templ
+	"/quiz":          "2026-12-04", // quiz.templ
+	"/wholesale":     "2026-12-04", // wholesale.templ
+	"/about":         "2026-12-04", // about.templ
+	"/help":          "2026-12-04", // help.templ
+	"/shipping":      "2026-12-04", // shipping.templ
+	"/privacy":       "2026-12-04", // privacy.templ
+	"/terms":         "2026-12-04", // terms.templ
 
-	"/help/shopping":      "2026-03-17", // docs/guide/storefront/shopping.md
-	"/help/checkout":      "2026-11-27", // docs/guide/storefront/checkout.md
-	"/help/subscriptions": "2026-11-27", // docs/guide/storefront/subscriptions.md
-	"/help/account":       "2026-09-16", // docs/guide/storefront/account.md
+	"/help/shopping":      "2026-12-04", // docs/guide/storefront/shopping.md
+	"/help/checkout":      "2026-12-04", // docs/guide/storefront/checkout.md
+	"/help/subscriptions": "2026-12-04", // docs/guide/storefront/subscriptions.md
+	"/help/account":       "2026-12-04", // docs/guide/storefront/account.md
 }
 
 // productPageLastMod is the date product.templ's shared copy last changed.
 // A product page's lastmod is the later of this and the product's own
 // UpdatedAt, since either one changes what the page says.
-const productPageLastMod = "2026-11-24"
+const productPageLastMod = "2026-12-04" // #91: product titles and descriptions
 
 // sitemapStaticPaths lists the static pages in the sitemap, in order.
 // Cart, checkout, account and code URLs are deliberately absent.

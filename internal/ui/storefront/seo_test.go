@@ -72,3 +72,23 @@ func TestProductSEOFallsBack(t *testing.T) {
 	assert.Equal(t, "Rev It Up", productPageTitle("rev-it-up", "Rev It Up"))
 	assert.Equal(t, "db description", productPageDescription("cascadia", "db description"))
 }
+
+// An entry with only a title, or only a description, keeps the page's own
+// value for the other. No live entry is half-filled, so the test adds its own.
+func TestSEOEmptyFieldsFallBack(t *testing.T) {
+	productSEO["zz-title-only"] = pageSEO{Title: "T | Rockabilly Roasting Co."}
+	productSEO["zz-desc-only"] = pageSEO{Description: "D"}
+	helpArticleSEO["zz-title-only"] = pageSEO{Title: "T | Help | Rockabilly Roasting Co."}
+	helpArticleSEO["zz-desc-only"] = pageSEO{Description: "D"}
+	t.Cleanup(func() {
+		delete(productSEO, "zz-title-only")
+		delete(productSEO, "zz-desc-only")
+		delete(helpArticleSEO, "zz-title-only")
+		delete(helpArticleSEO, "zz-desc-only")
+	})
+
+	assert.Equal(t, "db description", productPageDescription("zz-title-only", "db description"))
+	assert.Equal(t, "DB Title", productPageTitle("zz-desc-only", "DB Title"))
+	assert.Equal(t, "Help: Brewing", helpArticleDescription("zz-title-only", "Brewing"))
+	assert.Equal(t, "Brewing: Help", helpArticleTitle("zz-desc-only", "Brewing"))
+}

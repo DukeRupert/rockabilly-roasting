@@ -3,7 +3,8 @@ package storefront
 // Search titles and descriptions for pages whose copy lives in the database
 // or in help Markdown, where the visible heading is not what search should
 // show. Copy comes word for word from Jerrod's page changes docs ("Logan 1A"
-// and "1B"); change it there first.
+// and "1B"), except the trimmed product descriptions, which come from the
+// trims he approved by email on Dec 3; check copy changes with him first.
 //
 // An empty Title or Description keeps the page's current one. That is
 // deliberate where the doc's copy carries a claim Kagen has not confirmed:

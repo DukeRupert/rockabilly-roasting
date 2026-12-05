@@ -37,6 +37,24 @@ func freeShippingHint(cfg *domain.ShippingConfig, qualifyingCents int, couponApp
 	return fmt.Sprintf("You're $%.2f away from free shipping.", float64(remaining)/100)
 }
 
+// cartShippingMeter is the cart's free-shipping meter, or nil when there is
+// nothing to show: no threshold set and no coupon that ships free. It
+// measures qualifyingCents, the subtotal after any coupon, as the hint does,
+// and carries the hint as its words. A coupon that ships free fills the bar.
+func cartShippingMeter(cfg *domain.ShippingConfig, qualifyingCents int, couponApplied, couponShipsFree bool) *storefront.ShippingMeter {
+	if couponShipsFree {
+		return &storefront.ShippingMeter{TowardCents: qualifyingCents, Hint: "Your coupon ships this order free."}
+	}
+	if cfg == nil || cfg.FreeShippingThreshold == nil {
+		return nil
+	}
+	return &storefront.ShippingMeter{
+		ThresholdCents: *cfg.FreeShippingThreshold,
+		TowardCents:    qualifyingCents,
+		Hint:           freeShippingHint(cfg, qualifyingCents, couponApplied),
+	}
+}
+
 const cartCookieName = "cart_id"
 
 // lastOrderCookieName carries the just-placed order number from the checkout
@@ -221,14 +239,12 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 	}
 
 	props := storefront.CartPageProps{
-		CartID:           *cartID,
-		Items:            items,
-		Subtotal:         subtotal,
-		CartCount:        cartCount,
-		FreeShippingHint: freeShippingHint(shippingConfig, subtotal-discountCents, discountCents > 0),
-	}
-	if coupon != nil && coupon.FreeShipping {
-		props.FreeShippingHint = "Your coupon ships this order free."
+		CartID:    *cartID,
+		Items:     items,
+		Subtotal:  subtotal,
+		CartCount: cartCount,
+		FreeShipping: cartShippingMeter(shippingConfig, subtotal-discountCents, discountCents > 0,
+			coupon != nil && coupon.FreeShipping),
 	}
 	if IsHTMX(r) {
 		storefront.CartContent(props).Render(ctx, w)   //nolint:errcheck

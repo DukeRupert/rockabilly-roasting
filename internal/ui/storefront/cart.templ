@@ -26,7 +26,7 @@ type CartPageProps struct {
 	Items              []CartItemDisplay
 	Subtotal           int
 	CartCount          int
-	FreeShippingHint   string // e.g. "Spend $12.00 more for free shipping"; "" if unused
+	FreeShipping       *ShippingMeter // nil when no threshold is set and no coupon ships free
 }
 
 // cartRef renders the cart's short reference — the first 8 hex chars of the
@@ -224,6 +224,11 @@ templ CartContent(props CartPageProps) {
 					<aside class="lg:col-span-1">
 						<div class="border-2 border-ink bg-cream-hi shadow-stamp p-6 sm:p-7 lg:sticky lg:top-24">
 							<p class="font-oswald font-bold text-candle text-[11px] mb-4 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">Summary</p>
+							if props.FreeShipping != nil {
+								<div class="mb-5">
+									@shippingMeter(props.FreeShipping)
+								</div>
+							}
 							<dl class="space-y-2.5">
 								<div class="flex items-baseline justify-between">
 									<dt class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Subtotal</dt>
@@ -233,11 +238,6 @@ templ CartContent(props CartPageProps) {
 									<dt class="font-oswald text-chrome-deep text-sm" style="letter-spacing:0.04em;">Shipping</dt>
 									<dd class="font-special text-chrome-deep text-sm">At checkout</dd>
 								</div>
-								if props.FreeShippingHint != "" {
-									<p class="font-oswald text-rust text-xs" style="letter-spacing:0.06em;">
-										{ props.FreeShippingHint }
-									</p>
-								}
 								<div class="flex items-baseline justify-between">
 									<dt class="font-oswald text-chrome-deep text-sm" style="letter-spacing:0.04em;">Taxes</dt>
 									<dd class="font-special text-chrome-deep text-sm">At checkout</dd>

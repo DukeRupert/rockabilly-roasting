@@ -22,7 +22,8 @@ func TestWithOrigin(t *testing.T) {
 		if assert.NotNil(t, got.IPAddress) {
 			assert.Equal(t, "203.0.113.9", *got.IPAddress)
 		}
-		assert.Equal(t, "token:"+tok.String(), got.Metadata["via"])
+		via, _ := got.Metadata["via"].(string)
+		assert.Equal(t, "token:"+tok.String(), via)
 		assert.Equal(t, "v", got.Metadata["k"])
 	})
 

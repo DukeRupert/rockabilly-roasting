@@ -34,6 +34,8 @@ You will be asked to fill in:
 | Postal code | Yes |
 | Country | Defaults to US |
 
+Under the email address is a box: "Email me about new roasts, restocks and shop news." It starts checked. Leave it checked and, once your order goes through, we email you a link to confirm you want our emails; you're on the list once you click it. Uncheck it and you aren't. An abandoned checkout never signs you up, and every email from the list has an unsubscribe link.
+
 All required fields must be filled in before you can continue. If anything is missing, you will see a specific message next to the field that needs attention.
 
 After you submit your address, the system saves it and either finds your existing customer account by email or creates a new guest account.
@@ -104,6 +106,7 @@ When you click pay:
 4. Your order is created with all line items, shipping address, and any applied discount
 5. Your cart is cleared
 6. A confirmation email is queued for delivery
+   - If you left the email box checked, a separate email asks you to confirm you want our emails
 7. You are redirected to the confirmation page
 
 ## Order Confirmation

@@ -62,7 +62,7 @@ func HomeContent(props HomePageProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if props.FeaturedProduct != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-20 lg:py-24\"><!-- Section header: eyebrow + split headline with script flourish --><div class=\"flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10 sm:mb-14\"><div><p class=\"font-oswald text-chrome-deep text-xs\" style=\"letter-spacing:0.24em; text-transform:uppercase; font-weight:600;\">This week's roast</p><h2 class=\"font-slab text-ink uppercase leading-[0.95] mt-3\" style=\"font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;\">Freshly <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">stamped</span> &amp; ready</h2></div><a href=\"/catalog\" class=\"btn font-oswald text-xs text-ink hover:text-rust transition-colors whitespace-nowrap\" style=\"letter-spacing:0.18em; text-transform:uppercase; font-weight:700;\">All Coffees <span aria-hidden=\"true\">›</span></a></div><!-- Spotlight card: ink-bordered, stamp shadow, two-column --><a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-20 lg:py-24\"><!-- Section header: eyebrow + split headline with script flourish --><div class=\"flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10 sm:mb-14\"><div><p class=\"font-oswald text-chrome-deep text-xs\" style=\"letter-spacing:0.24em; text-transform:uppercase; font-weight:600;\"><span class=\"text-rust\" aria-hidden=\"true\">★</span> This week's roast <span class=\"text-rust\" aria-hidden=\"true\">★</span></p><h2 class=\"font-slab text-ink uppercase leading-[0.95] mt-3\" style=\"font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;\">Freshly <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">stamped</span> &amp; ready</h2></div><a href=\"/catalog\" class=\"btn font-oswald text-xs text-ink hover:text-rust transition-colors whitespace-nowrap\" style=\"letter-spacing:0.18em; text-transform:uppercase; font-weight:700;\">All Coffees <span aria-hidden=\"true\">›</span></a></div><!-- Spotlight card: ink-bordered, stamp shadow, two-column --><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -246,7 +246,15 @@ func HomeContent(props HomePageProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(props.FeaturedProducts) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper-warm\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24\"><!-- Section header --><div class=\"flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-14\"><div><p class=\"font-oswald text-chrome-deep text-xs font-semibold\" style=\"letter-spacing:0.24em; text-transform:uppercase;\">Roasted this week</p><h2 class=\"font-slab text-ink uppercase leading-[0.95] mt-3\" style=\"font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing:-0.005em;\">The <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">whole</span> lineup</h2></div><p class=\"font-oswald text-ink-soft text-sm leading-relaxed max-w-xs\">Small batches, roasted daily. Pick your grind, pick your size, pick your day.</p></div><!-- Product grid --><div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper-warm\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = garlandDivider().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<!-- Section header --><div class=\"flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-14\"><div><p class=\"font-oswald text-chrome-deep text-xs font-semibold\" style=\"letter-spacing:0.24em; text-transform:uppercase;\"><span class=\"text-rust\" aria-hidden=\"true\">★</span> Roasted this week <span class=\"text-rust\" aria-hidden=\"true\">★</span></p><h2 class=\"font-slab text-ink uppercase leading-[0.95] mt-3\" style=\"font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing:-0.005em;\">The <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">whole</span> lineup</h2></div><p class=\"font-oswald text-ink-soft text-sm leading-relaxed max-w-xs\">Small batches, roasted daily. Pick your grind, pick your size, pick your day.</p></div><!-- Product grid --><div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -256,12 +264,20 @@ func HomeContent(props HomePageProps) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div><!-- CTA --><div class=\"mt-14 text-center\"><a href=\"/catalog\" class=\"btn-stamp group inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-4 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Browse all coffee <svg class=\"size-4 transition-transform group-hover:translate-x-0.5\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a></div></div></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div><!-- CTA --><div class=\"mt-14 text-center\"><a href=\"/catalog\" class=\"btn-stamp group inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-4 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Browse all coffee <svg class=\"size-4 transition-transform group-hover:translate-x-0.5\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a></div></div></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<!-- About / Visit — paper editorial close --><section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24\"><div class=\"grid md:grid-cols-2 gap-10 lg:gap-16 items-center\"><!-- Photo panel — ink-bordered with stamp shadow and tilted stamp sticker --><div class=\"relative border-2 border-ink bg-paper-warm shadow-stamp overflow-hidden aspect-[4/5] md:aspect-[3/4]\"><img src=\"/static/rockabilly_cafe.webp\" alt=\"Inside Rockabilly Roasting Co. in Kennewick, WA\" width=\"900\" height=\"1125\" loading=\"lazy\" class=\"absolute inset-0 w-full h-full object-cover object-center\"><!-- Tilted rust \"EST. 2014\" stamp, bottom-right --><div class=\"absolute bottom-5 right-5 pointer-events-none\"><span class=\"inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust\" style=\"letter-spacing:0.2em; text-transform:uppercase; transform:rotate(-4deg); outline:2px solid var(--color-rust); outline-offset:2px;\">Est. 2014</span></div></div><!-- Content --><div><p class=\"font-oswald text-chrome-deep text-xs sm:text-sm font-semibold mb-5\" style=\"letter-spacing:0.3em; text-transform:uppercase;\">Kennewick, WA</p><h2 class=\"font-slab text-ink uppercase leading-[0.92]\" style=\"font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;\">Coffee with <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">character.</span></h2><p class=\"font-oswald text-ink-soft text-base sm:text-lg leading-relaxed mt-6 max-w-md\">Small-batch roaster on West Kennewick Ave. Specialty-grade beans from around the world, roasted on the drum in-house, shipped fresh — no shelves, no shortcuts, no middleman. Come by for a pour, or have us send one your way.</p><!-- Address + hours stripe: ink double-rule --><div class=\"mt-8 border-t-2 border-b-2 border-ink py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2\"><div class=\"font-oswald text-sm text-ink\" style=\"letter-spacing:0.08em; text-transform:uppercase;\">101 W. Kennewick Ave</div><div class=\"font-special text-ink-soft text-sm\">Mon – Thu 7am – 2pm · Fri – Sat 8am – 4pm</div></div><!-- CTAs --><div class=\"mt-8 flex flex-wrap gap-4 items-center\"><a href=\"/about\" class=\"btn-stamp group inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Visit the cafe <svg class=\"size-4 transition-transform group-hover:translate-x-0.5\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a> <a href=\"/catalog\" class=\"btn inline-flex items-center gap-2 bg-transparent text-ink border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm hover:bg-ink hover:text-paper transition-colors\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Shop coffee</a></div></div></div></div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<!-- About / Visit — paper editorial close --><section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = garlandDivider().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"grid md:grid-cols-2 gap-10 lg:gap-16 items-center\"><!-- Photo panel — ink-bordered with stamp shadow and tilted stamp sticker --><div class=\"relative border-2 border-ink bg-paper-warm shadow-stamp overflow-hidden aspect-[4/5] md:aspect-[3/4]\"><img src=\"/static/rockabilly_cafe.webp\" alt=\"Inside Rockabilly Roasting Co. in Kennewick, WA\" width=\"900\" height=\"1125\" loading=\"lazy\" class=\"absolute inset-0 w-full h-full object-cover object-center\"><!-- Tilted rust \"EST. 2014\" stamp, bottom-right --><div class=\"absolute bottom-5 right-5 pointer-events-none\"><span class=\"inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust\" style=\"letter-spacing:0.2em; text-transform:uppercase; transform:rotate(-4deg); outline:2px solid var(--color-rust); outline-offset:2px;\">Est. 2014</span></div></div><!-- Content --><div><p class=\"font-oswald text-chrome-deep text-xs sm:text-sm font-semibold mb-5\" style=\"letter-spacing:0.3em; text-transform:uppercase;\"><span class=\"text-rust\" aria-hidden=\"true\">★</span> Kennewick, WA <span class=\"text-rust\" aria-hidden=\"true\">★</span></p><h2 class=\"font-slab text-ink uppercase leading-[0.92]\" style=\"font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;\">Coffee with <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">character.</span></h2><p class=\"font-oswald text-ink-soft text-base sm:text-lg leading-relaxed mt-6 max-w-md\">Small-batch roaster on West Kennewick Ave. Specialty-grade beans from around the world, roasted on the drum in-house, shipped fresh — no shelves, no shortcuts, no middleman. Come by for a pour, or have us send one your way.</p><!-- Address + hours stripe: ink double-rule --><div class=\"mt-8 border-t-2 border-b-2 border-ink py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2\"><div class=\"font-oswald text-sm text-ink\" style=\"letter-spacing:0.08em; text-transform:uppercase;\">101 W. Kennewick Ave</div><div class=\"font-special text-ink-soft text-sm\">Mon – Thu 7am – 2pm · Fri – Sat 8am – 4pm</div></div><!-- CTAs --><div class=\"mt-8 flex flex-wrap gap-4 items-center\"><a href=\"/about\" class=\"btn-stamp group inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Visit the cafe <svg class=\"size-4 transition-transform group-hover:translate-x-0.5\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a> <a href=\"/catalog\" class=\"btn inline-flex items-center gap-2 bg-transparent text-ink border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm hover:bg-ink hover:text-paper transition-colors\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Shop coffee</a></div></div></div></div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -316,6 +332,38 @@ func HomePage(props HomePageProps) templ.Component {
 			OGImage:      props.OGImage,
 			PreloadImage: "/static/roaster.jpg",
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// garlandDivider is the rust-and-sage garland rule that opens a paper section,
+// with a dingbat cluster at its center. Decorative only.
+// Holiday 2026: remove after New Year's, with the stars flanking the eyebrows.
+func garlandDivider() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var14 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var14 == nil {
+			templ_7745c5c3_Var14 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div class=\"flex items-center gap-3.5 mb-10 sm:mb-12\" aria-hidden=\"true\"><div class=\"garland-stripe flex-1\"></div><span class=\"flex gap-2 text-base leading-none\"><span class=\"text-sage\">✦</span><span class=\"text-rust\">★</span><span class=\"text-sage\">✦</span></span><div class=\"garland-stripe flex-1\"></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

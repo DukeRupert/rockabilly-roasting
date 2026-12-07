@@ -17,6 +17,9 @@
     stripeKey: string;
     customerId: string;
     addressId: string;
+    // Carried on the payment intent so the server can subscribe the customer
+    // once the order is confirmed.
+    marketingOptIn: boolean;
     eligibleLocalMethods: LocalFulfillmentMethod[];
     localPickupInstructions: string;
     localDeliveryDays: string;
@@ -44,6 +47,7 @@
     stripeKey,
     customerId,
     addressId,
+    marketingOptIn,
     eligibleLocalMethods,
     localPickupInstructions,
     localDeliveryDays,
@@ -124,6 +128,7 @@
         address_id: addressId,
         customer_id: customerId,
         shipping_method: shippingMethod || '',
+        marketing_opt_in: marketingOptIn,
       });
 
       clientSecret = piResponse.client_secret;

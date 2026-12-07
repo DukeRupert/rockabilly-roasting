@@ -29,7 +29,7 @@ func freeShippingHint(cfg *domain.ShippingConfig, qualifyingCents int, couponApp
 		return ""
 	}
 	if remaining == 0 {
-		return "You've unlocked free shipping."
+		return "Order up! Shipping's on the house."
 	}
 	if couponApplied {
 		return fmt.Sprintf("You're $%.2f away from free shipping after your coupon.", float64(remaining)/100)

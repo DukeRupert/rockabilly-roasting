@@ -32,11 +32,11 @@ var pageLastMod = map[string]string{
 	"/about":         "2026-12-04", // about.templ
 	"/help":          "2026-12-04", // help.templ
 	"/shipping":      "2026-12-04", // shipping.templ
-	"/privacy":       "2026-12-04", // privacy.templ
+	"/privacy":       "2026-12-06", // privacy.templ
 	"/terms":         "2026-12-04", // terms.templ
 
 	"/help/shopping":      "2026-12-04", // docs/guide/storefront/shopping.md
-	"/help/checkout":      "2026-12-04", // docs/guide/storefront/checkout.md
+	"/help/checkout":      "2026-12-06", // docs/guide/storefront/checkout.md
 	"/help/subscriptions": "2026-12-04", // docs/guide/storefront/subscriptions.md
 	"/help/account":       "2026-12-04", // docs/guide/storefront/account.md
 }

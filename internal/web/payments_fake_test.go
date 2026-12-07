@@ -31,6 +31,11 @@ type fakePaymentProvider struct {
 	// createdIntents holds every CreatePaymentIntent request in order. The
 	// amount on the last one is the number the card is charged.
 	createdIntents []payments.CreatePaymentIntentRequest
+	// intentIDs holds the id of every intent created, in order, and metadata
+	// what each was created with, so GetPaymentIntent can hand the metadata
+	// back the way Stripe does.
+	intentIDs []string
+	metadata  map[string]map[string]string
 	// createdCustomers holds every Stripe customer the handler minted.
 	createdCustomers []payments.CreateCustomerRequest
 	// canceled holds every PaymentIntent id the handler asked to cancel,
@@ -78,6 +83,11 @@ func (f *fakePaymentProvider) CreatePaymentIntent(_ context.Context, req payment
 	// with the row the previous test left behind. Same reason the fixtures
 	// key on fresh UUIDs — see setup_test.go.
 	id := "pi_fake_" + uuid.NewString()
+	f.intentIDs = append(f.intentIDs, id)
+	if f.metadata == nil {
+		f.metadata = map[string]map[string]string{}
+	}
+	f.metadata[id] = req.Metadata
 	return &payments.PaymentIntent{
 		ID:           id,
 		ClientSecret: id + "_secret",
@@ -116,7 +126,18 @@ func (f *fakePaymentProvider) GetPaymentIntent(_ context.Context, id string) (*p
 	if status == "" {
 		status = payments.PaymentIntentStatusRequiresPaymentMethod
 	}
-	return &payments.PaymentIntent{ID: id, Status: status}, nil
+	return &payments.PaymentIntent{ID: id, Status: status, Metadata: f.metadata[id]}, nil
+}
+
+// lastIntentID is the id of the intent the handler most recently created, ""
+// for none.
+func (f *fakePaymentProvider) lastIntentID() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.intentIDs) == 0 {
+		return ""
+	}
+	return f.intentIDs[len(f.intentIDs)-1]
 }
 
 // lastIntent is the PaymentIntent request the handler most recently made, and

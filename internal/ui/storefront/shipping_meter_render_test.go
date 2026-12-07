@@ -53,7 +53,7 @@ func TestShippingMeterRender(t *testing.T) {
 	assert.Contains(t, short, `style="width:36%;"`)
 	assert.Contains(t, short, "text-rust", "a nudge reads in rust")
 
-	reached := renderMeter(t, &ShippingMeter{ThresholdCents: 5000, TowardCents: 5000, Hint: "You've unlocked free shipping."})
+	reached := renderMeter(t, &ShippingMeter{ThresholdCents: 5000, TowardCents: 5000, Hint: "Order up! Shipping's on the house."})
 	assert.Contains(t, reached, `aria-valuenow="100"`)
 	assert.Contains(t, reached, `style="width:100%;"`)
 	assert.Contains(t, reached, "font-bold text-ink", "a result reads in bold ink")

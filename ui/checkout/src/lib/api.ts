@@ -89,6 +89,8 @@ export interface PaymentIntentRequest {
   address_id: string;
   customer_id: string;
   shipping_method?: CheckoutFulfillmentMethod | '';
+  // Checkout's marketing-email box; the server subscribes on confirmation.
+  marketing_opt_in?: boolean;
 }
 
 export interface PaymentIntentResponse {

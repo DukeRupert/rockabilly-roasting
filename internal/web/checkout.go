@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/jobs"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/platform/logging"
 	mediapkg "github.com/dukerupert/hiri/internal/platform/media"
@@ -152,6 +154,10 @@ type checkoutPaymentIntentRequest struct {
 	AddressID      string `json:"address_id"`
 	CustomerID     string `json:"customer_id"`
 	ShippingMethod string `json:"shipping_method,omitempty"` // "pickup" | "local_delivery" | "" (auto)
+	// MarketingOptIn is checkout's marketing-email box, checked by default.
+	// Absent (an older bundle) reads as false, so nobody is subscribed
+	// without having seen the box.
+	MarketingOptIn bool `json:"marketing_opt_in,omitempty"`
 }
 
 type checkoutPaymentIntentResponse struct {
@@ -995,6 +1001,9 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 			"cart_id":     cartID.String(),
 			"customer_id": customerID.String(),
 			"address_id":  addressID.String(),
+			// Carried on the intent, not in the browser, because a redirect
+			// method (Klarna) leaves the page and confirms from a fresh load.
+			marketingOptInKey: strconv.FormatBool(req.MarketingOptIn),
 		},
 		ShippingAddress: &payments.ShippingAddress{
 			Name:       shippingAddr.FirstName + " " + shippingAddr.LastName,
@@ -1308,6 +1317,9 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 			if txErr != nil {
 				return txErr
 			}
+			if txErr := d.queueNewsletterSubscribe(ctx, tx, pi, order); txErr != nil {
+				return txErr
+			}
 			resp.OrderID = order.ID.String()
 			resp.OrderNumber = order.Number
 			resp.Redirect = "/order/confirmed?number=" + order.Number
@@ -1326,6 +1338,9 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 			order, txErr := d.OrderService.GetOrderByStripePaymentIntentIDAsStaff(ctx, tx, req.PaymentIntentID)
 			if txErr != nil {
 				return fmt.Errorf("get order for processing pi: %w", txErr)
+			}
+			if txErr := d.queueNewsletterSubscribe(ctx, tx, pi, order); txErr != nil {
+				return txErr
 			}
 			resp.OrderID = order.ID.String()
 			resp.OrderNumber = order.Number
@@ -1375,6 +1390,26 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 	})
 
 	JSON(w, http.StatusOK, resp)
+}
+
+// marketingOptInKey is the PaymentIntent metadata key that carries checkout's
+// marketing-email box from the intent to the confirmation.
+const marketingOptInKey = "marketing_opt_in"
+
+// queueNewsletterSubscribe queues the listmonk subscribe for a confirmed
+// order whose customer left the marketing box checked, in the confirming
+// transaction. Unique by order, so a repeated confirm queues nothing more.
+func (d *Deps) queueNewsletterSubscribe(ctx context.Context, tx pgx.Tx, pi *payments.PaymentIntent, order *domain.Order) error {
+	if pi.Metadata[marketingOptInKey] != "true" || order.CustomerID == nil {
+		return nil
+	}
+	if _, err := d.RiverClient.InsertTx(ctx, tx, jobs.NewsletterSubscribeArgs{
+		CustomerID: *order.CustomerID,
+		OrderID:    order.ID,
+	}, jobs.NewsletterSubscribeInsertOpts()); err != nil {
+		return fmt.Errorf("queue newsletter subscribe: %w", err)
+	}
+	return nil
 }
 
 // handleOrderConfirmed renders a server-side order confirmation page.

@@ -60,7 +60,8 @@ func TestAPITokensPage_ShowsTheNewTokenOnce(t *testing.T) {
 	p := tokenPageProps()
 	assert.NotContains(t, renderAPITokens(t, p), "hiri_pat_")
 
-	p.NewToken = "hiri_pat_0123456789abcdef0123456789abcdef_secret"
+	minted := "hiri_pat_0123456789abcdef0123456789abcdef_example"
+	p.NewToken = minted
 	p.NewTokenOwner = "Shop Agent"
 	html := renderAPITokens(t, p)
 	assert.Contains(t, html, p.NewToken)

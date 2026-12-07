@@ -21,8 +21,8 @@ func TestFreeShippingHint(t *testing.T) {
 		// copy has to explain why there is still a gap.
 		assert.Equal(t, "You're $6.80 away from free shipping after your coupon.", freeShippingHint(cfg, 4320, true))
 	})
-	t.Run("at threshold is unlocked", func(t *testing.T) {
-		assert.Equal(t, "You've unlocked free shipping.", freeShippingHint(cfg, 5000, true))
+	t.Run("at threshold says shipping is free", func(t *testing.T) {
+		assert.Equal(t, "Order up! Shipping's on the house.", freeShippingHint(cfg, 5000, true))
 	})
 	t.Run("no threshold or config says nothing", func(t *testing.T) {
 		assert.Empty(t, freeShippingHint(&domain.ShippingConfig{FlatRateCents: 600}, 100, false))
@@ -52,7 +52,7 @@ func TestCartShippingMeter(t *testing.T) {
 		{"a coupon counts against the threshold", cfg, 4320, true, false,
 			&storefront.ShippingMeter{ThresholdCents: 5000, TowardCents: 4320, Hint: "You're $6.80 away from free shipping after your coupon."}},
 		{"at the threshold", cfg, 5000, false, false,
-			&storefront.ShippingMeter{ThresholdCents: 5000, TowardCents: 5000, Hint: "You've unlocked free shipping."}},
+			&storefront.ShippingMeter{ThresholdCents: 5000, TowardCents: 5000, Hint: "Order up! Shipping's on the house."}},
 		{"a coupon that ships free fills the bar", cfg, 1800, true, true,
 			&storefront.ShippingMeter{TowardCents: 1800, Hint: "Your coupon ships this order free."}},
 		{"and does with no threshold set", noThreshold, 1800, true, true,

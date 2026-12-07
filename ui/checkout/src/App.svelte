@@ -572,7 +572,7 @@
                 </p>
               {:else if freeShippingRemaining === 0 && !totals}
                 <p class="font-oswald text-rust text-xs" style="letter-spacing:0.06em;">
-                  You've unlocked free shipping.
+                  Order up! Shipping's on the house.
                 </p>
               {/if}
             </div>

@@ -205,18 +205,21 @@ func TestSettingsNav_TabCountsAndTeamVisibility(t *testing.T) {
 		},
 	}
 	tabs := nav.tabs()
-	require.Len(t, tabs, 6)
+	require.Len(t, tabs, 7)
 	assert.Equal(t, 2, tabs[0].Count)
 	assert.Equal(t, 0, tabs[1].Count)
 	assert.Equal(t, 1, tabs[3].Count)
 	assert.Equal(t, settingsTabModules, tabs[4].Href)
-	// Team stays last, after Modules — it is the one tab that disappears for
-	// staff who cannot manage the roster, so it is the only index that moves.
+	// Team and API tokens come last, after Modules — they are the tabs that
+	// disappear for staff who cannot manage the roster or the system, so they
+	// are the only indexes that move.
 	assert.Equal(t, settingsTabTeam, tabs[5].Href)
+	assert.Equal(t, settingsTabAPITokens, tabs[6].Href)
 
 	support := SettingsNav{StaffRole: string(domain.StaffRoleSupport)}
 	for _, tab := range support.tabs() {
 		assert.NotEqual(t, settingsTabTeam, tab.Href)
+		assert.NotEqual(t, settingsTabAPITokens, tab.Href)
 	}
 }
 

@@ -94,6 +94,29 @@ func brokenReference(ownerKind string, ownerID uuid.UUID, targetKind string, tar
 // mapError converts sentinel errors to HTTP status codes and messages.
 func mapError(err error) (int, string) {
 	switch {
+	// API tokens. A presented token that fails is one fixed message: the
+	// wrapped reason (expired, revoked, wrong secret...) is for the log line,
+	// never the answer. The rest are an admin filling in the token form.
+	case errors.Is(err, app.ErrAPITokenInvalid):
+		return http.StatusUnauthorized, "invalid token"
+	// The same Idempotency-Key with another request, or one racing a request
+	// with it: the world has moved, and the message says what to do.
+	case errors.Is(err, app.ErrIdempotencyKeyReused),
+		errors.Is(err, app.ErrIdempotencyKeyRace):
+		return http.StatusConflict, err.Error()
+	case errors.Is(err, app.ErrAPITokenNotFound):
+		return http.StatusNotFound, "api token not found"
+	case errors.Is(err, app.ErrAPITokenNotOwner):
+		return http.StatusForbidden, err.Error()
+	case errors.Is(err, app.ErrAPITokenNameRequired),
+		errors.Is(err, app.ErrAPITokenNameTooLong),
+		errors.Is(err, app.ErrAPITokenScopesRequired),
+		errors.Is(err, app.ErrAPITokenScopeNotHeld),
+		errors.Is(err, app.ErrAPITokenExpiry),
+		errors.Is(err, app.ErrStaffIsAgent),
+		errors.Is(err, app.ErrAgentRoleFixed):
+		return http.StatusUnprocessableEntity, err.Error()
+
 	case errors.Is(err, app.ErrOrderNotFound),
 		errors.Is(err, app.ErrCustomerNotFound),
 		errors.Is(err, app.ErrProductNotFound),

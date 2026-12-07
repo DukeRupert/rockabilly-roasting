@@ -929,6 +929,8 @@ func run() error {
 		AuthService:          authSvc,
 		CustomerUserService:  customerUserSvc,
 		StaffService:         staffSvc,
+		APITokenService:      app.NewAPITokenService(store.NewAPITokenStore(), staffStore, auditWriter),
+		APIIdempotency:       app.NewAPIIdempotencyService(store.NewAPIIdempotencyStore()),
 		PricingService:       pricingSvc,
 		CartService:          cartSvc,
 		WholesaleService:     wholesaleSvc,

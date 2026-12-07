@@ -40,6 +40,9 @@ type StaffService struct {
 	metrics *metrics.Registry
 	email   EmailEnv     // populated via WithEmail; required for SendInviteEmail
 	auth    *AuthService // populated via WithEmail; mints staff invite tokens
+	// tokens revokes a deactivated member's API tokens in the same
+	// transaction as the deactivation.
+	tokens *APITokenService
 }
 
 // NewStaffService creates a new StaffService.
@@ -48,6 +51,7 @@ func NewStaffService(staff *store.StaffStore, audit *audit.AuditWriter, metrics 
 		staff:   staff,
 		audit:   audit,
 		metrics: metrics,
+		tokens:  NewAPITokenService(store.NewAPITokenStore(), staff, audit),
 	}
 }
 
@@ -169,6 +173,9 @@ func (s *StaffService) ChangeRole(ctx context.Context, tx pgx.Tx, id uuid.UUID, 
 	if target.Role == newRole {
 		return nil // no-op
 	}
+	if target.Role.IsAgent() || newRole.IsAgent() {
+		return ErrAgentRoleFixed
+	}
 
 	// Demoting the last active admin would lock everyone out of staff management.
 	if target.Role == domain.StaffRoleAdmin && target.IsActive {
@@ -227,6 +234,14 @@ func (s *StaffService) SetActive(ctx context.Context, tx pgx.Tx, id uuid.UUID, a
 
 	if err := s.staff.UpdateActive(ctx, tx, id, active); err != nil {
 		return err
+	}
+	// A deactivated member's tokens die with the account, and reactivating
+	// them brings none back. Authenticate also refuses an inactive owner, so
+	// this is what keeps a reactivation from reviving a forgotten token.
+	if !active {
+		if err := s.tokens.RevokeAllForStaff(ctx, tx, id, actor); err != nil {
+			return fmt.Errorf("revoke api tokens: %w", err)
+		}
 	}
 
 	action := audit.AuditStaffActivated

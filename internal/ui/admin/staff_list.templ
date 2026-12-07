@@ -20,7 +20,15 @@ type StaffListProps struct {
 	StaffRole      string
 }
 
-// staffRoles is the ordered list offered in the invite form and role selector.
+// inviteRoles is what the invite form offers: the people's roles, then the
+// agent role for a program that acts only through API tokens.
+func inviteRoles() []domain.StaffRole {
+	return append(staffRoles(), domain.StaffRoleAgent)
+}
+
+// staffRoles is the ordered list of people's roles, offered in the role
+// selector. A member cannot be moved into or out of the agent role
+// (StaffService.ChangeRole), so it is never offered there.
 func staffRoles() []domain.StaffRole {
 	return []domain.StaffRole{
 		domain.StaffRoleAdmin,
@@ -43,6 +51,8 @@ func staffRoleLabel(r domain.StaffRole) string {
 		return "Catalog"
 	case domain.StaffRoleSupport:
 		return "Support"
+	case domain.StaffRoleAgent:
+		return "Agent (API only)"
 	default:
 		return string(r)
 	}
@@ -99,7 +109,7 @@ templ StaffListContent(props StaffListProps) {
 						required
 						class="col-start-1 row-start-1 w-full appearance-none rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm text-rr-heading focus:border-rr-red focus:ring-1 focus:ring-rr-red focus:outline-none"
 					>
-						for _, role := range staffRoles() {
+						for _, role := range inviteRoles() {
 							<option value={ string(role) } selected?={ role == domain.StaffRoleFulfillment }>{ staffRoleLabel(role) }</option>
 						}
 					</select>
@@ -107,6 +117,7 @@ templ StaffListContent(props StaffListProps) {
 						<path fill-rule="evenodd" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path>
 					</svg>
 				</div>
+				<p class="mt-1 text-xs text-rr-muted">An agent is a program, not a person: no invite is sent and it can never sign in. Make its token under Settings → API tokens.</p>
 			</div>
 			<div class="flex items-end">
 				<button
@@ -150,7 +161,7 @@ templ StaffListContent(props StaffListProps) {
 								</td>
 								<td class="whitespace-nowrap px-3 py-4 text-sm text-rr-muted">{ s.Email }</td>
 								<td class="whitespace-nowrap px-3 py-4 text-sm">
-									if s.ID == props.CurrentStaffID {
+									if s.ID == props.CurrentStaffID || s.Role.IsAgent() {
 										<span class="badge badge-slate">{ staffRoleLabel(s.Role) }</span>
 									} else {
 										<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/staff/%s/role", s.ID.String())) } class="flex items-center gap-2">
@@ -180,9 +191,11 @@ templ StaffListContent(props StaffListProps) {
 								</td>
 								<td class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
 									<div class="flex items-center justify-end gap-3">
-										<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/staff/%s/resend-invite", s.ID.String())) } class="inline">
-											<button type="submit" class="text-rr-muted hover:text-rr-heading">Resend invite</button>
-										</form>
+										if !s.Role.IsAgent() {
+											<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/staff/%s/resend-invite", s.ID.String())) } class="inline">
+												<button type="submit" class="text-rr-muted hover:text-rr-heading">Resend invite</button>
+											</form>
+										}
 										if s.ID != props.CurrentStaffID {
 											if s.IsActive {
 												<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/staff/%s/deactivate", s.ID.String())) } class="inline">

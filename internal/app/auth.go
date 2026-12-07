@@ -96,6 +96,12 @@ func (s *AuthService) StaffLogin(ctx context.Context, tx pgx.Tx, email, password
 	if !staff.IsActive {
 		return nil, "", ErrStaffInactive
 	}
+	// An agent account is a program that acts only through API tokens. Its
+	// password is never usable, but say no before comparing rather than
+	// trusting that: the answer is the same as a wrong password.
+	if staff.Role.IsAgent() {
+		return nil, "", ErrInvalidCredentials
+	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(staff.PasswordHash), []byte(password)); err != nil {
 		return nil, "", ErrInvalidCredentials
@@ -625,6 +631,16 @@ func (s *AuthService) RedeemWhiteLabelInvite(ctx context.Context, tx pgx.Tx, raw
 // table (staff_invite_tokens) because magic_link_tokens is FK-locked to
 // customers. Mirrors CreateSetupToken but binds to a staff row.
 func (s *AuthService) CreateStaffInviteToken(ctx context.Context, tx pgx.Tx, staffID uuid.UUID) (rawToken string, err error) {
+	// An agent account never gets a password, so it never gets a link to set
+	// one: a leaked or forwarded invite would turn a program into a sign-in.
+	staff, err := s.staff.GetByID(ctx, tx, staffID)
+	if err != nil {
+		return "", fmt.Errorf("get staff for invite: %w", err)
+	}
+	if staff.Role.IsAgent() {
+		return "", ErrStaffIsAgent
+	}
+
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
 		return "", fmt.Errorf("generate staff invite token: %w", err)
@@ -661,6 +677,14 @@ func (s *AuthService) SetStaffPasswordWithToken(ctx context.Context, tx pgx.Tx, 
 			return nil, ErrStaffInviteInvalid
 		}
 		return nil, fmt.Errorf("redeem staff invite token: %w", err)
+	}
+
+	// No invite is ever minted for an agent (CreateStaffInviteToken), but a
+	// token minted before a role change must not set one either.
+	if owner, err := s.staff.GetByID(ctx, tx, token.StaffID); err != nil {
+		return nil, fmt.Errorf("get staff for password set: %w", err)
+	} else if owner.Role.IsAgent() {
+		return nil, ErrStaffInviteInvalid
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

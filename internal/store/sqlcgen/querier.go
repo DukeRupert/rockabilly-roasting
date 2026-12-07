@@ -43,6 +43,7 @@ type Querier interface {
 	CountOrdersByCustomer(ctx context.Context, customerID *uuid.UUID) (int64, error)
 	CountReferralRewardsByReferrer(ctx context.Context, referrerCustomerID uuid.UUID) (int64, error)
 	CountWholesaleByStatus(ctx context.Context, wholesaleStatus *string) (int64, error)
+	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (ApiToken, error)
 	CreateAddress(ctx context.Context, arg CreateAddressParams) (Address, error)
 	CreateAdjustment(ctx context.Context, arg CreateAdjustmentParams) (Adjustment, error)
 	CreateAttributeKey(ctx context.Context, arg CreateAttributeKeyParams) (AttributeKey, error)
@@ -139,6 +140,8 @@ type Querier interface {
 	DeleteTierPricesForList(ctx context.Context, arg DeleteTierPricesForListParams) error
 	DeleteVariant(ctx context.Context, id uuid.UUID) error
 	DeleteVariantOptionValuesByVariant(ctx context.Context, variantID uuid.UUID) error
+	GetAPIIdempotencyKey(ctx context.Context, arg GetAPIIdempotencyKeyParams) (ApiIdempotencyKey, error)
+	GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, error)
 	GetAddress(ctx context.Context, arg GetAddressParams) (Address, error)
 	GetAddressByID(ctx context.Context, id uuid.UUID) (Address, error)
 	GetAttributeKeyByID(ctx context.Context, id uuid.UUID) (AttributeKey, error)
@@ -220,6 +223,8 @@ type Querier interface {
 	GetVariantByID(ctx context.Context, id uuid.UUID) (Variant, error)
 	GetVariantBySKU(ctx context.Context, sku string) (Variant, error)
 	GetWebhookEventByProviderAndEventID(ctx context.Context, arg GetWebhookEventByProviderAndEventIDParams) (WebhookEvent, error)
+	InsertAPIIdempotencyKey(ctx context.Context, arg InsertAPIIdempotencyKeyParams) error
+	ListAPITokensForStaff(ctx context.Context, staffIds []uuid.UUID) ([]ApiToken, error)
 	ListActiveVariantsByProduct(ctx context.Context, productID uuid.UUID) ([]Variant, error)
 	ListAddresses(ctx context.Context, customerID *uuid.UUID) ([]Address, error)
 	ListAdjustmentsByLineItem(ctx context.Context, lineItemID *uuid.UUID) ([]Adjustment, error)
@@ -334,6 +339,8 @@ type Querier interface {
 	RemoveAttributeSetFromProduct(ctx context.Context, arg RemoveAttributeSetFromProductParams) error
 	RemoveProductCustomerVisibility(ctx context.Context, arg RemoveProductCustomerVisibilityParams) error
 	ReserveStock(ctx context.Context, arg ReserveStockParams) (StockLevel, error)
+	RevokeAPIToken(ctx context.Context, id uuid.UUID) error
+	RevokeAPITokensForStaff(ctx context.Context, staffID uuid.UUID) ([]uuid.UUID, error)
 	RevokeAllSessionsForActor(ctx context.Context, arg RevokeAllSessionsForActorParams) error
 	RevokeSession(ctx context.Context, id uuid.UUID) error
 	SetCartItemByVariant(ctx context.Context, arg SetCartItemByVariantParams) (CartItem, error)
@@ -353,6 +360,8 @@ type Querier interface {
 	// refreshing the confirmation page, or a mail client prefetching the link)
 	// return no rows instead of clobbering an order staff have since moved on.
 	SwitchOrderToPickup(ctx context.Context, id uuid.UUID) (Order, error)
+	// At most once a minute, so a busy token costs one write a minute.
+	TouchAPITokenLastUsed(ctx context.Context, arg TouchAPITokenLastUsedParams) error
 	TouchCustomerUserLastLogin(ctx context.Context, id uuid.UUID) error
 	UnarchiveVariant(ctx context.Context, id uuid.UUID) (Variant, error)
 	UpdateAddress(ctx context.Context, arg UpdateAddressParams) (Address, error)

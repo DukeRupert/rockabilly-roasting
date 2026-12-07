@@ -15,7 +15,16 @@ const (
 	StaffRoleFinance     StaffRole = "finance"
 	StaffRoleCatalog     StaffRole = "catalog"
 	StaffRoleSupport     StaffRole = "support"
+	// StaffRoleAgent is a program, not a person: the shop computer's Claude
+	// agent. It acts only through API tokens and can never sign in to the
+	// admin (StaffLogin, the invite flow and requireStaffSession refuse it).
+	StaffRoleAgent StaffRole = "agent"
 )
+
+// IsAgent reports whether the role is the program-only agent role.
+func (r StaffRole) IsAgent() bool {
+	return r == StaffRoleAgent
+}
 
 // CanManageStaff reports whether the role may access staff (team) management.
 // This mirrors the PermManageStaff grant in platform/auth.rolePermissions — that
@@ -41,7 +50,7 @@ func (r StaffRole) CanManageSystem() bool {
 // Valid reports whether the role is one of the known staff roles.
 func (r StaffRole) Valid() bool {
 	switch r {
-	case StaffRoleAdmin, StaffRoleFulfillment, StaffRoleFinance, StaffRoleCatalog, StaffRoleSupport:
+	case StaffRoleAdmin, StaffRoleFulfillment, StaffRoleFinance, StaffRoleCatalog, StaffRoleSupport, StaffRoleAgent:
 		return true
 	default:
 		return false

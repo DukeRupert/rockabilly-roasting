@@ -53,7 +53,9 @@ func (d *Deps) requireStaffSession(next http.Handler) http.Handler {
 			return txErr
 		})
 
-		if err != nil || sess == nil || staff == nil || !staff.IsActive {
+		// An agent account acts only through API tokens; StaffLogin never
+		// gives it a session, and if one turned up anyway it opens nothing.
+		if err != nil || sess == nil || staff == nil || !staff.IsActive || staff.Role.IsAgent() {
 			// Clear invalid cookie.
 			http.SetCookie(w, &http.Cookie{
 				Name:     sessionCookieName,

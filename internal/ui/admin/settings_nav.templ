@@ -31,6 +31,7 @@ const (
 	settingsTabModules      = "/admin/settings/modules"
 	settingsTabService      = "/admin/settings/service"
 	settingsTabTeam         = "/admin/staff"
+	settingsTabAPITokens    = "/admin/settings/api-tokens"
 )
 
 // SettingsIssue is one misconfiguration worth interrupting a staffer over.
@@ -114,6 +115,12 @@ func (n SettingsNav) tabs() []sectionTab {
 	// are allowed to see it.
 	if domain.StaffRole(n.StaffRole).CanManageStaff() {
 		tabs = append(tabs, sectionTab{Label: "Team", Href: settingsTabTeam})
+	}
+	// Tokens for programs (the hiri CLI, the shop computer's agent). The
+	// whole Settings section is system:write already; Team's rule repeated
+	// keeps the strip honest if that ever loosens.
+	if domain.StaffRole(n.StaffRole).CanManageSystem() {
+		tabs = append(tabs, sectionTab{Label: "API tokens", Href: settingsTabAPITokens})
 	}
 	for i := range tabs {
 		tabs[i].Count = n.countFor(tabs[i].Href)

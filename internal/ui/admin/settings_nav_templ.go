@@ -39,6 +39,7 @@ const (
 	settingsTabModules      = "/admin/settings/modules"
 	settingsTabService      = "/admin/settings/service"
 	settingsTabTeam         = "/admin/staff"
+	settingsTabAPITokens    = "/admin/settings/api-tokens"
 )
 
 // SettingsIssue is one misconfiguration worth interrupting a staffer over.
@@ -122,6 +123,12 @@ func (n SettingsNav) tabs() []sectionTab {
 	// are allowed to see it.
 	if domain.StaffRole(n.StaffRole).CanManageStaff() {
 		tabs = append(tabs, sectionTab{Label: "Team", Href: settingsTabTeam})
+	}
+	// Tokens for programs (the hiri CLI, the shop computer's agent). The
+	// whole Settings section is system:write already; Team's rule repeated
+	// keeps the strip honest if that ever loosens.
+	if domain.StaffRole(n.StaffRole).CanManageSystem() {
+		tabs = append(tabs, sectionTab{Label: "API tokens", Href: settingsTabAPITokens})
 	}
 	for i := range tabs {
 		tabs[i].Count = n.countFor(tabs[i].Href)
@@ -329,7 +336,7 @@ func settingsAttention(issues []SettingsIssue) templ.Component {
 				var templ_7745c5c3_Var5 templ.SafeURL
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(issue.href()))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 261, Col: 43}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 268, Col: 43}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -364,7 +371,7 @@ func settingsAttention(issues []SettingsIssue) templ.Component {
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(issue.badgeLabel())
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 262, Col: 62}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 269, Col: 62}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 				if templ_7745c5c3_Err != nil {
@@ -377,7 +384,7 @@ func settingsAttention(issues []SettingsIssue) templ.Component {
 				var templ_7745c5c3_Var9 string
 				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(issue.Title)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 264, Col: 79}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 271, Col: 79}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 				if templ_7745c5c3_Err != nil {
@@ -390,7 +397,7 @@ func settingsAttention(issues []SettingsIssue) templ.Component {
 				var templ_7745c5c3_Var10 string
 				templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(issue.Detail)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 265, Col: 64}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/admin/settings_nav.templ`, Line: 272, Col: 64}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 				if templ_7745c5c3_Err != nil {

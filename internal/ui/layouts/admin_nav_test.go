@@ -1,12 +1,14 @@
 package layouts
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/auth"
 )
 
 // The sidebar is where "optional module" becomes visible. A row pointing at a
@@ -77,4 +79,28 @@ func TestEveryGatedNavRowNamesAKnownModule(t *testing.T) {
 		_, ok := domain.LookupModule(string(item.Module))
 		assert.True(t, ok, "%s is gated on unknown module %q", item.Label, item.Module)
 	}
+}
+
+// A role is not offered a section that would refuse it: catalog cannot read
+// orders, so Orders and Fulfillment leave its sidebar, while fulfillment keeps
+// them. With nobody signed in on the context, nothing is dropped.
+func TestNavItemsFollowTheRole(t *testing.T) {
+	labels := func(items []navItem) []string {
+		out := make([]string, 0, len(items))
+		for _, item := range items {
+			out = append(out, item.Label)
+		}
+		return out
+	}
+	as := func(role domain.StaffRole) []string {
+		ctx := auth.WithStaff(context.Background(), &domain.Staff{Role: role})
+		return labels(filterNavItemsForStaff(ctx, adminNavItems()))
+	}
+
+	assert.NotContains(t, as(domain.StaffRoleCatalog), "Orders")
+	assert.NotContains(t, as(domain.StaffRoleCatalog), "Fulfillment")
+	assert.Contains(t, as(domain.StaffRoleCatalog), "Catalog")
+	assert.Contains(t, as(domain.StaffRoleFulfillment), "Orders")
+	assert.Contains(t, as(domain.StaffRoleFulfillment), "Fulfillment")
+	assert.Len(t, filterNavItemsForStaff(context.Background(), adminNavItems()), len(adminNavItems()))
 }

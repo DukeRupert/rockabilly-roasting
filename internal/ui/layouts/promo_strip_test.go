@@ -36,3 +36,14 @@ func TestPromoStripOfferTermsLink(t *testing.T) {
 		assert.Contains(t, html, `href="/terms#offers" hx-boost="false"`)
 	}
 }
+
+// The holiday cutoff line sits in its own labelled landmark, with the stars
+// hidden from screen readers so the line reads as plain text.
+func TestHolidayCutoffBar(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, holidayCutoffBar().Render(context.Background(), &buf))
+	html := buf.String()
+	assert.Contains(t, html, `aria-label="Holiday shipping"`)
+	assert.Contains(t, html, "Order by Dec 17 for Christmas delivery")
+	assert.Contains(t, html, `<span class="text-candle" aria-hidden="true">★</span>`)
+}

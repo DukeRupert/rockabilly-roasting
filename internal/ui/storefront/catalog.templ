@@ -507,7 +507,7 @@ templ CatalogResults(props CatalogPageProps) {
 templ productCardPaper(card ProductCard) {
 	<a
 		href={ templ.SafeURL("/catalog/" + card.Product.Slug) }
-		class="btn-stamp group block bg-cream-hi border-2 border-ink"
+		class="btn-stamp group relative block bg-cream-hi border-2 border-ink"
 		data-rr-product-id={ card.Product.ID.String() }
 		data-rr-product-name={ card.Product.Title }
 		data-rr-price-cents={ productCardPriceCentsAttr(card) }
@@ -549,6 +549,12 @@ templ productCardPaper(card ProductCard) {
 				</div>
 			}
 		</div>
+		<!-- Holiday 2026: tilted amber "Gift pick" sticker, pasted over the card's top-right edge -->
+		if isGiftPick(card.Product.Slug) {
+			<span class="absolute top-3.5 -right-2.5 z-10 rotate-[5deg] bg-candle text-ink border-2 border-ink shadow-[3px_3px_0_0_var(--color-ink)] px-3 py-1.5 font-oswald font-bold text-xs pointer-events-none" style="letter-spacing:0.16em; text-transform:uppercase;">
+				<span aria-hidden="true">★</span> Gift pick
+			</span>
+		}
 		<!-- Content -->
 		<div class="p-4 sm:p-5 flex flex-col gap-2">
 			<!-- Origin tag -->

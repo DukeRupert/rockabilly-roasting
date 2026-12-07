@@ -102,7 +102,7 @@ templ HomeContent(props HomePageProps) {
 				<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10 sm:mb-14">
 					<div>
 						<p class="font-oswald text-chrome-deep text-xs" style="letter-spacing:0.24em; text-transform:uppercase; font-weight:600;">
-							This week's roast
+							<span class="text-rust" aria-hidden="true">★</span> This week's roast <span class="text-rust" aria-hidden="true">★</span>
 						</p>
 						<h2 class="font-slab text-ink uppercase leading-[0.95] mt-3" style="font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;">
 							Freshly
@@ -271,11 +271,12 @@ templ HomeContent(props HomePageProps) {
 			<!-- Paper grain overlay -->
 			<div class="absolute inset-0 opacity-[0.05] pointer-events-none" style="background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;"></div>
 			<div class="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24">
+				@garlandDivider()
 				<!-- Section header -->
 				<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-14">
 					<div>
 						<p class="font-oswald text-chrome-deep text-xs font-semibold" style="letter-spacing:0.24em; text-transform:uppercase;">
-							Roasted this week
+							<span class="text-rust" aria-hidden="true">★</span> Roasted this week <span class="text-rust" aria-hidden="true">★</span>
 						</p>
 						<h2 class="font-slab text-ink uppercase leading-[0.95] mt-3" style="font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing:-0.005em;">
 							The
@@ -314,6 +315,7 @@ templ HomeContent(props HomePageProps) {
 		<!-- Paper grain overlay -->
 		<div class="absolute inset-0 opacity-[0.05] pointer-events-none" style="background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;"></div>
 		<div class="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-16 sm:py-24">
+			@garlandDivider()
 			<div class="grid md:grid-cols-2 gap-10 lg:gap-16 items-center">
 				<!-- Photo panel — ink-bordered with stamp shadow and tilted stamp sticker -->
 				<div class="relative border-2 border-ink bg-paper-warm shadow-stamp overflow-hidden aspect-[4/5] md:aspect-[3/4]">
@@ -338,7 +340,7 @@ templ HomeContent(props HomePageProps) {
 				<!-- Content -->
 				<div>
 					<p class="font-oswald text-chrome-deep text-xs sm:text-sm font-semibold mb-5" style="letter-spacing:0.3em; text-transform:uppercase;">
-						Kennewick, WA
+						<span class="text-rust" aria-hidden="true">★</span> Kennewick, WA <span class="text-rust" aria-hidden="true">★</span>
 					</p>
 					<h2 class="font-slab text-ink uppercase leading-[0.92]" style="font-size: clamp(2.25rem, 5.5vw, 4rem); letter-spacing:-0.005em;">
 						Coffee with
@@ -393,4 +395,17 @@ templ HomePage(props HomePageProps) {
 	}) {
 		@HomeContent(props)
 	}
+}
+
+// garlandDivider is the rust-and-sage garland rule that opens a paper section,
+// with a dingbat cluster at its center. Decorative only.
+// Holiday 2026: remove after New Year's, with the stars flanking the eyebrows.
+templ garlandDivider() {
+	<div class="flex items-center gap-3.5 mb-10 sm:mb-12" aria-hidden="true">
+		<div class="garland-stripe flex-1"></div>
+		<span class="flex gap-2 text-base leading-none">
+			<span class="text-sage">✦</span><span class="text-rust">★</span><span class="text-sage">✦</span>
+		</span>
+		<div class="garland-stripe flex-1"></div>
+	</div>
 }

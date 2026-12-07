@@ -151,6 +151,19 @@ html {
 	background: linear-gradient(90deg, var(--color-rust-deep), var(--color-rust), var(--color-candle), var(--color-rust), var(--color-rust-deep));
 }
 
+/* Holiday 2026 accents — remove after New Year's. Candy-stripe pinstripe
+   (rust on paper) and the rust-and-sage garland rule. No new colors. */
+.candy-stripe {
+	height: 8px;
+	background: repeating-linear-gradient(-45deg, var(--color-rust) 0 10px, var(--color-paper) 10px 20px);
+}
+.garland-stripe {
+	height: 6px;
+	background: repeating-linear-gradient(90deg, var(--color-rust) 0 14px, var(--color-paper) 14px 20px, var(--color-sage) 20px 34px, var(--color-paper) 34px 40px);
+	border-top: 2px solid var(--color-ink);
+	border-bottom: 2px solid var(--color-ink);
+}
+
 /* iOS Safari auto-zooms form controls with computed font-size < 16px and won't
    zoom back out. Force textual inputs to 16px at mobile widths to suppress it. */
 @media (max-width: 640px) {

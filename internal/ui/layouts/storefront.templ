@@ -322,6 +322,7 @@ templ Storefront(props StorefrontProps) {
 			<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:bg-rust focus:text-paper focus:border-2 focus:border-ink focus:px-4 focus:py-2 focus:font-oswald focus:font-bold focus:text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">
 				Skip to main content
 			</a>
+			@holidayCutoffBar()
 			@promoStrip(promoBanners(ctx))
 			<!-- Header -->
 			<header class="sticky top-0 z-40 bg-ink border-b-2 border-ink-soft">
@@ -447,7 +448,8 @@ templ Storefront(props StorefrontProps) {
 			<!-- Toast live region -->
 			<div id="toast-container" aria-live="polite"></div>
 			<!-- Footer -->
-			<div class="flame-stripe"></div>
+			<!-- Holiday 2026: candy stripe caps the footer in place of the flame stripe. Revert after New Year's. -->
+			<div class="candy-stripe"></div>
 			<footer class="relative bg-ink">
 				<!-- Paper grain overlay (dim, on ink) -->
 				<div class="absolute inset-0 opacity-[0.04] pointer-events-none" style="background-image: radial-gradient(circle, rgba(246,239,225,0.6) 1px, transparent 1px); background-size: 3px 3px;"></div>
@@ -461,7 +463,9 @@ templ Storefront(props StorefrontProps) {
 									<p class="font-slab text-paper text-[13px] uppercase leading-[1.05] whitespace-nowrap" style="letter-spacing:0.02em;">
 										ROCKABILLY ROASTING <span class="text-candle">CO.</span>
 									</p>
-									<p class="font-oswald text-chrome-deep text-[10px] mt-1" style="letter-spacing:0.24em; text-transform:uppercase;">Est. 2014 &middot; Kennewick WA</p>
+									<!-- Holiday 2026: replaces "Est. 2014 · Kennewick WA" through New Year's. -->
+									<p class="font-script text-candle text-2xl leading-none mt-2">Season's greetings</p>
+									<p class="font-oswald text-paper-warm text-[10px] mt-1" style="letter-spacing:0.2em; text-transform:uppercase;">From the crew on W. Kennewick Ave.</p>
 								</div>
 							</div>
 							<p class="font-oswald text-paper-warm text-sm leading-relaxed">
@@ -755,6 +759,20 @@ templ Storefront(props StorefrontProps) {
 			</script>
 		</body>
 	</html>
+}
+
+// holidayCutoffBar is the December shipping-cutoff line above the offer strip,
+// capped with the candy stripe. Holiday 2026: remove after Christmas, with the
+// candy-stripe footer and "Season's greetings" sign-off below.
+templ holidayCutoffBar() {
+	<aside aria-label="Holiday shipping" class="bg-ink text-paper border-b-2 border-ink">
+		<div class="candy-stripe border-b-2 border-ink"></div>
+		<p class="mx-auto max-w-screen-2xl px-4 py-2 sm:px-6 lg:px-8 flex justify-center items-center gap-3 text-center font-oswald text-xs sm:text-sm font-semibold" style="letter-spacing:0.14em; text-transform:uppercase;">
+			<span class="text-candle" aria-hidden="true">★</span>
+			<span>Order by Dec 17 for Christmas delivery</span>
+			<span class="text-candle" aria-hidden="true">★</span>
+		</p>
+	</aside>
 }
 
 // promoStrip is the offer strip above the header: one line per live discount

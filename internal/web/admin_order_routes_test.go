@@ -55,7 +55,8 @@ var orderRoutePerms = map[string]string{
 	"POST /admin/orders/labels":                               auth.PermUpdateFulfillment,
 	"GET /admin/shipments/{id}/label":                         auth.PermUpdateFulfillment,
 	"POST /admin/shipments/{id}/refund":                       auth.PermUpdateFulfillment,
-	// The driver marks a wholesale order paid when they collect on delivery.
+	// The driver marks a wholesale order paid when they collect on delivery;
+	// finance does too (orderRouteAlsoPerms).
 	"POST /admin/orders/{id}/mark-paid": auth.PermUpdateFulfillment,
 
 	// Money.
@@ -97,6 +98,24 @@ func fillPath(pattern string) (string, string) {
 	return method, path
 }
 
+// orderRouteAlsoPerms lists the routes a second permission also opens.
+var orderRouteAlsoPerms = map[string][]string{
+	"POST /admin/orders/{id}/mark-paid": {auth.PermIssueRefunds},
+}
+
+// mayPass reports whether role holds a permission that opens pattern.
+func mayPass(role domain.StaffRole, pattern string) bool {
+	if auth.HasPermission(role, orderRoutePerms[pattern]) {
+		return true
+	}
+	for _, p := range orderRouteAlsoPerms[pattern] {
+		if auth.HasPermission(role, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // serveAs sends a request as a staffer of role and reports the status. A
 // handler that panics on the thin test wiring got past the gate, which is all
 // these tests ask.
@@ -136,7 +155,7 @@ func TestOrderRoutes_EachNeedsItsPermission(t *testing.T) {
 	for _, pattern := range m.patterns {
 		method, path := fillPath(pattern)
 		for _, role := range allStaffRoles {
-			want := auth.HasPermission(role, orderRoutePerms[pattern])
+			want := mayPass(role, pattern)
 			code := serveAs(m, role, method, path)
 			assert.Equal(t, want, code != http.StatusForbidden, "%s as %s: %d", pattern, role, code)
 		}
@@ -155,7 +174,7 @@ func TestOrderRoutes_WhoGetsThrough(t *testing.T) {
 		{"POST /admin/orders/{id}/ship", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment}},
 		{"POST /admin/orders/{id}/refund", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
 		{"POST /admin/orders/{id}/cancel", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
-		{"POST /admin/orders/{id}/mark-paid", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment}},
+		{"POST /admin/orders/{id}/mark-paid", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment, domain.StaffRoleFinance}},
 		{"POST /admin/orders/new", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleSupport}},
 	}
 	for _, c := range cases {

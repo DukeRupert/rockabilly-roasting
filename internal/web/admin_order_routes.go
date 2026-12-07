@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 
+	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 )
 
@@ -30,6 +31,11 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 	fulfill := gate(auth.PermUpdateFulfillment)
 	refund := gate(auth.PermIssueRefunds)
 	draft := gate(auth.PermCreateDraftOrders)
+	// fulfillOrFinance lets through a role holding either: finance settles
+	// invoices, the driver collects on delivery.
+	fulfillOrFinance := func(h http.HandlerFunc) http.Handler {
+		return d.requireAnyPermission([]string{auth.PermUpdateFulfillment, auth.PermIssueRefunds}, h)
+	}
 
 	// Reading orders.
 	mux.Handle("GET /admin/orders", view(d.handleAdminOrderList))
@@ -77,12 +83,29 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 	mux.Handle("POST /admin/orders/{id}/refund", refund(d.handleAdminOrderRefund))
 
 	// Marking a wholesale order paid records money received outside Stripe;
-	// none moves. The driver collects payment on delivery and marks it, so it
-	// is fulfillment's, not refund's (decided 2026-12-07).
-	mux.Handle("POST /admin/orders/{id}/mark-paid", fulfill(d.handleAdminOrderMarkPaid))
+	// none moves. The driver marks it when they collect on delivery, and
+	// finance when a payment clears, so either gets through (decided
+	// 2026-12-07).
+	mux.Handle("POST /admin/orders/{id}/mark-paid", fulfillOrFinance(d.handleAdminOrderMarkPaid))
 
 	// Taking an order for a customer.
 	mux.Handle("GET /admin/orders/new", draft(d.handleAdminOrderNew))
 	mux.Handle("GET /admin/orders/variant-search", draft(d.handleAdminVariantSearch))
 	mux.Handle("POST /admin/orders/new", draft(d.handleAdminOrderCreate))
+}
+
+// requireAnyPermission is requirePermission for a route more than one kind of
+// staff has a reason to use: a role holding any one of perms gets through.
+func (d *Deps) requireAnyPermission(perms []string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if staff, ok := auth.StaffFromContext(r.Context()); ok {
+			for _, p := range perms {
+				if auth.HasPermission(staff.Role, p) {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+		}
+		Error(w, r, app.ErrPermissionDenied)
+	})
 }

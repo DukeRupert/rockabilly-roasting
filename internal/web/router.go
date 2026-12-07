@@ -85,8 +85,8 @@ type Deps struct {
 	RateLimiter         *ratelimit.Limiter
 	TurnstileVerifier   *turnstile.Verifier // verifies Cloudflare Turnstile tokens; no-op when no secret configured
 	TurnstileSiteKey    string              // public site key embedded in widget; empty disables widget
-	// Newsletter posts footer signups to Broadwave server-side, keeping the API
-	// key out of page source. No-op when BROADWAVE_API_KEY/LIST are unset.
+	// Newsletter posts footer signups to listmonk server-side, behind the
+	// honeypot and rate limiter. No-op when LISTMONK_BASE_URL/LIST_UUID are unset.
 	Newsletter    *newsletter.Client
 	SecureCookies bool
 	BaseURL       string // public site URL, e.g. "https://rockabillyroasting.com"
@@ -207,7 +207,7 @@ func NewRouter(deps *Deps) http.Handler {
 	mux.HandleFunc("GET /terms", deps.handleTermsPage)
 	mux.HandleFunc("GET /shipping", deps.handleShippingPage)
 	mux.HandleFunc("GET /newsletter/thanks", deps.handleNewsletterThanksPage)
-	// Newsletter signup proxies to Broadwave so the API key stays server-side.
+	// Newsletter signup proxies to listmonk so the honeypot and limiter run first.
 	// Rate-limited per IP because the endpoint is unauthenticated and writes to
 	// a third-party mailing list — the footer form was being scripted.
 	newsletterIPLimit := ratelimit.EndpointLimit(deps.RateLimiter, ratelimit.NewsletterIPLimit, ratelimit.NewsletterWindow, func(r *http.Request) string {

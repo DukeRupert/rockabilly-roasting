@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -16,25 +17,29 @@ import (
 )
 
 // newsletterDeps returns Deps wired with a newsletter client pointed at a stub
-// Broadwave, plus a pointer to the addresses that stub received. The handler
+// listmonk, plus a pointer to the addresses that stub received. The handler
 // touches no database, so a bare Deps is enough.
 func newsletterDeps(t *testing.T, status int) (*Deps, *[]string) {
 	t.Helper()
 
 	var got []string
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.NoError(t, r.ParseForm())
-		got = append(got, r.FormValue("email"))
-		// The key must arrive from the server's config, not the browser.
-		assert.Equal(t, "test-key", r.FormValue("api_key"))
-		assert.Equal(t, "test-list", r.FormValue("list"))
+		assert.Equal(t, "/api/public/subscription", r.URL.Path)
+		var body struct {
+			Email     string   `json:"email"`
+			ListUUIDs []string `json:"list_uuids"`
+		}
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		got = append(got, body.Email)
+		// The list must come from the server's config, not the browser.
+		assert.Equal(t, []string{"test-list"}, body.ListUUIDs)
 		w.WriteHeader(status)
 	}))
 	t.Cleanup(stub.Close)
 
 	return &Deps{
 		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Newsletter: newsletter.New(stub.URL, "test-key", "test-list"),
+		Newsletter: newsletter.New(stub.URL, "test-list"),
 	}, &got
 }
 
@@ -56,7 +61,7 @@ func TestNewsletterSubscribeSuccess(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), "on the list")
-	// Address is normalized before it reaches Broadwave, matching how the rest
+	// Address is normalized before it reaches listmonk, matching how the rest
 	// of the app keys on email.
 	assert.Equal(t, []string{"fan@example.com"}, *got)
 }
@@ -83,7 +88,7 @@ func TestNewsletterSubscribeHoneypotIsSilent(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), "on the list")
-	assert.Empty(t, *got, "honeypot submission must not reach Broadwave")
+	assert.Empty(t, *got, "honeypot submission must not reach listmonk")
 }
 
 func TestNewsletterSubscribeRejectsBadEmail(t *testing.T) {
@@ -94,11 +99,11 @@ func TestNewsletterSubscribeRejectsBadEmail(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, rec.Code, addr)
 		assert.Contains(t, rec.Body.String(), "look right", addr)
-		assert.Empty(t, *got, "invalid address must not reach Broadwave: %q", addr)
+		assert.Empty(t, *got, "invalid address must not reach listmonk: %q", addr)
 	}
 }
 
-// A rejection from Broadwave is a user-facing "try another", not an outage.
+// A rejection from listmonk is a user-facing "try another", not an outage.
 func TestNewsletterSubscribeUpstreamRejection(t *testing.T) {
 	d, _ := newsletterDeps(t, http.StatusBadRequest)
 
@@ -117,12 +122,12 @@ func TestNewsletterSubscribeUpstreamOutage(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "went sideways")
 }
 
-// A disabled client (no key configured, e.g. local dev) must not error the
+// A disabled client (no list configured, e.g. local dev) must not error the
 // form — it accepts and subscribes nobody.
 func TestNewsletterSubscribeDisabledClient(t *testing.T) {
 	d := &Deps{
 		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Newsletter: newsletter.New("", "", ""),
+		Newsletter: newsletter.New("", ""),
 	}
 
 	rec := postNewsletter(d, url.Values{"email": {"fan@example.com"}}, true)

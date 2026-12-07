@@ -517,9 +517,8 @@ templ Storefront(props StorefrontProps) {
 								Roast drops, fresh deals, nothing else. No spam — just the good stuff.
 							</p>
 							<!--
-								Posts to Hiri, not straight to Broadwave. The list name and API key
-								live in the server env now — keeping the key out of page source is the
-								point, and routing through Hiri is what lets the honeypot and the
+								Posts to Hiri, not straight to listmonk. The list lives in the server
+								env, and routing through Hiri is what lets the honeypot and the
 								per-IP rate limiter actually run.
 							-->
 							<form

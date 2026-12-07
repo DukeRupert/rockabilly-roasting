@@ -232,8 +232,14 @@ func labelRatesErrorMessage(err error) string {
 // recipient address (e.g. `shippo transaction status "ERROR": Recipient
 // address invalid: Address not found.`) and returns operator copy saying how
 // to fix it. ok is false for any other failure.
+//
+// It matches only the recipient side: Shippo's "Recipient address ..." text or
+// its address_to field. A bare "address" would also catch a rejected origin
+// ("Sender address invalid", address_from) and Go network errors ("cannot
+// assign requested address"), and send staff to edit the wrong address.
 func labelBuyAddressMessage(err error) (msg string, ok bool) {
-	if !strings.Contains(strings.ToLower(err.Error()), "address") {
+	low := strings.ToLower(err.Error())
+	if !strings.Contains(low, "recipient address") && !strings.Contains(low, "address_to") {
 		return "", false
 	}
 	return "The carrier couldn't find this ship-to address, so no label was bought and nothing was charged. " +

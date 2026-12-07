@@ -3,10 +3,13 @@
 
   interface Props {
     cart: CartResponse;
+    // Checkout's marketing-email box. Checked by default; the parent owns it
+    // so a trip back from the payment step keeps the customer's choice.
+    marketingOptIn: boolean;
     onComplete: (result: AddressResponse) => void;
   }
 
-  let { cart, onComplete }: Props = $props();
+  let { cart, marketingOptIn = $bindable(true), onComplete }: Props = $props();
 
   // Seed from the server's prefill (signed-in customers get their contact
   // info + default address back on the cart payload). Everything stays
@@ -111,6 +114,17 @@
           style={inputStyle}
         />
         {#if errors.email}<p class={errorClasses}>{errors.email}</p>{/if}
+        <label class="mt-3 flex items-start gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            name="marketing_opt_in"
+            bind:checked={marketingOptIn}
+            class="mt-0.5 size-4 shrink-0 border-2 border-ink accent-rust"
+          />
+          <span class="font-oswald text-ink text-xs" style="letter-spacing:0.04em;">
+            Email me about new roasts, restocks and shop news. Unsubscribe anytime.
+          </span>
+        </label>
       </div>
       <div>
         <label for="phone" class={labelClasses} style={labelStyle}>Phone (optional)</label>

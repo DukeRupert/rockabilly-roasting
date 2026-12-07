@@ -35,6 +35,8 @@
   // Checkout state carried between steps
   let customerId = $state('');
   let addressId = $state('');
+  // Checkout's marketing-email box, checked unless the customer unchecks it.
+  let marketingOptIn = $state(true);
   let eligibleLocalMethods = $state<LocalFulfillmentMethod[]>([]);
   let localPickupInstructions = $state('');
   let localDeliveryDays = $state('');
@@ -400,13 +402,14 @@
         <!-- Main content -->
         <div class="lg:col-span-3">
           {#if step === 'information'}
-            <Information {cart} onComplete={handleAddressComplete} />
+            <Information {cart} bind:marketingOptIn onComplete={handleAddressComplete} />
           {:else if step === 'payment'}
             <Payment
               {cart}
               {stripeKey}
               {customerId}
               {addressId}
+              {marketingOptIn}
               {eligibleLocalMethods}
               {localPickupInstructions}
               {localDeliveryDays}

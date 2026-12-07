@@ -323,6 +323,26 @@ type CustomerUserInviteSendArgs struct {
 // Kind returns the job kind identifier.
 func (CustomerUserInviteSendArgs) Kind() string { return "customer_user_invite_send" }
 
+// NewsletterSubscribeArgs adds a customer who left checkout's marketing box
+// checked to the listmonk list. It is queued when the order is confirmed, so
+// an abandoned checkout never subscribes anyone. OrderID is part of the args
+// so the unique key is per order: the confirm endpoint may run more than once
+// for one payment, and each run must not queue another subscribe.
+type NewsletterSubscribeArgs struct {
+	CustomerID uuid.UUID `json:"customer_id"`
+	OrderID    uuid.UUID `json:"order_id"`
+}
+
+// Kind returns the job kind identifier.
+func (NewsletterSubscribeArgs) Kind() string { return "newsletter_subscribe" }
+
+// NewsletterSubscribeInsertOpts is how every NewsletterSubscribeArgs is
+// queued: unique by args, so one order queues one subscribe however many
+// times its confirmation runs.
+func NewsletterSubscribeInsertOpts() *river.InsertOpts {
+	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}
+
 // EmailVerifySendArgs sends an email-verification message to a customer.
 // The underlying token is a magic-link token; redeeming it verifies the
 // email and signs the customer in. The email copy is framed around

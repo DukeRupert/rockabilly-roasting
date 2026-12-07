@@ -613,6 +613,7 @@ func run() error {
 	river.AddWorker(workers, jobs.NewBatchRenewalWorker(renewalSvc, pool, metricsReg))
 	river.AddWorker(workers, jobs.NewMagicLinkSendWorker(authSvc, pool))
 	river.AddWorker(workers, jobs.NewCustomerUserInviteSendWorker(customerUserSvc, pool))
+	river.AddWorker(workers, jobs.NewNewsletterSubscribeWorker(customerSvc, pool, newsletterClient))
 	river.AddWorker(workers, jobs.NewPasswordResetSendWorker(authSvc, pool))
 	river.AddWorker(workers, jobs.NewEmailVerifySendWorker(authSvc, pool))
 	river.AddWorker(workers, jobs.NewInvoiceSendWorker(invoiceSvc, pool))

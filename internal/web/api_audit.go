@@ -7,6 +7,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/api"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/redact"
 	"github.com/dukerupert/hiri/internal/store"
 )
 
@@ -54,7 +55,7 @@ func (d *Deps) handleAPIAuditList(w http.ResponseWriter, r *http.Request) {
 		items = append(items, api.AuditEntry{
 			ID: e.ID.String(), ActorType: string(e.ActorType), ActorID: idString(e.ActorID), ActorName: e.ActorName,
 			Action: e.Action, ResourceType: e.ResourceType, ResourceID: e.ResourceID.String(), Reason: e.Reason,
-			Metadata: redactMap(e.Metadata), RequestID: e.RequestID, IPAddress: e.IPAddress, CreatedAt: utc(e.CreatedAt),
+			Metadata: redact.Map(e.Metadata), RequestID: e.RequestID, IPAddress: e.IPAddress, CreatedAt: utc(e.CreatedAt),
 		})
 	}
 	JSON(w, http.StatusOK, api.List[api.AuditEntry]{Items: items, Total: total, Limit: limit, Offset: offset})

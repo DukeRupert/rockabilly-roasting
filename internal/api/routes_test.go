@@ -11,8 +11,8 @@ import (
 	"github.com/dukerupert/hiri/internal/api"
 )
 
-// The table is what web registers from, the CLI builds commands from and
-// describe serves, so its shape is checked here once.
+// The table is what web registers from and describe serves, so its shape is
+// checked here once.
 func TestRoutes_TableIsWellFormed(t *testing.T) {
 	require.NotEmpty(t, api.Routes)
 	names, patterns := map[string]bool{}, map[string]bool{}
@@ -96,7 +96,7 @@ func TestCodeForStatus(t *testing.T) {
 }
 
 // An array is a body parameter of strings: a query or path has no way to
-// carry one, and the CLI and hiri mcp convert only strings.
+// carry one, and describe promises clients only arrays of strings.
 func TestRoutes_ArraysAreBodyParamsOfStrings(t *testing.T) {
 	for _, r := range api.Routes {
 		for _, p := range r.Params {

@@ -1,6 +1,6 @@
 // Package api is the JSON API's contract: its error codes and the shapes it
-// answers with. It imports nothing from this project, so the hiri CLI can
-// build against it without linking the server.
+// answers with. It imports nothing from this project: it is the contract,
+// written once, that web serves and a client can read.
 package api
 
 import "net/http"

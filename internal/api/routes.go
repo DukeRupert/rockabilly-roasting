@@ -19,10 +19,10 @@ type Param struct {
 }
 
 // Route is one endpoint. web registers its routes from Routes and GET
-// /api/v1/describe serves it; the hiri CLI (cmd/hiri, to come) is to build
-// its commands and MCP tools from it.
+// /api/v1/describe serves it, so a client learns the routes and their inputs
+// from the server it is talking to.
 type Route struct {
-	// Name is the CLI command and the MCP tool name: "orders.list".
+	// Name is the route's name in describe and in errors: "orders.list".
 	Name    string
 	Method  string
 	Path    string // "/api/v1/orders/{id}"

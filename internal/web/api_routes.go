@@ -19,8 +19,8 @@ import (
 	"github.com/dukerupert/hiri/internal/store"
 )
 
-// The JSON API under /api/v1/, for programs: the shop computer's Claude agent
-// through the hiri CLI's MCP server. Ported from hiri-core. Every route is in
+// The JSON API under /api/v1/, for programs: the shop's Claude Code agent,
+// calling it with a staff API token (GET /api/v1/describe lists the routes). Ported from hiri-core. Every route is in
 // api.Routes; web holds a handler for each by name (apiHandlers) and
 // registers them by looping the table, each behind
 //

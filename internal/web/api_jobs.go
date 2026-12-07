@@ -7,11 +7,13 @@ import (
 
 	"github.com/dukerupert/hiri/internal/api"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/redact"
 	"github.com/dukerupert/hiri/internal/store"
 )
 
 // handleAPIJobsDead is GET /api/v1/jobs/dead: background jobs that ran out
-// of retries, newest failure first, their arguments redacted. Read only:
+// of retries, newest failure first, their arguments redacted and every URL
+// in their last error cut to its host. Read only:
 // retrying or dismissing one stays in the admin.
 func (d *Deps) handleAPIJobsDead(w http.ResponseWriter, r *http.Request) {
 	limit, offset := apiPage(r)
@@ -43,7 +45,7 @@ func (d *Deps) handleAPIJobsDead(w http.ResponseWriter, r *http.Request) {
 	for _, j := range jobs {
 		items = append(items, api.DeadJob{
 			ID: j.ID, Kind: j.Kind, Queue: j.Queue, Attempt: j.Attempt, MaxAttempts: j.MaxAttempts,
-			LastError: j.LastError, Args: redactJSON([]byte(j.Args)),
+			LastError: redact.Text(j.LastError), Args: redact.JSON([]byte(j.Args)),
 			CreatedAt: utc(j.CreatedAt), FinalizedAt: utc(j.FinalizedAt),
 		})
 	}

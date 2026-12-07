@@ -124,7 +124,7 @@ func (n SettingsNav) tabs() []sectionTab {
 	if domain.StaffRole(n.StaffRole).CanManageStaff() {
 		tabs = append(tabs, sectionTab{Label: "Team", Href: settingsTabTeam})
 	}
-	// Tokens for programs (the hiri CLI, the shop computer's agent). The
+	// Tokens for programs (the shop's Claude Code agent). The
 	// whole Settings section is system:write already; Team's rule repeated
 	// keeps the strip honest if that ever loosens.
 	if domain.StaffRole(n.StaffRole).CanManageSystem() {

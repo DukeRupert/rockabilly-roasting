@@ -17,6 +17,7 @@ import (
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/audit"
 	"github.com/dukerupert/hiri/internal/platform/auth"
+	"github.com/dukerupert/hiri/internal/platform/redact"
 	"github.com/dukerupert/hiri/internal/testutil"
 )
 
@@ -282,15 +283,16 @@ func TestAPIAuditList_NoSnapshotAndRedacted(t *testing.T) {
 	require.Len(t, got.Items, 1)
 	assert.Equal(t, "shipment.label_created", got.Items[0].Action)
 	assert.Equal(t, "1042", got.Items[0].Metadata["order"])
-	assert.Equal(t, redactedValue, got.Items[0].Metadata["label_url"])
-	assert.Equal(t, redactedValue, got.Items[0].Metadata["refresh_token"])
+	assert.Equal(t, redact.Value, got.Items[0].Metadata["label_url"])
+	assert.Equal(t, redact.Value, got.Items[0].Metadata["refresh_token"])
 	assert.NotContains(t, w.Body.String(), "labels.example")
 	assert.NotContains(t, w.Body.String(), "snapshot")
 }
 
-// Dismissing a failed sign-in email job records its arguments in the audit
-// log as one raw-JSON string, the customer's sign-in token inside. audit.list
-// hands that string out with the token replaced.
+// Before DismissDeadJob redacted what it stored, dismissing a failed sign-in
+// email job recorded its arguments as one raw-JSON string, the customer's
+// sign-in token inside, and its last error as it came. Those rows remain:
+// audit.list hands them out with the token replaced and the error's URLs cut.
 func TestAPIAuditList_DismissedJobArgsAreRedacted(t *testing.T) {
 	d := newAPITestDeps()
 	ctx := context.Background()
@@ -301,7 +303,8 @@ func TestAPIAuditList_DismissedJobArgsAreRedacted(t *testing.T) {
 		ResourceType: "river_job", ResourceID: uuid.Nil,
 		Metadata: map[string]any{
 			"job_id": 99, "kind": "magic_link_send",
-			"args": `{"customer_id":"c1","raw_token":"SECRET-SIGNIN-TOKEN"}`,
+			"args":       `{"customer_id":"c1","raw_token":"SECRET-SIGNIN-TOKEN"}`,
+			"last_error": "fetch label from https://files.example.com/old-row-label.pdf: 403",
 		},
 	}))
 	require.NoError(t, tx.Commit(ctx))
@@ -311,6 +314,7 @@ func TestAPIAuditList_DismissedJobArgsAreRedacted(t *testing.T) {
 
 	w := agentRead(t, d, "/api/v1/audit?action="+audit.AuditJobDismissed+"&limit=200")
 	assert.NotContains(t, w.Body.String(), "SECRET-SIGNIN-TOKEN")
+	assert.NotContains(t, w.Body.String(), "old-row-label", "a row stored before dismissal redacted has its error's URL cut")
 	var got api.List[api.AuditEntry]
 	decodeAPI(t, w, &got)
 	found := false
@@ -319,40 +323,8 @@ func TestAPIAuditList_DismissedJobArgsAreRedacted(t *testing.T) {
 			found = true
 			args, _ := e.Metadata["args"].(string)
 			assert.Contains(t, args, `"customer_id":"c1"`)
-			assert.Contains(t, args, `"raw_token":"`+redactedValue+`"`)
+			assert.Contains(t, args, `"raw_token":"`+redact.Value+`"`)
 		}
 	}
 	assert.True(t, found)
-}
-
-// Every name a secret goes by is replaced, in any case or spelling of its
-// separators. Listed here, not read from secretKeys, so dropping one fails.
-func TestRedact_EverySecretName(t *testing.T) {
-	for _, k := range []string{
-		"token", "raw_token", "rawToken", "secret", "client_secret", "api_key", "API-Key",
-		"password", "password_hash", "secret_hash", "code", "label_url", "access_token",
-		"refresh_token", "client_id", "realm", "realm_id", "coupon_code", "coupon_codes",
-	} {
-		got := redactMap(map[string]any{k: "x", "keep": "y"})
-		assert.Equal(t, redactedValue, got[k], k)
-		assert.Equal(t, "y", got["keep"], k)
-	}
-	assert.Equal(t, "a note", redactSecrets("a note"), "a plain string is left alone")
-	assert.Equal(t, redactedValue, redactSecrets(`{"raw_token": "x"`), "JSON-looking but broken is withheld")
-}
-
-// A failed job's arguments are handed out with any field named like a
-// secret replaced, however deep, and JSON that does not parse not at all.
-func TestRedactJSON(t *testing.T) {
-	got := redactJSON([]byte(`{"order_id":"o1","realm_id":"9341","nested":{"accessToken":"a","items":[{"Label-URL":"u","sku":"RR"}]}}`))
-	var v map[string]any
-	require.NoError(t, json.Unmarshal(got, &v))
-	assert.Equal(t, "o1", v["order_id"])
-	assert.Equal(t, redactedValue, v["realm_id"])
-	nested := v["nested"].(map[string]any)
-	assert.Equal(t, redactedValue, nested["accessToken"])
-	item := nested["items"].([]any)[0].(map[string]any)
-	assert.Equal(t, redactedValue, item["Label-URL"])
-	assert.Equal(t, "RR", item["sku"])
-	assert.Equal(t, "null", string(redactJSON([]byte(`{not json`))))
 }

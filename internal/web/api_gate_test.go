@@ -334,6 +334,7 @@ func TestAPI_PerTokenLimit(t *testing.T) {
 // or a role without the permission, gets a JSON 403.
 func TestAPIRoutes_PermissionGates(t *testing.T) {
 	d := newAPITestDeps()
+	withRiver(t, d) // the dead-job list reads River's own table
 	router := NewRouter(d)
 	send := func(path, token string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
@@ -351,13 +352,10 @@ func TestAPIRoutes_PermissionGates(t *testing.T) {
 	assert.Equal(t, http.StatusOK, send("/api/v1/orders", scoped).Code)
 	apiErrorBody(t, send("/api/v1/orders", unscoped), http.StatusForbidden)
 	apiErrorBody(t, send("/api/v1/orders", roleless), http.StatusForbidden)
-	for _, path := range []string{"/api/v1/orders", "/api/v1/fulfillment", "/api/v1/fulfillment/load-list", "/api/v1/products", "/api/v1/audit"} {
+	for _, path := range []string{"/api/v1/orders", "/api/v1/fulfillment", "/api/v1/fulfillment/load-list", "/api/v1/products", "/api/v1/audit", "/api/v1/jobs/dead"} {
 		w := send(path, agentTok)
 		assert.Equal(t, http.StatusOK, w.Code, "the agent reads %s: %s", path, w.Body.String())
 	}
-	// The test database has no River tables, so past the gate is all this
-	// can show for the dead-job list.
-	assert.NotEqual(t, http.StatusForbidden, send("/api/v1/jobs/dead", agentTok).Code, "the agent reads dead jobs")
 	apiErrorBody(t, send("/api/v1/jobs/dead", roleless), http.StatusForbidden)
 }
 

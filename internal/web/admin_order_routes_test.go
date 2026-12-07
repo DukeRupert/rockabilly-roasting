@@ -55,11 +55,12 @@ var orderRoutePerms = map[string]string{
 	"POST /admin/orders/labels":                               auth.PermUpdateFulfillment,
 	"GET /admin/shipments/{id}/label":                         auth.PermUpdateFulfillment,
 	"POST /admin/shipments/{id}/refund":                       auth.PermUpdateFulfillment,
+	// The driver marks a wholesale order paid when they collect on delivery.
+	"POST /admin/orders/{id}/mark-paid": auth.PermUpdateFulfillment,
 
 	// Money.
-	"POST /admin/orders/{id}/cancel":    auth.PermIssueRefunds,
-	"POST /admin/orders/{id}/refund":    auth.PermIssueRefunds,
-	"POST /admin/orders/{id}/mark-paid": auth.PermIssueRefunds,
+	"POST /admin/orders/{id}/cancel": auth.PermIssueRefunds,
+	"POST /admin/orders/{id}/refund": auth.PermIssueRefunds,
 
 	// Taking an order for a customer.
 	"GET /admin/orders/new":            auth.PermCreateDraftOrders,
@@ -154,7 +155,7 @@ func TestOrderRoutes_WhoGetsThrough(t *testing.T) {
 		{"POST /admin/orders/{id}/ship", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment}},
 		{"POST /admin/orders/{id}/refund", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
 		{"POST /admin/orders/{id}/cancel", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
-		{"POST /admin/orders/{id}/mark-paid", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
+		{"POST /admin/orders/{id}/mark-paid", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment}},
 		{"POST /admin/orders/new", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleSupport}},
 	}
 	for _, c := range cases {

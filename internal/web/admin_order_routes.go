@@ -72,11 +72,14 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 	mux.Handle("GET /admin/shipments/{id}/label", fulfill(d.handleAdminShipmentLabelDownload))
 	mux.Handle("POST /admin/shipments/{id}/refund", fulfill(d.handleAdminShipmentRefundRequest))
 
-	// Money: cancelling a paid order is a refund by another name, and marking
-	// a wholesale order paid settles its invoice by hand.
+	// Money: cancelling a paid order is a refund by another name.
 	mux.Handle("POST /admin/orders/{id}/cancel", refund(d.handleAdminOrderCancel))
 	mux.Handle("POST /admin/orders/{id}/refund", refund(d.handleAdminOrderRefund))
-	mux.Handle("POST /admin/orders/{id}/mark-paid", refund(d.handleAdminOrderMarkPaid))
+
+	// Marking a wholesale order paid records money received outside Stripe;
+	// none moves. The driver collects payment on delivery and marks it, so it
+	// is fulfillment's, not refund's (decided 2026-12-07).
+	mux.Handle("POST /admin/orders/{id}/mark-paid", fulfill(d.handleAdminOrderMarkPaid))
 
 	// Taking an order for a customer.
 	mux.Handle("GET /admin/orders/new", draft(d.handleAdminOrderNew))

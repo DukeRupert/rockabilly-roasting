@@ -246,7 +246,9 @@ func TestAPIAuditList_NoSnapshotAndRedacted(t *testing.T) {
 		Metadata: map[string]any{"label_url": "https://labels.example/meta.pdf", "refresh_token": "rt-1", "order": "1042"},
 	}))
 	require.NoError(t, tx.Commit(ctx))
-	t.Cleanup(func() { _, _ = testPool.Exec(context.Background(), `DELETE FROM audit_log WHERE resource_id = $1`, resource) })
+	t.Cleanup(func() {
+		_, _ = testPool.Exec(context.Background(), `DELETE FROM audit_log WHERE resource_id = $1`, resource)
+	})
 
 	w := agentRead(t, d, "/api/v1/audit?resource_id="+resource.String())
 	var got api.List[api.AuditEntry]

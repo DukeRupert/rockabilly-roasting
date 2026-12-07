@@ -19,9 +19,11 @@ import (
 // the same commit as a copy change to the page's template or help article,
 // and leave it alone for refactors that change nothing a reader sees.
 //
-// Seeded on 2026-12-01 from the last commit to each page's source. Every
-// page moved to 2026-12-04 with #91, which rewrote each page's <title> and
-// many descriptions.
+// Seeded on 2026-12-01 from the last commit to each page's source, then
+// moved to 2026-12-04 with #91, which rewrote each page's <title> and many
+// descriptions. Later copy changes moved single pages on from there (#98:
+// /privacy and /help/checkout, for the checkout email box).
+//
 // TestSitemapEveryPageHasLastMod fails if a sitemap page has no entry.
 var pageLastMod = map[string]string{
 	"/":              "2026-12-04", // home.templ

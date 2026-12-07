@@ -104,7 +104,7 @@ func TestActivityWrappers_ShareOneShape(t *testing.T) {
 
 	wrappers := map[string]templ.Component{
 		"announcement": AnnouncementActivity(e, time.UTC),
-		"customer":     CustomerActivity(uuid.New(), e, time.UTC),
+		"customer":     CustomerActivity(uuid.New(), e, time.UTC, true),
 		"discount":     DiscountActivity(e, time.UTC),
 		"invoice":      InvoiceActivity(e, time.UTC),
 		"order":        OrderActivity(e, time.UTC),
@@ -122,4 +122,31 @@ func TestActivityWrappers_ShareOneShape(t *testing.T) {
 		}
 		assert.Equal(t, 1, strings.Count(html, `<li class=`), name)
 	}
+}
+
+// The customer timeline links to the full audit log only for a role that may
+// open it; for the others the link would lead to a refusal.
+func TestCustomerActivity_AuditLinkOnlyForThoseWhoCanOpenIt(t *testing.T) {
+	e := []domain.AuditEntry{entry(audit.AuditRoutePlanned, "Logan", time.Now().UTC())}
+	id := uuid.New()
+
+	assert.Contains(t, renderTimeline(t, CustomerActivity(id, e, time.UTC, true)), "/admin/audit?customer_id="+id.String())
+	assert.NotContains(t, renderTimeline(t, CustomerActivity(id, e, time.UTC, false)), "/admin/audit")
+}
+
+// The customer page passes the viewer's role through: support, which opens
+// customer pages but not the audit log, gets no link to it.
+func TestCustomerShow_AuditLinkFollowsTheViewersRole(t *testing.T) {
+	render := func(role domain.StaffRole) string {
+		var buf bytes.Buffer
+		require.NoError(t, CustomerShowContent(CustomerShowProps{
+			Customer:   &domain.Customer{ID: uuid.New(), Email: "buyer@example.test"},
+			Activity:   []domain.AuditEntry{entry(audit.AuditRoutePlanned, "Logan", time.Now().UTC())},
+			MerchantTZ: time.UTC,
+			StaffRole:  string(role),
+		}).Render(context.Background(), &buf))
+		return buf.String()
+	}
+	assert.Contains(t, render(domain.StaffRoleAdmin), "/admin/audit?customer_id=")
+	assert.NotContains(t, render(domain.StaffRoleSupport), "/admin/audit")
 }

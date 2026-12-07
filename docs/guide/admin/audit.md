@@ -1,6 +1,8 @@
 # Audit Log
 
-The audit log records every significant change made to your store. It provides a chronological trail of who did what, when, and to which resource. Navigate to **Admin > Audit Log** in the sidebar.
+The audit log records every significant change made to your store. It provides a chronological trail of who did what, when, and to which resource. Open it from **Audit log** in your user menu.
+
+Only the **admin** and **finance** roles can open the audit log. It records who issued refunds and payments and who changed staff and settings, which the other roles are kept from elsewhere in the admin. The activity timeline at the bottom of an order, customer or product page is separate. It shows to anyone who can open that page.
 
 ## What Gets Tracked
 

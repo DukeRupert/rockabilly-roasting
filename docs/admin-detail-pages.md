@@ -148,8 +148,9 @@ All of them go through one shared `ActivityTimeline(entries, label, marker, loc)
 and `<ol>` again — there is a render test asserting the wrappers still share one shape.
 
 `CustomerActivity` is the one wrapper that takes more than the shared four arguments: it
-also takes the customer's id, and renders a link to `/admin/audit?customer_id=…` under the
-timeline. The timeline is capped at 25 entries, so without that link the cap is a dead end —
+also takes the customer's id and whether the viewer may open the audit log
+(`domain.StaffRole.CanViewAudit`, admin and finance), and for those roles renders a link to
+`/admin/audit?customer_id=…` under the timeline. The timeline is capped at 25 entries, so without that link the cap is a dead end —
 staff can see older events exist and have no route to them. Adding a *third* wrapper with its
 own extra argument is a sign the extra thing belongs in `ActivityTimeline` itself; note that
 `TestActivityWrappers_ShareOneShape` asserts the shared heading and `<ol>` are present, not

@@ -47,6 +47,14 @@ func (r StaffRole) CanManageSystem() bool {
 	return r == StaffRoleAdmin
 }
 
+// CanViewAudit reports whether the role may open the audit log page: admin
+// and finance. Mirrors the PermViewAudit grant in platform/auth.rolePermissions,
+// which is the enforcement source of truth; this helper exists so the UI layer
+// can hide the links to it. Keep the two in sync.
+func (r StaffRole) CanViewAudit() bool {
+	return r == StaffRoleAdmin || r == StaffRoleFinance
+}
+
 // Valid reports whether the role is one of the known staff roles.
 func (r StaffRole) Valid() bool {
 	switch r {

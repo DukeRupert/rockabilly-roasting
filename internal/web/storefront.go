@@ -511,7 +511,7 @@ func (d *Deps) handlePrivacyPage(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleNewsletterThanksPage renders the post-signup landing page after a
-// Broadwave subscribe form submission redirects back here.
+// newsletter signup without htmx redirects back here.
 func (d *Deps) handleNewsletterThanksPage(w http.ResponseWriter, r *http.Request) {
 	props := storefront.NewsletterThanksProps{
 		CartCount:    d.cartItemCountFromCookie(r),
@@ -536,14 +536,12 @@ func newsletterStatus(w http.ResponseWriter, msg string, ok bool) {
 	fmt.Fprintf(w, `<p class=%q>%s</p>`, cls, html.EscapeString(msg))
 }
 
-// handleNewsletterSubscribe proxies a footer signup to Broadwave.
+// handleNewsletterSubscribe proxies a footer signup to listmonk.
 //
-// The form used to post to Broadwave directly with the API key in a hidden
-// input, which meant (a) the credential was readable in every page's source and
-// (b) nothing of ours was in the path, so the rate limiter and honeypot below
-// could not run. Anything a bot scraped from the page it could replay against
-// Broadwave forever. Now the key lives in the server's env and this endpoint is
-// the only way in.
+// The form posts here, not to listmonk, so the honeypot and the per-IP rate
+// limiter below run before an address reaches the list. (It once posted
+// straight to the old list service with the API key in a hidden input, which
+// bots scraped and replayed.)
 func (d *Deps) handleNewsletterSubscribe(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -592,7 +590,7 @@ func (d *Deps) handleNewsletterSubscribe(w http.ResponseWriter, r *http.Request)
 	// Honeypot + per-IP limit + a server-held key is the first line. If spam
 	// persists, adding the widget means threading TurnstileSiteKey through the
 	// storefront layout props and verifying the token above this call.
-	if err := d.Newsletter.Subscribe(ctx, addr); err != nil {
+	if err := d.Newsletter.Subscribe(ctx, addr, ""); err != nil {
 		if errors.Is(err, newsletter.ErrRejected) {
 			d.Logger.Info("newsletter subscribe rejected", "error", err)
 			if IsHTMX(r) {

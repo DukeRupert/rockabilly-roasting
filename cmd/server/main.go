@@ -127,19 +127,15 @@ func run() error {
 		logger.Info("feature disabled", "feature", "turnstile verification", "reason", "TURNSTILE_SECRET_KEY is not set")
 	}
 
-	// Newsletter (Broadwave). The footer form posts here rather than to
-	// Broadwave directly so this key never reaches the browser.
-	newsletterClient := newsletter.New(
-		os.Getenv("BROADWAVE_BASE_URL"),
-		os.Getenv("BROADWAVE_API_KEY"),
-		os.Getenv("BROADWAVE_LIST"),
-	)
+	// Newsletter (listmonk). Forms post here rather than to listmonk directly
+	// so the honeypot and rate limiter run before an address reaches the list.
+	newsletterClient := newsletter.New(os.Getenv("LISTMONK_BASE_URL"), os.Getenv("LISTMONK_LIST_UUID"))
 	if newsletterClient.Enabled() {
-		logger.Info("newsletter signup enabled", "list", newsletterClient.List)
+		logger.Info("newsletter signup enabled", "base_url", newsletterClient.BaseURL, "list", newsletterClient.ListUUID)
 	} else {
 		logger.Warn("feature disabled",
 			"feature", "newsletter signup",
-			"reason", "BROADWAVE_API_KEY/BROADWAVE_LIST are not set",
+			"reason", "LISTMONK_BASE_URL/LISTMONK_LIST_UUID are not set",
 			"effect", "the footer form accepts addresses without subscribing them")
 	}
 

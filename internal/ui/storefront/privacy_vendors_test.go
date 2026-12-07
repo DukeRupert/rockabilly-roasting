@@ -24,7 +24,7 @@ import (
 // by doing it.
 //
 // The limit applies to every vendor reached from the server: Shippo, Stripe,
-// Postmark, Intuit, Broadwave and Google Geocoding are all constructed in run()
+// Postmark, Intuit, listmonk and Google Geocoding are all constructed in run()
 // from environment variables a test cannot see, and this checklist is the only
 // thing pinning them.
 //
@@ -57,7 +57,7 @@ var vendorsOnThePage = map[string]string{
 	"Shippo":             "platform/shipping/shippo.go — labels and tracking",
 	"Postmark":           "platform/email/postmark.go — order and account mail",
 	"Intuit QuickBooks":  "platform/quickbooks — wholesale customers and invoices",
-	"Broadwave":          "platform/newsletter — footer signups",
+	"listmonk":           "platform/newsletter — newsletter signups",
 	"Google Analytics 4": "layouts/storefront.templ — the GA4 tag",
 	"Google Ads":         "layouts/storefront.templ — the AW conversion tag",
 	"Google Geocoding":   "platform/geocode/google.go — local-delivery addresses",

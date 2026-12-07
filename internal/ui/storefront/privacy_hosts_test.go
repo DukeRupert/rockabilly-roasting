@@ -431,7 +431,7 @@ var vendorName = regexp.MustCompile(`(?is)<li[^>]*><strong[^>]*>(.*?)</strong>`)
 // The checklist is bound to the page in both directions. Its own test asserts
 // every listed vendor is named on the page; without this, dropping an entry
 // from the checklist silently stops checking that vendor while the page goes on
-// naming it — a reviewer removed Broadwave and the suite stayed green.
+// naming it — a reviewer removed the newsletter vendor and the suite stayed green.
 func TestEveryVendorOnThePageIsOnTheChecklist(t *testing.T) {
 	list := vendorList(t, renderPrivacy(t))
 

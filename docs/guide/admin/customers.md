@@ -128,7 +128,7 @@ Addresses are managed by the customer through their account. The admin view is r
 
 ## Announcements
 
-**Admin > Customers > Announcements** sends a one-off notice to a whole audience — a holiday that moves a delivery, an unplanned closure, a change to the schedule. It is not a newsletter: the retail marketing list lives in Broadwave.
+**Admin > Customers > Announcements** sends a one-off notice to a whole audience — a holiday that moves a delivery, an unplanned closure, a change to the schedule. It is not a newsletter: the retail marketing list lives in listmonk.
 
 ### Writing one
 

@@ -83,10 +83,11 @@ domain/         → nothing from this project (pure types, enums, constants)
 store/          → domain/
 platform/*      → domain/ (no platform package imports another)
 emailtemplates/ → nothing from this project
+api/            → nothing from this project (the JSON API's route table and shapes, shared with cmd/hiri)
 app/            → store/, platform/*, emailtemplates/, domain/
 jobs/           → app/, store/ (to open transactions), platform/*, domain/
 ui/             → domain/, emailtemplates/, and platform/ helpers it renders with (audit, auth, help, media)
-web/            → app/, store/ (to open transactions), jobs/ (job args to enqueue), platform/*, ui/, domain/
+web/            → app/, store/ (to open transactions), jobs/ (job args to enqueue), platform/*, ui/, domain/, api/
 ```
 
 The lines that matter: `app` never imports `web`, `ui` or `jobs`; `jobs` never imports `web` or `ui`; `store` and `platform` never import `app`; nothing imports `web`.

@@ -853,6 +853,9 @@ func NewRouter(deps *Deps) http.Handler {
 	})
 	mux.Handle("POST /auth/staff/logout", deps.requireStaffSession(deps.withModules(deps.withAdminBadges(metrics.RecordRoute(adminMux)))))
 
+	// The JSON API, for programs holding a staff API token (api_routes.go).
+	deps.registerAPIRoutes(mux)
+
 	// Webhooks
 	mux.HandleFunc("POST /webhooks/stripe", deps.handleStripeWebhook)
 	mux.HandleFunc("POST /webhooks/quickbooks", deps.handleQBWebhook)
@@ -872,6 +875,9 @@ func NewRouter(deps *Deps) http.Handler {
 	handler = crossOriginProtection(handler)
 	handler = maxBodySizeMiddleware(handler, 1<<20) // 1 MB limit, excludes /webhooks/
 	handler = ratelimit.GlobalLimit(deps.RateLimiter, ratelimit.GlobalIPLimit, ratelimit.GlobalWindow)(handler)
+	// Outside the limiter and the cross-origin check, so both answer an API
+	// request in JSON.
+	handler = markAPIRequests(handler)
 	// Request logging sits outside the rate limiter so a rejected request is
 	// still logged — a 429 previously left no trace at all — and inside the
 	// request ID so that line carries request_id like every other line the
@@ -909,9 +915,22 @@ func NewRouter(deps *Deps) http.Handler {
 // what keeps the Stripe, Shippo and QuickBooks webhooks working. Safe methods
 // (GET, HEAD, OPTIONS) are never checked, so the QuickBooks OAuth callback,
 // which is a GET, is unaffected; it has its own signed state cookie anyway.
+//
+// A refused request to the JSON API is told so in the API's own error body.
 func crossOriginProtection(next http.Handler) http.Handler {
-	protection := http.NewCrossOriginProtection()
-	return protection.Handler(next)
+	pages := http.NewCrossOriginProtection().Handler(next)
+	apiProtection := http.NewCrossOriginProtection()
+	apiProtection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		Error(w, r, app.ErrPermissionDenied)
+	}))
+	apiPages := apiProtection.Handler(next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if domain.IsAPIRequest(r.Context()) {
+			apiPages.ServeHTTP(w, r)
+			return
+		}
+		pages.ServeHTTP(w, r)
+	})
 }
 
 // bodyLimitOverrides raises the default body cap for the handful of routes that

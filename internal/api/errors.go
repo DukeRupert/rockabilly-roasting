@@ -5,8 +5,8 @@ package api
 
 import "net/http"
 
-// Prefix is where the API is mounted.
-const Prefix = "/api/v1"
+// Prefix is where the API is mounted. Every route's path starts with it.
+const Prefix = "/api/v1/"
 
 // Error codes. A code comes from the status; a route adds a specific one only
 // where a client must branch on it.

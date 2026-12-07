@@ -239,7 +239,7 @@ adminMux.Handle("GET /admin/staff", deps.requirePermission(auth.PermManageStaff,
 adminMux.Handle("POST /admin/staff", deps.requirePermission(auth.PermManageStaff, http.HandlerFunc(deps.handleAdminStaffInvite)))
 ```
 
-The middleware resolves the staff from the context, checks `auth.HasPermission(role, perm)`, and writes `app.ErrPermissionDenied` (→ 403) on failure. Services and handlers stay permission-agnostic — they receive an already-authorized request. Roles map to permissions in one place: `platform/auth.rolePermissions`. (A UI helper like `domain.StaffRole.CanManageStaff()` may mirror a grant to hide a nav affordance, but it is *not* the gate — the middleware is; keep the two in sync.)
+The middleware checks `auth.Can(ctx, perm)`: the staff member's role must hold the permission and, on a request to the JSON API (`/api/v1/`, `web/api_routes.go`), so must the API token's scopes. It writes `app.ErrPermissionDenied` (→ 403) on failure. Services and handlers stay permission-agnostic — they receive an already-authorized request. Roles map to permissions in one place: `platform/auth.rolePermissions`. (A UI helper like `domain.StaffRole.CanManageStaff()` may mirror a grant to hide a nav affordance, but it is *not* the gate — the middleware is; keep the two in sync.)
 
 **Customer data scoping belongs in `store/`, enforced by function signatures.** A repository function that returns customer orders must require `customerID` as a parameter. This is not optional — it is how ownership is enforced.
 

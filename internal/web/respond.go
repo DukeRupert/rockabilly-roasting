@@ -29,8 +29,9 @@ func JSON(w http.ResponseWriter, status int, v any) {
 }
 
 // Error maps application errors to HTTP responses.
+// For a request to the JSON API, it writes api.ErrorBody.
 // For htmx requests, it renders an OOB toast so the current page stays intact.
-// For non-htmx requests, it returns JSON as before.
+// For other requests, it returns JSON as before.
 func Error(w http.ResponseWriter, r *http.Request, err error) {
 	status, msg := mapError(err)
 	// Hand the error to the request log line rather than logging a second
@@ -93,6 +94,11 @@ func brokenReference(ownerKind string, ownerID uuid.UUID, targetKind string, tar
 
 // mapError converts sentinel errors to HTTP status codes and messages.
 func mapError(err error) (int, string) {
+	// The API's own answers: a bad parameter, a path or method it has not.
+	var apiErr *apiError
+	if errors.As(err, &apiErr) {
+		return apiErr.status, apiErr.msg
+	}
 	switch {
 	// API tokens. A presented token that fails is one fixed message: the
 	// wrapped reason (expired, revoked, wrong secret...) is for the log line,

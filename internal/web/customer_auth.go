@@ -173,6 +173,12 @@ func wholesaleLoginWithReturn(r *http.Request) string {
 // cookies are cleared so we don't keep re-validating them on every request.
 func (d *Deps) optionalCustomerSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The API has no customers: a stray storefront cookie on an API
+		// request costs nothing.
+		if domain.IsAPIRequest(r.Context()) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		cookie, err := r.Cookie(customerCookieName)
 		if err != nil || cookie.Value == "" {
 			next.ServeHTTP(w, r)

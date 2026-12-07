@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -141,7 +142,7 @@ func (d *Deps) apiOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID) (api.Order
 		Notes:                 order.Notes,
 		InternalNote:          order.InternalNote,
 		RequestedDeliveryDate: utcPtr(order.RequestedDeliveryDate),
-		ScheduledDeliveryDate: utcPtr(order.ScheduledDeliveryDate),
+		ScheduledDeliveryDate: apiDay(order.ScheduledDeliveryDate),
 		LineItems:             make([]api.LineItem, 0, len(lines)),
 		Adjustments:           make([]api.Adjustment, 0, len(adjustments)),
 		Shipments:             make([]api.Shipment, 0, len(shipments)),
@@ -151,10 +152,10 @@ func (d *Deps) apiOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID) (api.Order
 	// The invoice, as the order page shows it: its QuickBooks ids once it
 	// has them, and the due date while the order is billed on terms
 	// (app.InvoiceDueDate, the day the invoice itself carries).
-	onTerms := order.PaymentStatus == domain.PaymentStatusPendingInvoice ||
+	onTerms := order.Channel == domain.OrderChannelWholesale && (order.PaymentStatus == domain.PaymentStatusPendingInvoice ||
 		order.PaymentStatus == domain.PaymentStatusInvoiced ||
 		order.PaymentStatus == domain.PaymentStatusPartiallyPaid ||
-		order.PaymentStatus == domain.PaymentStatusOverdue
+		order.PaymentStatus == domain.PaymentStatusOverdue)
 	if order.QBInvoiceID != nil || onTerms {
 		out.Invoice = &api.OrderInvoice{
 			QBInvoiceID: order.QBInvoiceID,
@@ -285,4 +286,15 @@ func apiOrderSummary(o *domain.Order, customerName string) api.OrderSummary {
 		SubtotalCents: o.Subtotal, DiscountCents: o.DiscountTotal, ShippingCents: o.ShippingTotal,
 		TaxCents: o.TaxTotal, TotalCents: o.Total, PlacedAt: utc(o.PlacedAt),
 	}
+}
+
+// apiDay is a SQL date column as its calendar day, YYYY-MM-DD. The column
+// round-trips as midnight UTC; formatting it in UTC keeps that day, where a
+// zone conversion would move it to the day before.
+func apiDay(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := t.UTC().Format("2006-01-02")
+	return &s
 }

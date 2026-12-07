@@ -83,7 +83,7 @@ domain/         → nothing from this project (pure types, enums, constants)
 store/          → domain/
 platform/*      → domain/ (no platform package imports another)
 emailtemplates/ → nothing from this project
-api/            → nothing from this project (the JSON API's route table and shapes, shared with cmd/hiri)
+api/            → nothing from this project (the JSON API's route table and shapes, for web and the coming hiri CLI)
 app/            → store/, platform/*, emailtemplates/, domain/
 jobs/           → app/, store/ (to open transactions), platform/*, domain/
 ui/             → domain/, emailtemplates/, and platform/ helpers it renders with (audit, auth, help, media)
@@ -94,6 +94,7 @@ The lines that matter: `app` never imports `web`, `ui` or `jobs`; `jobs` never i
 
 **Package responsibilities:**
 - `domain/` — shared vocabulary types, status enums as typed strings, no logic
+- `api/` — the JSON API's route table and response shapes (`/api/v1/`); every response is a type written here, never a `domain` struct
 - `store/` — all SQL, one file per domain area, every function takes `pgx.Tx` (callers control transactions)
 - `app/` — all business logic, validation, state machines. Sentinel errors in `app/errors.go`
 - `web/` — thin HTTP handlers: parse request → call service → render response. Route registration + middleware in `router.go`

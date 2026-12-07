@@ -68,7 +68,9 @@ type Order struct {
 	Notes                 *string        `json:"notes"`
 	InternalNote          *string        `json:"internal_note"`
 	RequestedDeliveryDate *time.Time     `json:"requested_delivery_date"`
-	ScheduledDeliveryDate *time.Time     `json:"scheduled_delivery_date"`
+	// ScheduledDeliveryDate is the delivery run's calendar day, YYYY-MM-DD:
+	// a date, not an instant, so never shift it into a time zone.
+	ScheduledDeliveryDate *string `json:"scheduled_delivery_date"`
 	// Invoice is the order's QuickBooks invoice: set for a wholesale order
 	// that has one, or is billed on terms and waiting for one; nil
 	// otherwise.

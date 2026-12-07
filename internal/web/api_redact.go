@@ -11,7 +11,10 @@ const redactedValue = "[redacted]"
 // secretKeys are the field names a secret goes by, lower-cased with "_" and
 // "-" removed. Free-form JSON the API returns (a failed job's arguments, an
 // audit entry's metadata) has any field by these names replaced, wherever it
-// is nested.
+// is nested, including inside a string that holds JSON: dismissing a failed
+// job records its arguments in the audit log as one raw-JSON string, and the
+// sign-in email jobs (magic link, password reset, invite, email verify) carry
+// the customer's raw_token there.
 var secretKeys = map[string]bool{
 	"token": true, "rawtoken": true, "secret": true, "clientsecret": true, "apikey": true,
 	"password": true, "passwordhash": true, "secrethash": true, "code": true,
@@ -48,8 +51,29 @@ func redactSecrets(v any) any {
 			out[i] = redactSecrets(e)
 		}
 		return out
+	case string:
+		return redactJSONString(x)
 	}
 	return v
+}
+
+// redactJSONString is s redacted as JSON when it holds a JSON object or
+// array, and s unchanged otherwise. A string that looks like JSON but does
+// not parse is withheld rather than guessed at.
+func redactJSONString(s string) any {
+	t := strings.TrimSpace(s)
+	if t == "" || (t[0] != '{' && t[0] != '[') {
+		return s
+	}
+	var inner any
+	if err := json.Unmarshal([]byte(t), &inner); err != nil {
+		return redactedValue
+	}
+	b, err := json.Marshal(redactSecrets(inner))
+	if err != nil {
+		return redactedValue
+	}
+	return string(b)
 }
 
 // redactJSON is raw with every field named like a secret replaced. JSON that

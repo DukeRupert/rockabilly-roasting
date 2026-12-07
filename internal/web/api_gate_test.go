@@ -247,6 +247,23 @@ func TestAPI_UnknownPathsMethodsAndParamsAreJSON(t *testing.T) {
 	apiErrorBody(t, send(http.MethodGet, "/api/v1/orders/"+uuid.NewString()), http.StatusNotFound)
 }
 
+// The global per-address limit answers an API request in JSON: the API's
+// marker sits outside it.
+func TestAPI_GlobalLimitAnswersInJSON(t *testing.T) {
+	d := newAPITestDeps()
+	router := NewRouter(d)
+	ip := "198.51.100.250"
+	for range ratelimit.GlobalIPLimit {
+		_, _, _, err := d.RateLimiter.Allow(context.Background(), ratelimit.GlobalIPKey(ip), ratelimit.GlobalIPLimit, ratelimit.GlobalWindow)
+		require.NoError(t, err)
+	}
+	r := apiRequest(http.MethodGet, "/api/v1/whoami", "")
+	r.RemoteAddr = ip + ":4000"
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	apiErrorBody(t, w, http.StatusTooManyRequests)
+}
+
 // A browser on another site posting to the API is still refused, as every
 // other cross-origin write is; and it is told so in JSON.
 func TestAPI_CrossOriginBrowserPostIsRefused(t *testing.T) {

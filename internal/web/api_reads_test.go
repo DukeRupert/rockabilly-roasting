@@ -61,7 +61,9 @@ func commitShopFixture(t *testing.T) shopFixture {
 	require.NoError(t, err)
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	f := shopFixture{placedAt: time.Date(2026, 11, 2, 18, 0, 0, 0, time.UTC)}
+	// 9pm in Denver on 2 November is already 3 November in UTC: the due
+	// date has to count from the shop's day, not UTC's.
+	f := shopFixture{placedAt: time.Date(2026, 11, 3, 4, 0, 0, 0, time.UTC)}
 	tag := uuid.NewString()[:8]
 	f.customer = testutil.CreateCustomer(t, tx)
 	_, err = tx.Exec(ctx, `UPDATE customers SET account_type = 'wholesale', wholesale_status = 'approved',
@@ -81,7 +83,8 @@ func commitShopFixture(t *testing.T) shopFixture {
 		testutil.WithFulfillmentStatus(domain.FulfillmentStatusUnfulfilled),
 		testutil.WithShippingMethod(domain.ShippingMethodLocalDelivery),
 		testutil.WithPlacedAt(f.placedAt))
-	_, err = tx.Exec(ctx, `UPDATE orders SET qb_invoice_id = '1042', qb_invoice_no = 'INV-1042', qb_synced_at = now() WHERE id = $1`, f.wholesale.ID)
+	_, err = tx.Exec(ctx, `UPDATE orders SET qb_invoice_id = '1042', qb_invoice_no = 'INV-1042', qb_synced_at = now(),
+		scheduled_delivery_date = '2026-11-05' WHERE id = $1`, f.wholesale.ID)
 	require.NoError(t, err)
 	_, err = tx.Exec(ctx, `INSERT INTO line_items (order_id, variant_id, quantity, unit_price, subtotal, total)
 		VALUES ($1, $2, 2, 1600, 3200, 3200)`, f.wholesale.ID, f.variant.ID)
@@ -134,6 +137,9 @@ func TestAPIOrdersList_ChannelAndCustomerName(t *testing.T) {
 // Never a shipping label's URL.
 func TestAPIOrdersGet(t *testing.T) {
 	d := newAPITestDeps()
+	denver, err := time.LoadLocation("America/Denver")
+	require.NoError(t, err)
+	d.MerchantTZ = denver
 	f := commitShopFixture(t)
 
 	w := agentRead(t, d, "/api/v1/orders/"+f.wholesale.ID.String())
@@ -153,7 +159,9 @@ func TestAPIOrdersGet(t *testing.T) {
 	require.NotNil(t, got.Invoice.Number)
 	assert.Equal(t, "INV-1042", *got.Invoice.Number)
 	require.NotNil(t, got.Invoice.DueDate)
-	assert.Equal(t, "2026-11-09", *got.Invoice.DueDate, "placed 2 Nov on NET 7")
+	assert.Equal(t, "2026-11-09", *got.Invoice.DueDate, "placed 2 Nov in Denver, on NET 7")
+	require.NotNil(t, got.ScheduledDeliveryDate)
+	assert.Equal(t, "2026-11-05", *got.ScheduledDeliveryDate, "a date column is its day, never zone-shifted")
 
 	require.Len(t, got.Shipments, 1)
 	assert.Equal(t, "9400TEST", got.Shipments[0].TrackingNumber)
@@ -163,6 +171,24 @@ func TestAPIOrdersGet(t *testing.T) {
 	var retail api.Order
 	decodeAPI(t, agentRead(t, d, "/api/v1/orders/"+f.retail.ID.String()), &retail)
 	assert.Nil(t, retail.Invoice, "a retail order paid by card has no invoice")
+
+	// Waiting on QuickBooks: no invoice yet, but on terms, so the due date
+	// is known.
+	_, err = testPool.Exec(context.Background(), `UPDATE orders SET qb_invoice_id = NULL, qb_invoice_no = NULL,
+		payment_status = 'pending_invoice' WHERE id = $1`, f.wholesale.ID)
+	require.NoError(t, err)
+	var pending api.Order
+	decodeAPI(t, agentRead(t, d, "/api/v1/orders/"+f.wholesale.ID.String()), &pending)
+	require.NotNil(t, pending.Invoice)
+	assert.Nil(t, pending.Invoice.Number)
+	require.NotNil(t, pending.Invoice.DueDate)
+
+	// A retail order in an invoice state (never, in practice) still has no
+	// due date: terms are wholesale's.
+	_, err = testPool.Exec(context.Background(), `UPDATE orders SET payment_status = 'invoiced' WHERE id = $1`, f.retail.ID)
+	require.NoError(t, err)
+	decodeAPI(t, agentRead(t, d, "/api/v1/orders/"+f.retail.ID.String()), &retail)
+	assert.Nil(t, retail.Invoice)
 }
 
 // fulfillment.queue is the admin's queue: the wholesale order waits in
@@ -260,6 +286,59 @@ func TestAPIAuditList_NoSnapshotAndRedacted(t *testing.T) {
 	assert.Equal(t, redactedValue, got.Items[0].Metadata["refresh_token"])
 	assert.NotContains(t, w.Body.String(), "labels.example")
 	assert.NotContains(t, w.Body.String(), "snapshot")
+}
+
+// Dismissing a failed sign-in email job records its arguments in the audit
+// log as one raw-JSON string, the customer's sign-in token inside. audit.list
+// hands that string out with the token replaced.
+func TestAPIAuditList_DismissedJobArgsAreRedacted(t *testing.T) {
+	d := newAPITestDeps()
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	require.NoError(t, audit.NewAuditWriter().Record(ctx, tx, audit.AuditEntry{
+		ActorType: domain.AuditActorTypeSystem, ActorName: "test", Action: audit.AuditJobDismissed,
+		ResourceType: "river_job", ResourceID: uuid.Nil,
+		Metadata: map[string]any{
+			"job_id": 99, "kind": "magic_link_send",
+			"args": `{"customer_id":"c1","raw_token":"SECRET-SIGNIN-TOKEN"}`,
+		},
+	}))
+	require.NoError(t, tx.Commit(ctx))
+	t.Cleanup(func() {
+		_, _ = testPool.Exec(context.Background(), `DELETE FROM audit_log WHERE metadata->>'kind' = 'magic_link_send' AND metadata->>'job_id' = '99'`)
+	})
+
+	w := agentRead(t, d, "/api/v1/audit?action="+audit.AuditJobDismissed+"&limit=200")
+	assert.NotContains(t, w.Body.String(), "SECRET-SIGNIN-TOKEN")
+	var got api.List[api.AuditEntry]
+	decodeAPI(t, w, &got)
+	found := false
+	for _, e := range got.Items {
+		if e.Metadata["kind"] == "magic_link_send" {
+			found = true
+			args, _ := e.Metadata["args"].(string)
+			assert.Contains(t, args, `"customer_id":"c1"`)
+			assert.Contains(t, args, `"raw_token":"`+redactedValue+`"`)
+		}
+	}
+	assert.True(t, found)
+}
+
+// Every name a secret goes by is replaced, in any case or spelling of its
+// separators. Listed here, not read from secretKeys, so dropping one fails.
+func TestRedact_EverySecretName(t *testing.T) {
+	for _, k := range []string{
+		"token", "raw_token", "rawToken", "secret", "client_secret", "api_key", "API-Key",
+		"password", "password_hash", "secret_hash", "code", "label_url", "access_token",
+		"refresh_token", "client_id", "realm", "realm_id", "coupon_code", "coupon_codes",
+	} {
+		got := redactMap(map[string]any{k: "x", "keep": "y"})
+		assert.Equal(t, redactedValue, got[k], k)
+		assert.Equal(t, "y", got["keep"], k)
+	}
+	assert.Equal(t, "a note", redactSecrets("a note"), "a plain string is left alone")
+	assert.Equal(t, redactedValue, redactSecrets(`{"raw_token": "x"`), "JSON-looking but broken is withheld")
 }
 
 // A failed job's arguments are handed out with any field named like a

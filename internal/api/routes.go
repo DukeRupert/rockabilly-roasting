@@ -18,9 +18,9 @@ type Param struct {
 	Help     string   `json:"help,omitempty"`
 }
 
-// Route is one endpoint. web registers its routes from Routes, the hiri CLI
-// builds its commands from it, hiri mcp its tools, and GET /api/v1/describe
-// serves it.
+// Route is one endpoint. web registers its routes from Routes and GET
+// /api/v1/describe serves it; the hiri CLI (cmd/hiri, to come) is to build
+// its commands and MCP tools from it.
 type Route struct {
 	// Name is the CLI command and the MCP tool name: "orders.list".
 	Name    string

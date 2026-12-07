@@ -47,3 +47,15 @@ func Tx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error
 	}
 	return nil
 }
+
+// DryRun runs fn in a transaction and always rolls it back: what fn writes,
+// River jobs it inserts with InsertTx included, is never kept. For an API
+// write asked with dry_run.
+func DryRun(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	return fn(tx)
+}

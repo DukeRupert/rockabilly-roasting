@@ -8,7 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/dukerupert/hiri/internal/api"
 	"github.com/dukerupert/hiri/internal/app"
+	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/logging"
 	"github.com/dukerupert/hiri/internal/platform/routing"
 	"github.com/dukerupert/hiri/internal/ui/components/toast"
 )
@@ -35,6 +38,10 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 	// answered 200 below even when the error is a 500 — without it the request
 	// line would read as ordinary traffic.
 	recordRequestError(r.Context(), err, status)
+	if domain.IsAPIRequest(r.Context()) {
+		writeAPIError(w, r, status, msg)
+		return
+	}
 	if IsHTMX(r) {
 		// The toast is a single root element carrying hx-swap-oob, and htmx
 		// lifts every top-level OOB element out of the response before the
@@ -410,4 +417,12 @@ func mapError(err error) (int, string) {
 	default:
 		return http.StatusInternalServerError, "internal server error"
 	}
+}
+
+// writeAPIError answers a request to the JSON API with its error body: the
+// customer-safe message mapError chose, the code its status means, and the
+// request id, so a caller can quote one line that finds the log.
+func writeAPIError(w http.ResponseWriter, r *http.Request, status int, msg string) {
+	id, _ := logging.RequestID(r.Context())
+	JSON(w, status, api.ErrorBody{Error: msg, Code: api.CodeForStatus(status), RequestID: id})
 }

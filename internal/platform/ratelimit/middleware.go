@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/dukerupert/hiri/internal/domain"
 )
 
 // tooManyRequests writes a 429 response with Retry-After header.
@@ -24,6 +26,20 @@ func tooManyRequests(w http.ResponseWriter, r *http.Request, resetAt time.Time) 
 	w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 	msg := limitedMessage(retryAfter)
 
+	if domain.IsAPIRequest(r.Context()) {
+		// The API's error body (api.ErrorBody, which this package may not
+		// import): the request id is the one requestIDMiddleware has already
+		// set on the answer.
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		json.NewEncoder(w).Encode(map[string]string{ //nolint:errcheck
+			"error":      msg,
+			"code":       "rate_limited",
+			"request_id": w.Header().Get("X-Request-ID"),
+		})
+		return
+	}
+
 	if r.Header.Get("HX-Request") == "true" {
 		trigger, _ := json.Marshal(map[string]map[string]string{
 			RateLimitedEvent: {"message": msg},
@@ -33,6 +49,13 @@ func tooManyRequests(w http.ResponseWriter, r *http.Request, resetAt time.Time) 
 	}
 
 	http.Error(w, msg, http.StatusTooManyRequests)
+}
+
+// Refuse answers a request a limit has refused, as every limit here does: a
+// 429 with Retry-After, in JSON under /api/v1/. For a caller that checks a
+// limit itself rather than through one of the middlewares below.
+func Refuse(w http.ResponseWriter, r *http.Request, resetAt time.Time) {
+	tooManyRequests(w, r, resetAt)
 }
 
 // RateLimitedEvent is the HX-Trigger event name the layouts listen for.

@@ -36,6 +36,7 @@ func NewAuditWriter() *AuditWriter {
 
 // Record writes an audit entry within the given transaction.
 func (w *AuditWriter) Record(ctx context.Context, tx pgx.Tx, entry AuditEntry) error {
+	entry = withOrigin(ctx, entry)
 	afterJSON, err := json.Marshal(entry.After)
 	if err != nil {
 		return fmt.Errorf("audit marshal after: %w", err)

@@ -15,6 +15,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/jobs"
+	"github.com/dukerupert/hiri/internal/platform/logging"
 	"github.com/dukerupert/hiri/internal/platform/shipping"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/ui/admin"
@@ -48,9 +49,10 @@ func (d *Deps) handleAdminShipmentRates(w http.ResponseWriter, r *http.Request) 
 // rate and needs immediate confirmation): prepare the request in a read tx,
 // buy the rate outside any tx, then persist + enqueue the R2 label sync.
 //
-// On a buy failure — usually an expired rate — the rates are re-fetched and the
-// panel is re-rendered with a "rates refreshed, confirm again" notice rather
-// than erroring out. On success it returns an HX-Redirect to the order page.
+// On a buy failure the carrier refused for the recipient address, the panel
+// says so and offers no rates (retrying cannot succeed until the address is
+// fixed). Any other buy failure — usually an expired rate — re-fetches the
+// rates and re-renders the panel with a "confirm again" notice. On success it returns an HX-Redirect to the order page.
 //
 // POST /admin/orders/{id}/label
 // Form field: rate (base64-encoded rate snapshot, see admin.DecodeRateOption)
@@ -111,10 +113,20 @@ func (d *Deps) handleAdminShipmentLabelBuy(w http.ResponseWriter, r *http.Reques
 	}
 	result, err := d.FulfillmentService.BuyLabelRate(ctx, rate)
 	if err != nil {
-		// A buy failure at this point is almost always an expired rate. Re-fetch
-		// and let the operator re-confirm against fresh prices.
-		slog.Warn("admin label buy: purchase failed, refreshing rates", "error", err, "order_id", orderID)
-		props, ferr := d.labelRatesProps(ctx, orderID, "Those rates expired. Refreshed below — pick one and buy again.")
+		logging.FromContext(ctx).WarnContext(ctx, "admin label buy: purchase failed", "error", err, "order_id", orderID)
+
+		// Shippo quotes rates without validating the recipient and only checks
+		// it at purchase, so a bad address surfaces here, not at rate fetch.
+		// Re-offering rates would invite a retry that fails the same way: say
+		// what is wrong and stop.
+		if msg, ok := labelBuyAddressMessage(err); ok {
+			admin.LabelRatesPanel(admin.LabelRatesProps{OrderID: orderID, Error: msg}).Render(ctx, w) //nolint:errcheck
+			return
+		}
+
+		// Otherwise it is usually an expired rate. Re-fetch and let the
+		// operator re-confirm against fresh prices.
+		props, ferr := d.labelRatesProps(ctx, orderID, "That purchase didn't go through (rates may have expired). Refreshed below — pick one and buy again. If it fails again, check the ship-to address.")
 		if ferr != nil {
 			props = admin.LabelRatesProps{OrderID: orderID, Error: labelRatesErrorMessage(ferr)}
 		}
@@ -214,6 +226,19 @@ func labelRatesErrorMessage(err error) string {
 		return "Origin email/phone missing — fill them in under Settings → Shipping."
 	}
 	return "Couldn't fetch shipping rates. Try again in a moment."
+}
+
+// labelBuyAddressMessage recognizes a purchase Shippo refused because of the
+// recipient address (e.g. `shippo transaction status "ERROR": Recipient
+// address invalid: Address not found.`) and returns operator copy saying how
+// to fix it. ok is false for any other failure.
+func labelBuyAddressMessage(err error) (msg string, ok bool) {
+	if !strings.Contains(strings.ToLower(err.Error()), "address") {
+		return "", false
+	}
+	return "The carrier couldn't find this ship-to address, so no label was bought and nothing was charged. " +
+		"Check the street and unit/apartment line with the customer, correct it with Edit address on this order, " +
+		"then get shipping rates again.", true
 }
 
 // handleAdminShipmentBulkLabelCreate enqueues a BuyLabel job for each

@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
@@ -75,11 +76,17 @@ func TestAgent_CannotSignIn(t *testing.T) {
 	ctx := context.Background()
 	agent := staffWithRole(t, tx, domain.StaffRoleAgent)
 
-	// Even with a password somehow set, sign-in says no.
-	_, err := tx.Exec(ctx, `UPDATE staff SET password_hash = '$2a$10$abcdefghijklmnopqrstuuJ8D0p9Q3HXq0Rx0nCqGg4o4K2c6Qy2' WHERE id = $1`, agent.ID)
+	// Even with a password somehow set, sign-in says no. A person with the
+	// same password gets in, so the refusal is the role's, not the hash's.
+	person := staffWithRole(t, tx, domain.StaffRoleFulfillment)
+	hash, err := bcrypt.GenerateFromPassword([]byte("the-same-password"), bcrypt.MinCost)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `UPDATE staff SET password_hash = $1 WHERE id = ANY($2)`, string(hash), []any{agent.ID, person.ID})
 	require.NoError(t, err)
 	authSvc := newAuthService()
-	_, _, err = authSvc.StaffLogin(ctx, tx, agent.Email, "whatever-password", nil, nil)
+	_, _, err = authSvc.StaffLogin(ctx, tx, person.Email, "the-same-password", nil, nil)
+	require.NoError(t, err, "control: a person with this password signs in")
+	_, _, err = authSvc.StaffLogin(ctx, tx, agent.Email, "the-same-password", nil, nil)
 	assert.ErrorIs(t, err, app.ErrInvalidCredentials)
 
 	_, err = authSvc.CreateStaffInviteToken(ctx, tx, agent.ID)

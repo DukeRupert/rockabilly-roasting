@@ -122,7 +122,7 @@ Customer-facing store methods require `customerID` as a parameter — this is ho
 
 ### Authorization
 - **Customers:** ownership via query scoping (required `customerID` param)
-- **Staff:** coarse RBAC (5 roles: admin, fulfillment, finance, catalog, support)
+- **Staff:** coarse RBAC (5 roles: admin, fulfillment, finance, catalog, support), plus `agent`: a program, not a person (the shop computer's Claude agent), which can never sign in and acts only through API tokens
 - Permission checks in middleware (`web/router.go`), never in handlers or services
 
 ### Error Handling

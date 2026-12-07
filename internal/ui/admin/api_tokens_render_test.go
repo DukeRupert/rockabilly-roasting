@@ -68,6 +68,17 @@ func TestAPITokensPage_ShowsTheNewTokenOnce(t *testing.T) {
 	assert.Contains(t, html, "Copy the new token for Shop Agent now")
 }
 
+// The page that shows a token keeps htmx from saving it to the history cache
+// in localStorage; pages that show no token are cached as usual.
+func TestAPITokensPage_NewTokenStaysOutOfHistory(t *testing.T) {
+	p := tokenPageProps()
+	assert.NotContains(t, renderAPITokens(t, p), `hx-history="false"`)
+
+	minted := "hiri_pat_0123456789abcdef0123456789abcdef_example"
+	p.NewToken, p.NewTokenOwner = minted, "Shop Agent"
+	assert.Contains(t, renderAPITokens(t, p), `hx-history="false"`)
+}
+
 // Only an active token offers Revoke, behind the confirm dialog.
 func TestAPITokensPage_RevokeOnlyActive(t *testing.T) {
 	p := tokenPageProps()

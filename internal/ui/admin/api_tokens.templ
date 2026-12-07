@@ -22,6 +22,10 @@ type APITokensProps struct {
 	Tokens []APITokenRow
 	// NewToken is the token just made, on the page that answers the create
 	// and never again. Empty otherwise. NewTokenOwner names whose it is.
+	// The panel that shows it carries hx-history="false": the admin is
+	// hx-boosted, and without it htmx would snapshot this page, token and
+	// all, into localStorage when the next page loads, and Back would show
+	// it again. denyCaching covers only the HTTP cache.
 	NewToken      string
 	NewTokenOwner string
 	Flash         Flash
@@ -120,7 +124,7 @@ templ APITokensContent(props APITokensProps) {
 	@adminFlash(props.Flash)
 	@settingsAttention(props.Nav.Issues)
 	if props.NewToken != "" {
-		<div class="mt-6 border border-rr-red bg-rr-surface p-4 sm:p-6" role="status">
+		<div class="mt-6 border border-rr-red bg-rr-surface p-4 sm:p-6" role="status" hx-history="false">
 			<h2 class="text-sm font-semibold text-rr-heading">Copy the new token for { props.NewTokenOwner } now</h2>
 			<p class="mt-1 text-sm text-rr-muted">It will not be shown again. Anyone who has it can use the shop as { props.NewTokenOwner } until it expires or is revoked.</p>
 			<label for="new-api-token" class="sr-only">New API token</label>

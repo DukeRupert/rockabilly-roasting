@@ -86,19 +86,25 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// Support takes the 6am "the machine is down" call. Someone who can read a
 	// ticket but not log the call they just took is no use, so this is write
 	// as well as view.
+	domain.StaffRoleSupport: {
+		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
+		PermViewService, PermWriteService,
+	},
 	// The shop computer's Claude agent: it helps staff through the day's
 	// orders and keeps wholesale invoicing honest. It reads orders, the
 	// catalog, the audit log and failed jobs; moves orders through
 	// fulfillment; and can reconcile or cut a QuickBooks invoice. No refunds,
-	// cancels, labels, catalog or customer edits, and no job retries.
+	// cancels, catalog or customer edits, and no job retries.
+	//
+	// orders:fulfill also opens the admin's label, shipment-refund, address
+	// and mark-paid routes. The agent never reaches those: it cannot sign in,
+	// and it acts only through /api/v1, which mounts the fulfillment status
+	// changes and none of them. An API route added under orders:fulfill is a
+	// grant to the agent; decide it as one.
 	domain.StaffRoleAgent: {
 		PermViewOrders, PermUpdateFulfillment,
 		PermViewProducts, PermViewAudit, PermViewJobs,
 		PermViewInvoices, PermSyncInvoices,
-	},
-	domain.StaffRoleSupport: {
-		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
-		PermViewService, PermWriteService,
 	},
 }
 

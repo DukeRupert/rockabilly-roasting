@@ -616,8 +616,10 @@ var (
 
 // The agent role.
 var (
-	// ErrStaffIsAgent is an invite, a password or a sign-in asked for an
-	// agent account, which acts only through API tokens.
+	// ErrStaffIsAgent is an invite asked for an agent account, which acts
+	// only through API tokens. Sign-in and the password-set link refuse an
+	// agent with their usual errors (ErrInvalidCredentials,
+	// ErrStaffInviteInvalid), so they say nothing about the account.
 	ErrStaffIsAgent = errors.New("an agent account cannot sign in or be sent an invite; it uses API tokens")
 	// ErrAgentRoleFixed is a role change into or out of the agent role. A
 	// person's account never becomes a program's, nor the other way round:

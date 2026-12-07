@@ -95,15 +95,14 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 }
 
 // requireAnyPermission is requirePermission for a route more than one kind of
-// staff has a reason to use: a role holding any one of perms gets through.
+// staff has a reason to use: a request that auth.Can any one of perms gets
+// through (the role's grants, narrowed by a token's scopes).
 func (d *Deps) requireAnyPermission(perms []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if staff, ok := auth.StaffFromContext(r.Context()); ok {
-			for _, p := range perms {
-				if auth.HasPermission(staff.Role, p) {
-					next.ServeHTTP(w, r)
-					return
-				}
+		for _, p := range perms {
+			if auth.Can(r.Context(), p) {
+				next.ServeHTTP(w, r)
+				return
 			}
 		}
 		Error(w, r, app.ErrPermissionDenied)

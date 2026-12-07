@@ -189,3 +189,22 @@ func TestOrderRoutes_WhoGetsThrough(t *testing.T) {
 		}
 	}
 }
+
+// A route that opens to either of two permissions still narrows to a token's
+// scopes: finance holds orders:refund, but a token scoped to orders:view
+// alone does not get through mark-paid.
+func TestOrderRoutes_EitherGateHonoursTokenScopes(t *testing.T) {
+	m := orderMux(newTestDeps())
+	method, path := fillPath("POST /admin/orders/{id}/mark-paid")
+	send := func(scopes ...string) int {
+		r := httptest.NewRequest(method, path, nil)
+		ctx := auth.WithStaff(r.Context(), &domain.Staff{ID: uuid.New(), Name: "F", Role: domain.StaffRoleFinance, IsActive: true})
+		ctx = auth.WithAPIToken(ctx, auth.APIToken{ID: uuid.New(), Scopes: scopes})
+		w := httptest.NewRecorder()
+		defer func() { _ = recover() }()
+		m.ServeHTTP(w, r.WithContext(ctx))
+		return w.Code
+	}
+	assert.Equal(t, http.StatusForbidden, send(auth.PermViewOrders))
+	assert.NotEqual(t, http.StatusForbidden, send(auth.PermIssueRefunds))
+}

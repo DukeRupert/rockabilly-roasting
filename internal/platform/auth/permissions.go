@@ -96,11 +96,13 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// fulfillment; and can reconcile or cut a QuickBooks invoice. No refunds,
 	// cancels, catalog or customer edits, and no job retries.
 	//
-	// orders:fulfill also opens the admin's label, shipment-refund, address
-	// and mark-paid routes. The agent never reaches those: it cannot sign in,
-	// and it acts only through /api/v1, which mounts the fulfillment status
-	// changes and none of them. An API route added under orders:fulfill is a
-	// grant to the agent; decide it as one.
+	// In the admin, orders:fulfill opens every fulfillment action: status
+	// changes and their reverts, shipping method and address, picks, rates,
+	// labels and shipment refunds, route planning, and (with orders:refund)
+	// mark-paid. The agent reaches none of the admin, since it cannot sign in;
+	// it acts only through /api/v1, where each route is mounted on purpose.
+	// An API route added under orders:fulfill is a grant to the agent; decide
+	// it as one.
 	domain.StaffRoleAgent: {
 		PermViewOrders, PermUpdateFulfillment,
 		PermViewProducts, PermViewAudit, PermViewJobs,

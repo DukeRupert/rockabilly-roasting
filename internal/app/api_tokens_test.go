@@ -19,9 +19,10 @@ import (
 	"github.com/dukerupert/hiri/internal/testutil"
 )
 
-// Personal access tokens belong to a staff member (ported from hiri-core). A token is presented as hiri_pat_<id>_<secret>; only the
-// secret's hash is stored, and every way a token can fail to authenticate
-// is the same error, so a caller learns nothing about which part was wrong.
+// Personal access tokens belong to a staff member (ported from hiri-core).
+// A token is presented as hiri_pat_<id>_<secret>; only the secret's hash is
+// stored, and every way a token can fail to authenticate is the same error,
+// so a caller learns nothing about which part was wrong.
 
 func newAPITokenService() *app.APITokenService {
 	return app.NewAPITokenService(store.NewAPITokenStore(), store.NewStaffStore(), audit.NewAuditWriter())

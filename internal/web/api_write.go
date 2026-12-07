@@ -71,7 +71,14 @@ func (d *Deps) runAPIWrite(w http.ResponseWriter, r *http.Request, body any, wor
 		return writeAPIAnswer(w, true, result)
 	}
 	var answer []byte
+	var kept *app.IdempotentAnswer
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		// The key is locked for this transaction: a retry sent while this
+		// one runs waits here, then finds this one's answer.
+		var txErr error
+		if kept, txErr = d.APIIdempotency.Claim(ctx, tx, call.tokenID, call.key, call.route, call.hash); txErr != nil || kept != nil {
+			return txErr
+		}
 		result, txErr := work(ctx, tx)
 		if txErr != nil {
 			return txErr
@@ -79,6 +86,10 @@ func (d *Deps) runAPIWrite(w http.ResponseWriter, r *http.Request, body any, wor
 		answer, txErr = call.keep(ctx, d, tx, result)
 		return txErr
 	})
+	if err == nil && kept != nil {
+		writeKeptAnswer(w, kept)
+		return nil
+	}
 	if errors.Is(err, app.ErrIdempotencyKeyRace) {
 		// Another request with this key kept its answer while this one ran,
 		// and this one's transaction, its write with it, is gone. Answer
@@ -132,11 +143,16 @@ func (d *Deps) replayAPIWrite(w http.ResponseWriter, r *http.Request, call *apiW
 	if kept == nil {
 		return false, nil
 	}
+	writeKeptAnswer(w, kept)
+	return true, nil
+}
+
+// writeKeptAnswer answers with a key's kept answer, marked as replayed.
+func writeKeptAnswer(w http.ResponseWriter, kept *app.IdempotentAnswer) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set(api.ReplayedHeader, "true")
 	w.WriteHeader(kept.Status)
 	w.Write(kept.Body) //nolint:errcheck
-	return true, nil
 }
 
 // keep encodes a write's answer and keeps it under the call's key, in tx.

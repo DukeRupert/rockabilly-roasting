@@ -266,44 +266,13 @@ func canMarkOrderPaid(o *domain.Order) bool {
 	}
 }
 
-func canFulfillOrder(order *domain.Order) bool {
-	return order.PaymentStatus == domain.PaymentStatusCaptured &&
-		order.FulfillmentStatus == domain.FulfillmentStatusUnfulfilled &&
-		order.Status != domain.OrderStatusCancelled &&
-		order.Status != domain.OrderStatusRefunded
-}
+func canFulfillOrder(order *domain.Order) bool { return order.CanFulfill() }
 
-func canShipOrder(order *domain.Order) bool {
-	if order.FulfillmentStatus != domain.FulfillmentStatusFulfilled ||
-		order.Status == domain.OrderStatusCancelled ||
-		order.Status == domain.OrderStatusRefunded {
-		return false
-	}
-	// Hide the generic Mark Shipped button for orders routed through a local
-	// fulfillment channel — those have their own action buttons.
-	if order.ShippingMethod == domain.ShippingMethodPickup ||
-		order.ShippingMethod == domain.ShippingMethodLocalDelivery {
-		return false
-	}
-	return true
-}
+func canShipOrder(order *domain.Order) bool { return order.CanShip() }
 
-func canMarkReadyForPickup(order *domain.Order) bool {
-	if order.ShippingMethod != domain.ShippingMethodPickup {
-		return false
-	}
-	if order.Status == domain.OrderStatusCancelled || order.Status == domain.OrderStatusRefunded {
-		return false
-	}
-	return order.FulfillmentStatus == domain.FulfillmentStatusUnfulfilled ||
-		order.FulfillmentStatus == domain.FulfillmentStatusFulfilled
-}
+func canMarkReadyForPickup(order *domain.Order) bool { return order.CanMarkReadyForPickup() }
 
-func canMarkPickedUp(order *domain.Order) bool {
-	return order.FulfillmentStatus == domain.FulfillmentStatusReadyForPickup &&
-		order.Status != domain.OrderStatusCancelled &&
-		order.Status != domain.OrderStatusRefunded
-}
+func canMarkPickedUp(order *domain.Order) bool { return order.CanMarkPickedUp() }
 
 // markShippedHint spells out whether the customer actually hears about it.
 // ShipOrder emails their tracking number, but only when a label was bought —
@@ -352,28 +321,11 @@ func hasLabeledShipment(shipments []domain.Shipment) bool {
 	return false
 }
 
-func canRevertFulfillment(order *domain.Order) bool {
-	return order.FulfillmentStatus == domain.FulfillmentStatusFulfilled &&
-		order.Status != domain.OrderStatusCancelled &&
-		order.Status != domain.OrderStatusRefunded
-}
+func canRevertFulfillment(order *domain.Order) bool { return order.CanRevertFulfillment() }
 
-func canRevertShipment(order *domain.Order) bool {
-	return order.FulfillmentStatus == domain.FulfillmentStatusShipped &&
-		order.Status != domain.OrderStatusCancelled &&
-		order.Status != domain.OrderStatusRefunded
-}
+func canRevertShipment(order *domain.Order) bool { return order.CanRevertShipment() }
 
-func canMarkOutForDelivery(order *domain.Order) bool {
-	if order.ShippingMethod != domain.ShippingMethodLocalDelivery {
-		return false
-	}
-	if order.Status == domain.OrderStatusCancelled || order.Status == domain.OrderStatusRefunded {
-		return false
-	}
-	return order.FulfillmentStatus == domain.FulfillmentStatusUnfulfilled ||
-		order.FulfillmentStatus == domain.FulfillmentStatusFulfilled
-}
+func canMarkOutForDelivery(order *domain.Order) bool { return order.CanMarkOutForDelivery() }
 
 // canSwapShippingMethod gates the pickup↔local-delivery swap button: only
 // while the bag is still in the shop (unfulfilled or fulfilled) and the

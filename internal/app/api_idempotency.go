@@ -46,6 +46,18 @@ func (s *APIIdempotencyService) Replay(ctx context.Context, tx pgx.Tx, tokenID u
 	return &IdempotentAnswer{Status: rec.Status, Body: rec.Response}, nil
 }
 
+// Claim is Replay under a lock on tokenID's key, held until tx ends: the
+// write's transaction takes it before it runs, so a second request with the
+// key waits for the first to commit and is then answered from what it kept,
+// rather than running the write against an order the first already moved
+// (and failing as, say, already fulfilled).
+func (s *APIIdempotencyService) Claim(ctx context.Context, tx pgx.Tx, tokenID uuid.UUID, key, route, requestHash string) (*IdempotentAnswer, error) {
+	if err := s.keys.Lock(ctx, tx, tokenID, key); err != nil {
+		return nil, err
+	}
+	return s.Replay(ctx, tx, tokenID, key, route, requestHash)
+}
+
 // Record keeps a write's answer under tokenID's key, in the write's own
 // transaction. A key another request recorded first, while this one ran, is
 // ErrIdempotencyKeyRace, and the caller's transaction is done: roll it back,

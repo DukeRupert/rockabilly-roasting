@@ -6,26 +6,29 @@ import (
 )
 
 // The order's fulfillment steps, as the admin's order page and fulfillment
-// queue take them. Each says in its summary whether it emails the customer:
+// queue take them, each refused when the admin would not offer it (a
+// cancelled or refunded order, the wrong step for its shipping method, an
+// unpaid order to fulfill: domain.Order's Can* rules). Each says in its
+// summary whether it emails the customer:
 // those emails are queued in the write's transaction, so a dry run sends
 // nothing. Refunds, cancellations, labels and address changes stay in the
 // admin.
 var orderWriteRoutes = []Route{
 	{
 		Name: "orders.fulfill", Method: http.MethodPost, Path: "/api/v1/orders/{id}/fulfill",
-		Summary: "Mark a paid order fulfilled: picked and packed. Emails no one.",
+		Summary: "Mark an unfulfilled order picked and packed. Refused unless its card payment is captured: wholesale orders on terms go out by their label or local steps instead. Emails no one.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
 		Params: []Param{idParam("order")},
 	},
 	{
 		Name: "orders.ship", Method: http.MethodPost, Path: "/api/v1/orders/{id}/ship",
-		Summary: "Mark a fulfilled order shipped. Buys no label: labels stay in the admin. Emails the customer their tracking number only when the order already has a label with one.",
+		Summary: "Mark a fulfilled carrier order shipped; pickup and local delivery orders are refused (they have their own steps). Buys no label: labels stay in the admin. Emails the customer their tracking number only when the order already has a label with one.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
 		Params: []Param{idParam("order")},
 	},
 	{
 		Name: "orders.ready_for_pickup", Method: http.MethodPost, Path: "/api/v1/orders/{id}/ready-for-pickup",
-		Summary: "Mark a pickup order, unfulfilled or fulfilled, ready at the shop. EMAILS THE CUSTOMER that it is ready. There is no undo here.",
+		Summary: "Mark a pickup order, unfulfilled or fulfilled, ready at the shop. EMAILS THE CUSTOMER that it is ready (unless it is a guest order, with no account to email). There is no undo here.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
 		Params: []Param{idParam("order")},
 	},
@@ -37,7 +40,7 @@ var orderWriteRoutes = []Route{
 	},
 	{
 		Name: "orders.out_for_delivery", Method: http.MethodPost, Path: "/api/v1/orders/{id}/out-for-delivery",
-		Summary: "Mark a local delivery order, unfulfilled or fulfilled, out with the driver. EMAILS THE CUSTOMER that it is on its way. orders.revert_shipment undoes it, but not the email.",
+		Summary: "Mark a local delivery order, unfulfilled or fulfilled, out with the driver. EMAILS THE CUSTOMER that it is on its way (unless it is a guest order, with no account to email). orders.revert_shipment undoes the step, but not the email.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
 		Params: []Param{idParam("order")},
 	},
@@ -49,17 +52,17 @@ var orderWriteRoutes = []Route{
 	},
 	{
 		Name: "orders.revert_shipment", Method: http.MethodPost, Path: "/api/v1/orders/{id}/revert-shipment",
-		Summary: "Undo orders.ship or orders.out_for_delivery, which both leave the order shipped: back to fulfilled. Emails no one, and an email already sent stays sent. Ready for pickup has no undo here.",
+		Summary: "Undo orders.ship or orders.out_for_delivery, which both leave the order shipped: back to fulfilled. Emails no one, and does not stop an email the step queued: it still goes. Ready for pickup has no undo here.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
 		Params: []Param{idParam("order")},
 	},
 	{
 		Name: "orders.note", Method: http.MethodPost, Path: "/api/v1/orders/{id}/note",
-		Summary: "Set the order's internal note, which staff see and the customer does not. Blank clears it. Emails no one.",
+		Summary: "Set the order's internal note, which staff see and the customer does not. It replaces the note: read it with orders.get first to add to it. \"\" clears it. Emails no one.",
 		Perm:    "orders:view", Write: true, DryRun: true,
 		Params: []Param{
 			idParam("order"),
-			{Name: "internal_note", In: "body", Type: "string", Help: "the note; blank clears it"},
+			{Name: "internal_note", In: "body", Type: "string", Required: true, Help: "the whole note; \"\" clears it"},
 		},
 	},
 	{
@@ -88,9 +91,10 @@ type OrderChange struct {
 
 func (OrderChange) apiResult() {}
 
-// OrderNoteRequest is orders.note's body.
+// OrderNoteRequest is orders.note's body. InternalNote is required: a body
+// without it is refused rather than read as "clear the note".
 type OrderNoteRequest struct {
-	InternalNote string `json:"internal_note"`
+	InternalNote *string `json:"internal_note"`
 }
 
 // OrderPicksRequest is orders.save_picks's body.

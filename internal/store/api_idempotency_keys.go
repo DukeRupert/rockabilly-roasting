@@ -62,3 +62,13 @@ func (s *APIIdempotencyStore) Insert(ctx context.Context, tx pgx.Tx, r APIIdempo
 	}
 	return nil
 }
+
+// Lock holds a transaction-scoped advisory lock on tokenID's key until tx
+// ends, so two requests with one key run one after the other. Two different
+// keys that hash alike only wait for each other.
+func (s *APIIdempotencyStore) Lock(ctx context.Context, tx pgx.Tx, tokenID uuid.UUID, key string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "api_idempotency:"+tokenID.String()+":"+key); err != nil {
+		return fmt.Errorf("lock idempotency key: %w", err)
+	}
+	return nil
+}

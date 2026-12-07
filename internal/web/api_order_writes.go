@@ -51,7 +51,10 @@ func (d *Deps) handleAPIOrdersNote(w http.ResponseWriter, r *http.Request) {
 	}
 	var body api.OrderNoteRequest
 	d.apiWrite(w, r, &body, func(ctx context.Context, tx pgx.Tx) (api.Result, error) {
-		if _, err := d.OrderService.SetOrderInternalNote(ctx, tx, id, body.InternalNote, staffActor(r)); err != nil {
+		if body.InternalNote == nil {
+			return nil, badParam(`orders.note needs internal_note; send "" to clear the note`)
+		}
+		if _, err := d.OrderService.SetOrderInternalNote(ctx, tx, id, *body.InternalNote, staffActor(r)); err != nil {
 			return nil, err
 		}
 		order, err := d.apiOrder(ctx, tx, id)

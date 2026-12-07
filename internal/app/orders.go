@@ -496,6 +496,9 @@ func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		order.FulfillmentStatus == domain.FulfillmentStatusDelivered {
 		return nil, ErrOrderAlreadyFulfilled
 	}
+	if !order.CanFulfill() {
+		return nil, stepRefused(order, "order is not paid, or is past this step")
+	}
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
 		return nil, err
@@ -639,6 +642,9 @@ func (s *OrderService) ShipOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, a
 	if order.FulfillmentStatus != domain.FulfillmentStatusFulfilled {
 		return nil, fmt.Errorf("order must be fulfilled before shipping: %w", ErrInvalidOrderStatus)
 	}
+	if !order.CanShip() {
+		return nil, stepRefused(order, "a pickup or local delivery order goes out by its own steps, not by shipping")
+	}
 
 	order, err = s.orders.UpdateOrderFulfillmentStatus(ctx, tx, id, domain.FulfillmentStatusShipped)
 	if err != nil {
@@ -723,6 +729,9 @@ func (s *OrderService) RevertFulfillment(ctx context.Context, tx pgx.Tx, id uuid
 	if order.FulfillmentStatus != domain.FulfillmentStatusFulfilled {
 		return nil, ErrOrderFulfillmentNotRevertible
 	}
+	if !order.CanRevertFulfillment() {
+		return nil, stepRefused(order, "")
+	}
 
 	order, err = s.orders.UpdateOrderFulfillmentStatus(ctx, tx, id, domain.FulfillmentStatusUnfulfilled)
 	if err != nil {
@@ -766,6 +775,9 @@ func (s *OrderService) RevertShipment(ctx context.Context, tx pgx.Tx, id uuid.UU
 
 	if order.FulfillmentStatus != domain.FulfillmentStatusShipped {
 		return nil, ErrOrderShipmentNotRevertible
+	}
+	if !order.CanRevertShipment() {
+		return nil, stepRefused(order, "")
 	}
 
 	order, err = s.orders.UpdateOrderFulfillmentStatus(ctx, tx, id, domain.FulfillmentStatusFulfilled)
@@ -842,6 +854,9 @@ func (s *OrderService) MarkReadyForPickup(ctx context.Context, tx pgx.Tx, id uui
 		// allowed
 	default:
 		return nil, fmt.Errorf("order cannot be marked ready: %w", ErrInvalidOrderStatus)
+	}
+	if !order.CanMarkReadyForPickup() {
+		return nil, stepRefused(order, "")
 	}
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
@@ -986,6 +1001,9 @@ func (s *OrderService) MarkPickedUp(ctx context.Context, tx pgx.Tx, id uuid.UUID
 
 	if order.FulfillmentStatus != domain.FulfillmentStatusReadyForPickup {
 		return nil, fmt.Errorf("order is not ready for pickup: %w", ErrInvalidOrderStatus)
+	}
+	if !order.CanMarkPickedUp() {
+		return nil, stepRefused(order, "")
 	}
 
 	order, err = s.orders.UpdateOrderFulfillmentStatus(ctx, tx, id, domain.FulfillmentStatusDelivered)
@@ -1230,6 +1248,9 @@ func (s *OrderService) MarkOutForDelivery(ctx context.Context, tx pgx.Tx, id uui
 		// allowed
 	default:
 		return nil, fmt.Errorf("order cannot be marked out-for-delivery: %w", ErrInvalidOrderStatus)
+	}
+	if !order.CanMarkOutForDelivery() {
+		return nil, stepRefused(order, "")
 	}
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
@@ -1755,4 +1776,14 @@ func (s *OrderService) UpdateStripePaymentIntentID(ctx context.Context, tx pgx.T
 		return nil, fmt.Errorf("update stripe payment intent id: %w", err)
 	}
 	return order, nil
+}
+
+// stepRefused is the error for a fulfillment step the order's rule
+// (domain.Order.Can*) does not allow, naming what blocks it: a closed order
+// first, since no step moves one, and otherwise why.
+func stepRefused(order *domain.Order, why string) error {
+	if order.Closed() || why == "" {
+		return fmt.Errorf("order is cancelled or refunded: %w", ErrInvalidOrderStatus)
+	}
+	return fmt.Errorf("%s: %w", why, ErrInvalidOrderStatus)
 }

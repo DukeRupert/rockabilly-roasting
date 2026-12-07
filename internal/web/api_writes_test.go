@@ -2,12 +2,16 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -93,8 +97,15 @@ func orderChange(t *testing.T, w *httptest.ResponseRecorder) api.WriteResult[api
 	return got
 }
 
-// orderOf commits an order for a fresh customer.
+// orderOf commits a paid, open, unfulfilled order for a fresh customer.
 func orderOf(t *testing.T, method domain.ShippingMethod) *domain.Order {
+	t.Helper()
+	return orderWith(t, testutil.WithShippingMethod(method))
+}
+
+// orderWith commits an order for a fresh customer: paid, open and
+// unfulfilled, unless opts say otherwise.
+func orderWith(t *testing.T, opts ...testutil.OrderOption) *domain.Order {
 	t.Helper()
 	ctx := context.Background()
 	tx, err := testPool.Begin(ctx)
@@ -102,11 +113,12 @@ func orderOf(t *testing.T, method domain.ShippingMethod) *domain.Order {
 	defer tx.Rollback(ctx) //nolint:errcheck
 	c := testutil.CreateCustomer(t, tx)
 	a := testutil.CreateAddress(t, tx, c.ID)
-	o := testutil.CreateOrder(t, tx, c.ID, a.ID, a.ID,
+	o := testutil.CreateOrder(t, tx, c.ID, a.ID, a.ID, append([]testutil.OrderOption{
 		testutil.WithOrderStatus(domain.OrderStatusConfirmed),
 		testutil.WithPaymentStatus(domain.PaymentStatusCaptured),
 		testutil.WithFulfillmentStatus(domain.FulfillmentStatusUnfulfilled),
-		testutil.WithShippingMethod(method))
+		testutil.WithShippingMethod(domain.ShippingMethodShipped),
+	}, opts...)...)
 	require.NoError(t, tx.Commit(ctx))
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -389,4 +401,239 @@ func TestAPIWrite_EveryStepIsItsOwn(t *testing.T) {
 	orderChange(t, wr.post(base+"/ready-for-pickup", "step-6", ""))
 	orderChange(t, wr.post(base+"/picked-up", "step-7", ""))
 	assert.Equal(t, "delivered", fulfillmentOf(t, pickup.ID))
+}
+
+// Every step the admin would not offer is refused, and refused before it
+// queues an email: a cancelled or refunded order, an unpaid order to
+// fulfill, a pickup order to ship.
+func TestAPIWrite_RefusesWhatTheAdminDoesNotOffer(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	cancelled := testutil.WithOrderStatus(domain.OrderStatusCancelled)
+	refunded := testutil.WithOrderStatus(domain.OrderStatusRefunded)
+	pickup := testutil.WithShippingMethod(domain.ShippingMethodPickup)
+	local := testutil.WithShippingMethod(domain.ShippingMethodLocalDelivery)
+	fulfilled := testutil.WithFulfillmentStatus(domain.FulfillmentStatusFulfilled)
+
+	for _, c := range []struct {
+		name, step, email string
+		opts              []testutil.OrderOption
+	}{
+		{"cancelled pickup made ready", "ready-for-pickup", "email:order_ready_for_pickup", []testutil.OrderOption{cancelled, pickup}},
+		{"cancelled delivery sent out", "out-for-delivery", "email:order_out_for_delivery", []testutil.OrderOption{cancelled, local}},
+		{"refunded pickup made ready", "ready-for-pickup", "email:order_ready_for_pickup", []testutil.OrderOption{refunded, pickup, fulfilled}},
+		{"cancelled order fulfilled", "fulfill", "", []testutil.OrderOption{cancelled}},
+		{"failed payment fulfilled", "fulfill", "", []testutil.OrderOption{testutil.WithPaymentStatus(domain.PaymentStatusFailed)}},
+		{"wholesale on terms fulfilled", "fulfill", "", []testutil.OrderOption{testutil.WithPaymentStatus(domain.PaymentStatusPendingInvoice)}},
+		{"pickup order shipped", "ship", "email:order_shipped", []testutil.OrderOption{pickup, fulfilled}},
+		{"delivery order shipped", "ship", "email:order_shipped", []testutil.OrderOption{local, fulfilled}},
+		{"refunded order unfulfilled", "revert-fulfillment", "", []testutil.OrderOption{refunded, fulfilled}},
+		{"refunded order unshipped", "revert-shipment", "", []testutil.OrderOption{refunded, testutil.WithFulfillmentStatus(domain.FulfillmentStatusShipped)}},
+		{"cancelled order collected", "picked-up", "", []testutil.OrderOption{cancelled, pickup, testutil.WithFulfillmentStatus(domain.FulfillmentStatusReadyForPickup)}},
+	} {
+		o := orderWith(t, c.opts...)
+		before := fulfillmentOf(t, o.ID)
+		apiErrorBody(t, wr.post("/api/v1/orders/"+o.ID.String()+"/"+c.step, "refuse-"+o.ID.String(), ""), http.StatusConflict)
+		assert.Equal(t, before, fulfillmentOf(t, o.ID), c.name)
+		if c.email != "" {
+			assert.Zero(t, emailJobs(t, c.email, o.ID), c.name)
+		}
+	}
+}
+
+// orders.note replaces the note, so a body without internal_note is refused
+// rather than read as "clear it".
+func TestAPIWrite_NoteNeedsTheField(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	o := orderOf(t, domain.ShippingMethodShipped)
+	base := "/api/v1/orders/" + o.ID.String() + "/note"
+
+	orderChange(t, wr.post(base, "n-1", `{"internal_note":"Gate code 4411"}`))
+	apiErrorBody(t, wr.post(base, "n-2", `{}`), http.StatusBadRequest)
+	apiErrorBody(t, wr.post(base, "n-3", ""), http.StatusBadRequest)
+	var note *string
+	require.NoError(t, testPool.QueryRow(context.Background(), `SELECT internal_note FROM orders WHERE id = $1`, o.ID).Scan(&note))
+	require.NotNil(t, note)
+	assert.Equal(t, "Gate code 4411", *note)
+	got := orderChange(t, wr.post(base, "n-4", `{"internal_note":""}`))
+	assert.True(t, got.Result.Order.InternalNote == nil || *got.Result.Order.InternalNote == "", "\"\" clears it")
+}
+
+// Each write route asks for the admin's permission for the same button
+// (#101): the note is orders:view, every step orders:fulfill. Listed here,
+// not read from the table, so a route's permission cannot drift unseen.
+var orderWritePerms = map[string]string{
+	"orders.fulfill":            auth.PermUpdateFulfillment,
+	"orders.ship":               auth.PermUpdateFulfillment,
+	"orders.ready_for_pickup":   auth.PermUpdateFulfillment,
+	"orders.picked_up":          auth.PermUpdateFulfillment,
+	"orders.out_for_delivery":   auth.PermUpdateFulfillment,
+	"orders.revert_fulfillment": auth.PermUpdateFulfillment,
+	"orders.revert_shipment":    auth.PermUpdateFulfillment,
+	"orders.save_picks":         auth.PermUpdateFulfillment,
+	"orders.note":               auth.PermViewOrders,
+}
+
+// A token holding only orders:view is refused every orders:fulfill write,
+// and nothing else; and every order write is in the list above.
+func TestAPIWrite_EveryRoutesPermission(t *testing.T) {
+	d := newWriteTestDeps(t)
+	viewer := newWriter(t, d, auth.PermViewOrders)
+	seen := 0
+	for _, rt := range api.Routes {
+		if !rt.Write || !strings.HasPrefix(rt.Name, "orders.") {
+			continue
+		}
+		want, ok := orderWritePerms[rt.Name]
+		require.True(t, ok, "%s is not in orderWritePerms", rt.Name)
+		seen++
+		path := strings.NewReplacer("{id}", uuid.NewString(), "{line_item_id}", uuid.NewString()).Replace(rt.Path)
+		w := viewer.post(path, "perm-"+rt.Name, "")
+		if want == auth.PermUpdateFulfillment {
+			apiErrorBody(t, w, http.StatusForbidden)
+		} else {
+			assert.NotEqual(t, http.StatusForbidden, w.Code, rt.Name)
+		}
+	}
+	assert.Equal(t, len(orderWritePerms), seen, "every listed route exists")
+}
+
+// The body is part of what a key promises: the same key with another body
+// is refused, and a key past 255 characters is refused outright.
+func TestAPIWrite_KeyCoversTheBody(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	o := orderOf(t, domain.ShippingMethodShipped)
+	base := "/api/v1/orders/" + o.ID.String() + "/note"
+
+	orderChange(t, wr.post(base, "body-key", `{"internal_note":"first"}`))
+	apiErrorBody(t, wr.post(base, "body-key", `{"internal_note":"second"}`), http.StatusConflict)
+	apiErrorBody(t, wr.post(base, strings.Repeat("k", api.MaxIdempotencyKeyLen+1), `{"internal_note":"x"}`), http.StatusBadRequest)
+	orderChange(t, wr.post(base, strings.Repeat("k", api.MaxIdempotencyKeyLen), `{"internal_note":"x"}`))
+}
+
+// Retries sent at once with one key write once and all succeed: the ones
+// that lose the race are answered with the winner's answer.
+func TestAPIWrite_ConcurrentRetriesWriteOnce(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	// Several rounds: one may serialize by chance, not all of them.
+	for round := range 6 {
+		o := orderOf(t, domain.ShippingMethodShipped)
+		path := "/api/v1/orders/" + o.ID.String() + "/fulfill"
+		key := fmt.Sprintf("race-key-%d", round)
+
+		const n = 8
+		codes := make(chan int, n)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for range n {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				codes <- wr.post(path, key, "").Code
+			}()
+		}
+		close(start)
+		wg.Wait()
+		close(codes)
+		for code := range codes {
+			assert.Equal(t, http.StatusOK, code, "round %d", round)
+		}
+		assert.Len(t, auditRows(t, audit.AuditOrderFulfilled, o.ID), 1, "round %d", round)
+	}
+}
+
+// Claim locks the key for the claiming transaction: a second claim on it
+// waits until the first commits, then gets the first one's answer rather
+// than running the write again.
+func TestAPIIdempotency_ClaimWaitsForTheKey(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	svc := d.APIIdempotency
+	ctx := context.Background()
+
+	first, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer first.Rollback(ctx) //nolint:errcheck
+	kept, err := svc.Claim(ctx, first, wr.tokenID, "claim-key", "orders.fulfill", "h1")
+	require.NoError(t, err)
+	require.Nil(t, kept, "a new key")
+
+	type claim struct {
+		kept *app.IdempotentAnswer
+		err  error
+	}
+	second := make(chan claim, 1)
+	go func() {
+		tx, err := testPool.Begin(ctx)
+		if err != nil {
+			second <- claim{err: err}
+			return
+		}
+		defer tx.Rollback(ctx) //nolint:errcheck
+		k, err := svc.Claim(ctx, tx, wr.tokenID, "claim-key", "orders.fulfill", "h1")
+		second <- claim{k, err}
+	}()
+
+	select {
+	case <-second:
+		t.Fatal("the second claim did not wait for the first transaction")
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	require.NoError(t, svc.Record(ctx, first, wr.tokenID, "claim-key", "orders.fulfill", "h1", http.StatusOK, []byte(`{"dry_run":false}`)))
+	require.NoError(t, first.Commit(ctx))
+
+	select {
+	case got := <-second:
+		require.NoError(t, got.err)
+		require.NotNil(t, got.kept, "the second claim is answered from the first")
+		assert.JSONEq(t, `{"dry_run":false}`, string(got.kept.Body))
+	case <-time.After(5 * time.Second):
+		t.Fatal("the second claim never returned")
+	}
+}
+
+// The write path claims its key before it runs: a write whose key another
+// transaction holds waits, and is then answered from what that one kept,
+// without running. Here the holder is the test, and what it keeps is not
+// what fulfilling would answer, so a write that ran anyway shows.
+func TestAPIWrite_WaitsForItsKey(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d)
+	o := orderOf(t, domain.ShippingMethodShipped)
+	path := "/api/v1/orders/" + o.ID.String() + "/fulfill"
+	hash := sha256.Sum256([]byte("orders.fulfill\n" + path + "\n"))
+	ctx := context.Background()
+
+	holder, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer holder.Rollback(ctx) //nolint:errcheck
+	_, err = d.APIIdempotency.Claim(ctx, holder, wr.tokenID, "held-key", "orders.fulfill", hex.EncodeToString(hash[:]))
+	require.NoError(t, err)
+
+	answered := make(chan *httptest.ResponseRecorder, 1)
+	go func() { answered <- wr.post(path, "held-key", "") }()
+	select {
+	case <-answered:
+		t.Fatal("the write did not wait for its key")
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	require.NoError(t, d.APIIdempotency.Record(ctx, holder, wr.tokenID, "held-key", "orders.fulfill",
+		hex.EncodeToString(hash[:]), http.StatusOK, []byte(`{"dry_run":false,"result":{"held":true}}`)))
+	require.NoError(t, holder.Commit(ctx))
+
+	select {
+	case w := <-answered:
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		assert.Equal(t, "true", w.Header().Get(api.ReplayedHeader))
+		assert.JSONEq(t, `{"dry_run":false,"result":{"held":true}}`, w.Body.String())
+	case <-time.After(5 * time.Second):
+		t.Fatal("the write never returned")
+	}
+	assert.Equal(t, "unfulfilled", fulfillmentOf(t, o.ID), "the write did not run")
 }

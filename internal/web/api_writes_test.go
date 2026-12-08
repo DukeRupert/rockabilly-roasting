@@ -793,6 +793,7 @@ func TestAPIWrite_UnpaidNeedsAllowUnpaid(t *testing.T) {
 		for i, body := range []string{"", `{}`, `{"allow_unpaid":false}`} {
 			refused := apiErrorBody(t, wr.post(path, fmt.Sprintf("refuse-%d-%s", i, c.order.ID), body), http.StatusConflict)
 			assert.Contains(t, refused.Error, "order is not paid", c.name)
+			assert.NotContains(t, refused.Error, "past this step", c.name)
 		}
 		assert.Equal(t, "unfulfilled", fulfillmentOf(t, c.order.ID), c.name)
 		if c.email != "" {

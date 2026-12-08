@@ -502,9 +502,8 @@ func unpaidAllowed(order *domain.Order) map[string]any {
 }
 
 // FulfillOrder marks a paid order fulfilled and moves it to processing.
-// With AllowUnpaid it
-// also takes a wholesale order on terms (CanFulfillOnTerms); an unpaid retail
-// order is refused either way.
+// With AllowUnpaid it also takes a wholesale order on terms
+// (CanFulfillOnTerms); an unpaid retail order is refused either way.
 func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid UnpaidPolicy, actor Actor) (*domain.Order, error) {
 	order, err := s.orders.GetOrderByIDAsStaff(ctx, tx, id)
 	if err != nil {

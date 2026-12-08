@@ -23,8 +23,8 @@ A tab strip across the top moves between the pages:
 | **Fulfillment** | Packing, shipping, labels, pickup and delivery, and stock |
 | **Finance** | Orders, refunds, reports, pricing and invoices |
 | **Catalog** | Products, pricing and stock. No orders |
-| **Support** | Viewing orders and customers, editing customer details, and draft orders |
-| **Viewer (read-only)** | Looking, not changing: orders, customers, the catalog, reports and the audit log. Every save, update or delete button refuses them. Good for marketing |
+| **Support** | Viewing orders and customers, editing customer details, draft orders, and service records |
+| **Viewer (read-only)** | Looking, not changing: orders, customers, the catalog, reports, the audit log, and the other list pages (subscriptions, discounts, price lists, wholesale accounts). Every save, update or delete button refuses them, and so does the API. Good for marketing |
 | **Agent (API only)** | A program, not a person: the shop computer's agent. It never signs in, and acts only through an API token |
 
 ## What needs attention

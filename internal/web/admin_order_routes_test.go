@@ -71,7 +71,7 @@ var orderRoutePerms = map[string]string{
 
 var allStaffRoles = []domain.StaffRole{
 	domain.StaffRoleAdmin, domain.StaffRoleFulfillment, domain.StaffRoleFinance,
-	domain.StaffRoleCatalog, domain.StaffRoleSupport,
+	domain.StaffRoleCatalog, domain.StaffRoleSupport, domain.StaffRoleViewer,
 }
 
 // recordingMux registers on a real mux and remembers each pattern, so the
@@ -170,7 +170,7 @@ func TestOrderRoutes_WhoGetsThrough(t *testing.T) {
 		pattern string
 		through []domain.StaffRole
 	}{
-		{"GET /admin/orders/{id}", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment, domain.StaffRoleFinance, domain.StaffRoleSupport}},
+		{"GET /admin/orders/{id}", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment, domain.StaffRoleFinance, domain.StaffRoleSupport, domain.StaffRoleViewer}},
 		{"POST /admin/orders/{id}/ship", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFulfillment}},
 		{"POST /admin/orders/{id}/refund", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},
 		{"POST /admin/orders/{id}/cancel", []domain.StaffRole{domain.StaffRoleAdmin, domain.StaffRoleFinance}},

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -15,26 +16,23 @@ import (
 	"github.com/dukerupert/hiri/internal/platform/auth"
 )
 
-// A viewer changes nothing in the admin. These writes check no permission of
-// their own, so only the role guard on the write mount stands in the way.
-// Each is refused before its handler runs, and nothing is written.
+// A viewer changes nothing in the admin. The order's internal note is the
+// write a viewer's grants would allow (it needs only orders:view), so it is
+// the case that proves the role guard: with the guard gone, this note is
+// written. The other two check no permission at all.
 func TestAdminViewer_EveryWriteIsRefused(t *testing.T) {
 	d := newAdminGateDeps()
+	d.OrderService = newWriteTestDeps(t).OrderService
 	router := NewRouter(d)
 	cookie := signInStaff(t, d, domain.StaffRoleViewer)
-
-	var before int
-	require.NoError(t, testPool.QueryRow(context.Background(), `SELECT count(*) FROM discounts`).Scan(&before))
+	o := orderOf(t, domain.ShippingMethodShipped)
 
 	for _, path := range []string{
+		"/admin/orders/" + o.ID.String() + "/internal-note", // orders:view, which a viewer holds
 		"/admin/discounts", // no permission check
 		"/admin/catalog",   // no permission check
-		"/admin/subscriptions/00000000-0000-0000-0000-000000000000/cancel", // no permission check
-		"/admin/wholesale/00000000-0000-0000-0000-000000000000/approve",    // no permission check
-		"/admin/orders/00000000-0000-0000-0000-000000000000/note",          // orders:view, which a viewer holds
-		"/admin/staff", // staff:write
 	} {
-		form := url.Values{"code": {"VIEWER10"}, "name": {"Viewer made this"}}
+		form := url.Values{"internal_note": {"viewer wrote this"}, "code": {"VIEWER10"}, "name": {"Viewer made this"}}
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: cookie})
@@ -42,10 +40,32 @@ func TestAdminViewer_EveryWriteIsRefused(t *testing.T) {
 		router.ServeHTTP(w, r)
 		assert.Equal(t, http.StatusForbidden, w.Code, "a viewer's POST %s is refused", path)
 	}
+	assert.Empty(t, internalNote(t, o.ID), "the viewer wrote no note")
+}
 
-	var after int
-	require.NoError(t, testPool.QueryRow(context.Background(), `SELECT count(*) FROM discounts`).Scan(&after))
-	assert.Equal(t, before, after, "no discount was created")
+// The API refuses a viewer's writes too. A viewer can't be given a token, but
+// one made while its owner held another role outlives a demotion to viewer,
+// and orders.note needs only orders:view. Reads still work.
+func TestAPIViewer_WritesAreRefused(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d, auth.PermViewOrders)
+	o := orderOf(t, domain.ShippingMethodShipped)
+	_, err := testPool.Exec(context.Background(), `UPDATE staff SET role = 'viewer' WHERE id = $1`, wr.staffID)
+	require.NoError(t, err)
+
+	apiErrorBody(t, wr.post("/api/v1/orders/"+o.ID.String()+"/note", "v-1", `{"internal_note":"viewer wrote this"}`), http.StatusForbidden)
+	assert.Empty(t, internalNote(t, o.ID), "the viewer wrote no note")
+	assert.Equal(t, http.StatusOK, wr.get("/api/v1/orders/"+o.ID.String()).Code, "a viewer's token still reads")
+}
+
+func internalNote(t *testing.T, id uuid.UUID) string {
+	t.Helper()
+	var note *string
+	require.NoError(t, testPool.QueryRow(context.Background(), `SELECT internal_note FROM orders WHERE id = $1`, id).Scan(&note))
+	if note == nil {
+		return ""
+	}
+	return *note
 }
 
 // Signing out is mounted apart from the admin's writes, so a viewer can still

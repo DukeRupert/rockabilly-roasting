@@ -72,6 +72,12 @@ func (d *Deps) apiHandler(routes []api.Route, handlers map[string]http.HandlerFu
 		if rt.Perm != "" {
 			handler = d.requirePermission(rt.Perm, handler)
 		}
+		// A read-only owner writes nothing here either. A viewer can't be
+		// given a token, but one minted before a demotion to viewer outlives
+		// it, and orders.note needs only orders:view, which a viewer holds.
+		if rt.Write || rt.Method != http.MethodGet {
+			handler = refuseReadOnly(handler)
+		}
 		// Outside the permission, as everywhere: a module that is off is
 		// a route that does not exist, for every token alike.
 		if rt.Module != "" {

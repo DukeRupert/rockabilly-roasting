@@ -102,6 +102,15 @@ var rolePermissions = map[domain.StaffRole][]string{
 		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
 		PermViewService, PermWriteService, PermViewAudit,
 	},
+	// Someone who only looks, such as marketing: orders, customers, the
+	// catalog, sales reports, the audit log and service records. These grants
+	// are not enough on their own: many admin writes check no permission, and
+	// orders:view opens the order's internal note. So a read-only role is
+	// refused every admin and API write by role (domain.StaffRole.IsReadOnly).
+	domain.StaffRoleViewer: {
+		PermViewOrders, PermViewCustomers, PermViewProducts, PermViewReports,
+		PermViewAudit, PermViewService,
+	},
 	// The shop computer's Claude agent: it helps staff through the day's
 	// orders and keeps wholesale invoicing honest. It reads orders, the
 	// catalog, the audit log and failed jobs; moves orders through
@@ -116,14 +125,6 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// it acts only through /api/v1, where each route is mounted on purpose.
 	// An API route added under orders:fulfill is a grant to the agent; decide
 	// it as one.
-	// Someone who only looks, such as marketing: orders, customers, the
-	// catalog, sales reports, the audit log and service records. Every grant
-	// here is a read. Read-only is also enforced by role, since many admin
-	// writes check no permission (domain.StaffRole.IsReadOnly).
-	domain.StaffRoleViewer: {
-		PermViewOrders, PermViewCustomers, PermViewProducts, PermViewReports,
-		PermViewAudit, PermViewService,
-	},
 	domain.StaffRoleAgent: {
 		PermViewOrders, PermUpdateFulfillment,
 		PermViewProducts, PermViewAudit, PermViewJobs,

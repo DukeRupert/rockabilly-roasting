@@ -34,8 +34,8 @@ func (r StaffRole) IsAgent() bool {
 // permissions alone can't promise that: many admin write routes (catalog,
 // subscriptions, discounts, price lists, wholesale accounts, invoices) check
 // no permission at all, so the admin refuses every POST from a read-only role
-// where those routes are mounted (web.refuseReadOnly). Signing out is mounted
-// apart from them and still works.
+// where those routes are mounted, and the API refuses its write routes
+// (web.refuseReadOnly). Signing out is mounted apart and still works.
 func (r StaffRole) IsReadOnly() bool {
 	return r == StaffRoleViewer
 }

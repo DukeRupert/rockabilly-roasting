@@ -216,6 +216,7 @@ Live docs in `docs/`:
 - `operations.md` — releasing to production (tag `v*`; check `git log <last-tag>..origin/main` first — merging is not releasing), one-shot tools (`cmd/support-reply`, `cmd/seed`, `cmd/sentrycheck`), and the runbook index
 - `backup-restore-runbook.md` — daily backup procedure and full restore steps
 - `stripe-setup.md` — Stripe wiring (keys, webhooks, tax)
+- `shop-agent.md` — the shop's Claude agent: the `agent` role, API tokens, what `/api/v1` lets it do, and its working rules
 - `quickbooks-go-live.md` — connecting a real QuickBooks company and the test-mode proof period; wholesale billing ships **off** and is switched on in the admin, never by a deploy
 - `subscriptions-module.md` — subscriptions: signup and activation (one subscription per line), renewal and its claim, the dunning ladder, and the derived "box" a customer's subscriptions ship in, with what was decided and deferred about it
 - `guide/` — end-user how-tos for admin, storefront, and wholesale

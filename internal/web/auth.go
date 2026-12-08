@@ -3,11 +3,14 @@ package web
 import (
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/audit"
 	"github.com/dukerupert/hiri/internal/platform/auth"
+	"github.com/dukerupert/hiri/internal/platform/logging"
 	"github.com/dukerupert/hiri/internal/platform/ratelimit"
 	"github.com/dukerupert/hiri/internal/platform/sessions"
 	"github.com/dukerupert/hiri/internal/store"
@@ -26,8 +29,7 @@ func (d *Deps) requireStaffSession(next http.Handler) http.Handler {
 		// added tomorrow inherits it — Intuit's security requirements ask for
 		// no-store on authenticated pages, and a handler that forgets it is
 		// exactly the kind of omission nobody notices.
-		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		w.Header().Set("Pragma", "no-cache")
+		denyCaching(w)
 
 		cookie, err := r.Cookie(sessionCookieName)
 		if err != nil || cookie.Value == "" {
@@ -64,8 +66,10 @@ func (d *Deps) requireStaffSession(next http.Handler) http.Handler {
 			return
 		}
 
-		// Attach staff to context.
+		// Attach staff to context, and where the request came from so every
+		// audit row the request writes carries its request id and address.
 		ctx := auth.WithStaff(r.Context(), staff)
+		ctx = audit.WithOrigin(ctx, requestOrigin(r, nil))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -76,8 +80,7 @@ func (d *Deps) requireStaffSession(next http.Handler) http.Handler {
 // authorization checks — handlers and services stay permission-agnostic.
 func (d *Deps) requirePermission(perm string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		staff, ok := auth.StaffFromContext(r.Context())
-		if !ok || !auth.HasPermission(staff.Role, perm) {
+		if !auth.Can(r.Context(), perm) {
 			Error(w, r, app.ErrPermissionDenied)
 			return
 		}
@@ -124,8 +127,7 @@ func staffNameRole(r *http.Request) (string, string) {
 // allow the action — that stays in requirePermission. Hiding a button the
 // server would refuse anyway is a courtesy, not a check.
 func staffCan(r *http.Request, perm string) bool {
-	staff, ok := auth.StaffFromContext(r.Context())
-	return ok && auth.HasPermission(staff.Role, perm)
+	return auth.Can(r.Context(), perm)
 }
 
 // --- Login / Logout handlers ---
@@ -235,4 +237,11 @@ func (d *Deps) handleStaffLogout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/auth/staff/login", http.StatusSeeOther)
+}
+
+// requestOrigin is where r came from, for the audit rows it writes: its
+// request id, the client's address, and the API token it was made with.
+func requestOrigin(r *http.Request, tokenID *uuid.UUID) audit.Origin {
+	id, _ := logging.RequestID(r.Context())
+	return audit.Origin{TokenID: tokenID, RequestID: id, IP: ratelimit.ClientIP(r)}
 }

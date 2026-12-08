@@ -584,8 +584,10 @@ func NewRouter(deps *Deps) http.Handler {
 	// Admin fulfillment & shipping: the queue, load list and labels are in
 	// registerOrderRoutes.
 
-	// Delivery route planning. Gated on orders:fulfill — the same permission
-	// that guards the fulfillment queue these routes are planned from.
+	// Delivery route planning. Gated on orders:fulfill, the permission that
+	// moves orders out the door: planning a route commits orders to a van.
+	// Reading the queue and load list it is planned from needs only
+	// orders:view (registerOrderRoutes).
 	adminMux.Handle("POST /admin/fulfillment/route/plan", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRoutePlan)))
 	adminMux.Handle("GET /admin/routes", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRouteList)))
 	adminMux.Handle("GET /admin/routes/{id}", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRouteShow)))

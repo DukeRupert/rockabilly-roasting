@@ -1,6 +1,10 @@
 package auth
 
-import "github.com/dukerupert/hiri/internal/domain"
+import (
+	"slices"
+
+	"github.com/dukerupert/hiri/internal/domain"
+)
 
 // Permission constants.
 const (
@@ -69,6 +73,12 @@ var rolePermissions = map[domain.StaffRole][]string{
 		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
 		PermViewService, PermWriteService,
 	},
+}
+
+// PermissionsFor is every permission role holds, sorted: what a token made
+// by a member of that role may be scoped to.
+func PermissionsFor(role domain.StaffRole) []string {
+	return slices.Sorted(slices.Values(rolePermissions[role]))
 }
 
 // HasPermission checks whether a staff role has a given permission.

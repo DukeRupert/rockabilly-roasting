@@ -31,6 +31,7 @@ func requestIDMiddleware(next http.Handler) http.Handler {
 		ctx := r.Context()
 		logger := logging.FromContext(ctx).With(slog.String(logging.FieldRequestID, requestID))
 		ctx = logging.WithContext(ctx, logger)
+		ctx = logging.WithRequestID(ctx, requestID)
 		w.Header().Set("X-Request-ID", requestID)
 
 		// Tag the Sentry scope for this request. No-op if Sentry isn't initialized.
@@ -163,4 +164,14 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		}
 		logger.Error("request failed", attrs...)
 	})
+}
+
+// denyCaching marks a response as never to be stored. Everything behind a
+// staff session or an API token carries order history, customer addresses or
+// the shop's settings, none of it worth caching. It must be called before
+// anything writes the header block: http.Redirect writes it, so a Set
+// afterwards is lost.
+func denyCaching(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	w.Header().Set("Pragma", "no-cache")
 }

@@ -1105,7 +1105,8 @@ func (d *Deps) handleAdminOrderConvertToLocal(w http.ResponseWriter, r *http.Req
 // address book (reusing a row only if it matches exactly, see
 // FindOrCreateExactAddress) and the order is pointed at it; with
 // move_subscriptions ticked, their live subscriptions at the old address move
-// too. Ungated like its sibling order actions.
+// too. Needs orders:fulfill (registerOrderRoutes): how the order reaches the
+// customer is fulfillment's to change.
 //
 // A refusal a person can act on (bad ZIP, label bought, on a route) comes back
 // as a flash on the order page rather than an error page, so the form is one
@@ -1195,8 +1196,8 @@ func (d *Deps) handleAdminOrderShippingAddress(w http.ResponseWriter, r *http.Re
 }
 
 // handleAdminOrderInternalNote saves the staff-only note on an order. Blank
-// input clears it. Ungated like its sibling order actions — every staff role
-// that can open the order can annotate it.
+// input clears it. Needs only orders:view (registerOrderRoutes): every staff
+// role that can open the order can annotate it.
 func (d *Deps) handleAdminOrderInternalNote(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, err := uuid.Parse(r.PathValue("id"))

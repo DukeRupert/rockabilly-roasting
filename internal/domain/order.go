@@ -225,8 +225,11 @@ type Adjustment struct {
 
 // The order's fulfillment steps, and when each is open. The admin's order
 // page shows a step's button only when its rule here holds, and the
-// OrderService refuses the step otherwise, so the page and the server (the
-// admin's batch actions and the JSON API with them) answer the same.
+// OrderService refuses the step otherwise, so the page and the admin's
+// batch actions answer the same. The JSON API follows the same rules, plus one
+// of its own: an unpaid order needs a person's say-so (app.UnpaidPolicy),
+// which lets fulfill take an order on terms (CanFulfillOnTerms) that the
+// admin never would.
 
 // Closed reports a cancelled or refunded order: no fulfillment step moves it.
 func (o *Order) Closed() bool {
@@ -234,10 +237,33 @@ func (o *Order) Closed() bool {
 }
 
 // CanFulfill: a paid, open order not yet fulfilled. Wholesale orders on terms
-// are not captured, so they go out by their label or local steps instead.
+// are not captured; in the admin they go out by their label or local steps,
+// and through the API by CanFulfillOnTerms when a person approves it.
 func (o *Order) CanFulfill() bool {
 	return o.PaymentStatus == PaymentStatusCaptured &&
 		o.FulfillmentStatus == FulfillmentStatusUnfulfilled && !o.Closed()
+}
+
+// Paid: the order's money is in: a captured card payment, or a wholesale
+// invoice marked paid.
+func (o *Order) Paid() bool {
+	return o.PaymentStatus == PaymentStatusCaptured
+}
+
+// OnTerms: a wholesale order billed on invoice terms and not yet paid.
+func (o *Order) OnTerms() bool {
+	switch o.PaymentStatus {
+	case PaymentStatusPendingInvoice, PaymentStatusInvoiced,
+		PaymentStatusPartiallyPaid, PaymentStatusOverdue:
+		return true
+	}
+	return false
+}
+
+// CanFulfillOnTerms: an open wholesale order on terms, not yet fulfilled. The
+// admin does not offer this; the API does when a person has approved it.
+func (o *Order) CanFulfillOnTerms() bool {
+	return o.OnTerms() && o.FulfillmentStatus == FulfillmentStatusUnfulfilled && !o.Closed()
 }
 
 // CanShip: a fulfilled, open order going out by carrier. Pickup and local

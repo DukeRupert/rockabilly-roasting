@@ -43,6 +43,37 @@ func (d *Deps) apiOrderStep(step orderStep) http.HandlerFunc {
 	}
 }
 
+// unpaidStep is an OrderService step that asks whether an unpaid order may
+// go ahead.
+type unpaidStep func(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid app.UnpaidPolicy, actor app.Actor) (*domain.Order, error)
+
+// apiOrderUnpaidStep answers a step whose optional body may say
+// allow_unpaid. Without it an unpaid order is refused.
+func (d *Deps) apiOrderUnpaidStep(step unpaidStep) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := apiPathID(r)
+		if err != nil {
+			Error(w, r, err)
+			return
+		}
+		var body api.OrderStepRequest
+		d.apiWrite(w, r, &body, func(ctx context.Context, tx pgx.Tx) (api.Result, error) {
+			unpaid := app.RefuseUnpaid
+			if body.AllowUnpaid {
+				unpaid = app.AllowUnpaid
+			}
+			if _, err := step(ctx, tx, id, unpaid, staffActor(r)); err != nil {
+				return nil, err
+			}
+			order, err := d.apiOrder(ctx, tx, id)
+			if err != nil {
+				return nil, err
+			}
+			return api.OrderChange{Order: order}, nil
+		})
+	}
+}
+
 // handleAPIOrdersNote is POST /api/v1/orders/{id}/note.
 func (d *Deps) handleAPIOrdersNote(w http.ResponseWriter, r *http.Request) {
 	id, err := apiPathID(r)

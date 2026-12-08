@@ -225,6 +225,7 @@ This is correct as built. Hiri is single-tenant — one container and one databa
 | [`orderspace-migration-runbook.md`](orderspace-migration-runbook.md) | Batched wholesale migration: `cmd/os-report` census, `cmd/os-migrate` importer, `cmd/os-welcome` invites, per-batch procedure, rehearsing on a prod copy, SKU map, verification queries |
 | [`stripe-setup.md`](stripe-setup.md) | Stripe API keys, webhook endpoints, Stripe Tax configuration |
 | [`quickbooks-go-live.md`](quickbooks-go-live.md) | Connecting a real QuickBooks company: production keys, choosing the invoice items, the test-mode proof period, and the go-live switch. **A deploy does not start billing — somebody has to press Go live.** |
+| [`shop-agent.md`](shop-agent.md) | The shop's Claude agent on the JSON API: the Shop Agent account, minting and storing its token, what each route can do and which email customers, the agent's working rules, and how to switch it off |
 | [`order-reminders.md`](order-reminders.md) | Weekly wholesale order reminder: eligibility rules, schedule config, admin preview (the one-off notice composer moved to Announcements), decommissioning the standalone `rr` service |
 
 The backup is driven by `ops/rr-backup.timer` + `ops/rr-backup.service` on the Hetzner VPS. Configuration is in `ops/backup.env.example`.

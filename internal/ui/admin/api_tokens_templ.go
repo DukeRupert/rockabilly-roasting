@@ -147,7 +147,7 @@ func APITokensContent(props APITokensProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"sm:flex sm:items-center\"><div class=\"sm:flex-auto\"><h1 class=\"admin-page-title\">API tokens</h1><p class=\"mt-1 text-sm text-rr-muted\">A token lets a program, such as the hiri command line or the shop computer's Claude agent, use the shop's API as the account it belongs to. It can do only what that account's role allows and the scopes you give it, and it always expires.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"sm:flex sm:items-center\"><div class=\"sm:flex-auto\"><h1 class=\"admin-page-title\">API tokens</h1><p class=\"mt-1 text-sm text-rr-muted\">A token lets a program, such as the shop computer's Claude agent, use the shop's API as the account it belongs to. It can do only what that account's role allows and the scopes you give it, and it always expires.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

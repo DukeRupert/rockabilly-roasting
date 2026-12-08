@@ -473,9 +473,10 @@ var orderWritePerms = map[string]string{
 	"orders.revert_shipment":    auth.PermUpdateFulfillment,
 	"orders.save_picks":         auth.PermUpdateFulfillment,
 	"orders.note":               auth.PermViewOrders,
+	"orders.mark_paid":          auth.PermSyncInvoices,
 }
 
-// A token holding only orders:view is refused every orders:fulfill write,
+// A token holding only orders:view is refused every write that needs more,
 // and nothing else; and every order write is in the list above.
 func TestAPIWrite_EveryRoutesPermission(t *testing.T) {
 	d := newWriteTestDeps(t)
@@ -490,7 +491,7 @@ func TestAPIWrite_EveryRoutesPermission(t *testing.T) {
 		seen++
 		path := strings.NewReplacer("{id}", uuid.NewString(), "{line_item_id}", uuid.NewString()).Replace(rt.Path)
 		w := viewer.post(path, "perm-"+rt.Name, "")
-		if want == auth.PermUpdateFulfillment {
+		if want != auth.PermViewOrders {
 			apiErrorBody(t, w, http.StatusForbidden)
 		} else {
 			assert.NotEqual(t, http.StatusForbidden, w.Code, rt.Name)
@@ -636,4 +637,117 @@ func TestAPIWrite_WaitsForItsKey(t *testing.T) {
 		t.Fatal("the write never returned")
 	}
 	assert.Equal(t, "unfulfilled", fulfillmentOf(t, o.ID), "the write did not run")
+}
+
+// wholesaleAwaitingPayment commits an open wholesale order on terms, as the
+// portal places them.
+func wholesaleAwaitingPayment(t *testing.T, opts ...testutil.OrderOption) *domain.Order {
+	t.Helper()
+	return orderWith(t, append([]testutil.OrderOption{
+		testutil.WithOrderChannel(domain.OrderChannelWholesale),
+		testutil.WithPaymentStatus(domain.PaymentStatusPendingInvoice),
+	}, opts...)...)
+}
+
+func paymentOf(t *testing.T, id uuid.UUID) string {
+	t.Helper()
+	var status string
+	require.NoError(t, testPool.QueryRow(context.Background(), `SELECT payment_status FROM orders WHERE id = $1`, id).Scan(&status))
+	return status
+}
+
+// The agent marks a wholesale order paid, citing the QuickBooks invoice it
+// checked: the order is captured, the audit row carries the invoice and the
+// token, and the customer hears only when the agent says so.
+func TestAPIWrite_MarkPaidCitesTheInvoice(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d, auth.PermViewOrders, auth.PermSyncInvoices)
+
+	quiet := wholesaleAwaitingPayment(t)
+	got := orderChange(t, wr.post("/api/v1/orders/"+quiet.ID.String()+"/mark-paid", "paid-1",
+		`{"qb_invoice_number":" 1047 ","send_confirmation":false}`))
+	assert.Equal(t, "captured", got.Result.Order.PaymentStatus)
+	assert.Equal(t, "captured", paymentOf(t, quiet.ID))
+	rows := auditRows(t, audit.AuditOrderMarkedPaid, quiet.ID)
+	require.Len(t, rows, 1)
+	assert.Equal(t, "1047", rows[0]["qb_invoice_number"], "trimmed")
+	assert.Equal(t, fmt.Sprintf("token:%s", wr.tokenID), rows[0]["via"])
+	assert.Equal(t, false, rows[0]["emailed"])
+	assert.Zero(t, emailJobs(t, "email:invoice_paid", quiet.ID))
+
+	told := wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusOverdue))
+	orderChange(t, wr.post("/api/v1/orders/"+told.ID.String()+"/mark-paid", "paid-2",
+		`{"qb_invoice_number":"1048","send_confirmation":true}`))
+	assert.Equal(t, 1, emailJobs(t, "email:invoice_paid", told.ID))
+
+	// A retry with the key is the same answer, and emails no one again.
+	orderChange(t, wr.post("/api/v1/orders/"+told.ID.String()+"/mark-paid", "paid-2",
+		`{"qb_invoice_number":"1048","send_confirmation":true}`))
+	assert.Equal(t, 1, emailJobs(t, "email:invoice_paid", told.ID))
+	// A new key on a paid order is refused, and emails no one either.
+	apiErrorBody(t, wr.post("/api/v1/orders/"+told.ID.String()+"/mark-paid", "paid-3",
+		`{"qb_invoice_number":"1048","send_confirmation":true}`), http.StatusUnprocessableEntity)
+	assert.Equal(t, 1, emailJobs(t, "email:invoice_paid", told.ID))
+}
+
+// A dry run says what marking paid would do and leaves the order, the
+// audit log and the email queue alone.
+func TestAPIWrite_MarkPaidDryRun(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d, auth.PermViewOrders, auth.PermSyncInvoices)
+	o := wholesaleAwaitingPayment(t)
+
+	w := wr.post("/api/v1/orders/"+o.ID.String()+"/mark-paid?dry_run=1", "dry-paid",
+		`{"qb_invoice_number":"1049","send_confirmation":true}`)
+	got := orderChange(t, w)
+	assert.True(t, got.DryRun)
+	assert.Equal(t, "captured", got.Result.Order.PaymentStatus)
+	assert.Equal(t, "pending_invoice", paymentOf(t, o.ID))
+	assert.Empty(t, auditRows(t, audit.AuditOrderMarkedPaid, o.ID))
+	assert.Zero(t, emailJobs(t, "email:invoice_paid", o.ID))
+}
+
+// Only an open wholesale order awaiting payment can be marked, both fields
+// are required, and the invoice number fits QuickBooks'.
+func TestAPIWrite_MarkPaidRefuses(t *testing.T) {
+	d := newWriteTestDeps(t)
+	wr := newWriter(t, d, auth.PermViewOrders, auth.PermSyncInvoices)
+	body := `{"qb_invoice_number":"1050","send_confirmation":true}`
+
+	for name, o := range map[string]*domain.Order{
+		"retail order": orderOf(t, domain.ShippingMethodShipped),
+		"already paid": wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusCaptured)),
+		"cancelled":    wholesaleAwaitingPayment(t, testutil.WithOrderStatus(domain.OrderStatusCancelled)),
+		"refunded":     wholesaleAwaitingPayment(t, testutil.WithOrderStatus(domain.OrderStatusRefunded)),
+	} {
+		before := paymentOf(t, o.ID)
+		apiErrorBody(t, wr.post("/api/v1/orders/"+o.ID.String()+"/mark-paid", "refuse-paid-"+o.ID.String(), body), http.StatusUnprocessableEntity)
+		assert.Equal(t, before, paymentOf(t, o.ID), name)
+		assert.Zero(t, emailJobs(t, "email:invoice_paid", o.ID), name)
+	}
+
+	o := wholesaleAwaitingPayment(t)
+	path := "/api/v1/orders/" + o.ID.String() + "/mark-paid"
+	for i, bad := range []string{
+		`{"send_confirmation":false}`,
+		`{"qb_invoice_number":"   ","send_confirmation":false}`,
+		`{"qb_invoice_number":"1051"}`,
+		`{"qb_invoice_number":"` + strings.Repeat("9", api.MaxQBInvoiceNumberLen+1) + `","send_confirmation":false}`,
+		``,
+	} {
+		apiErrorBody(t, wr.post(path, fmt.Sprintf("bad-paid-%d", i), bad), http.StatusBadRequest)
+	}
+	assert.Equal(t, "pending_invoice", paymentOf(t, o.ID))
+	orderChange(t, wr.post(path, "paid-max", `{"qb_invoice_number":"`+strings.Repeat("9", api.MaxQBInvoiceNumberLen)+`","send_confirmation":false}`))
+}
+
+// Marking paid needs invoices:sync: orders:fulfill, which the steps take,
+// is not enough.
+func TestAPIWrite_MarkPaidNeedsInvoicesSync(t *testing.T) {
+	d := newWriteTestDeps(t)
+	fulfiller := newWriter(t, d, auth.PermViewOrders, auth.PermUpdateFulfillment)
+	o := wholesaleAwaitingPayment(t)
+	apiErrorBody(t, fulfiller.post("/api/v1/orders/"+o.ID.String()+"/mark-paid", "no-sync",
+		`{"qb_invoice_number":"1052","send_confirmation":false}`), http.StatusForbidden)
+	assert.Equal(t, "pending_invoice", paymentOf(t, o.ID))
 }

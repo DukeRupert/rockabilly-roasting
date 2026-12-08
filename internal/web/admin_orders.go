@@ -767,7 +767,7 @@ func (d *Deps) handleAdminOrderMarkPaid(w http.ResponseWriter, r *http.Request) 
 	sendEmail := r.FormValue("send_email") == "on"
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.OrderService.MarkWholesaleOrderPaid(ctx, tx, id, sendEmail, staffActor(r))
+		_, txErr := d.OrderService.MarkWholesaleOrderPaid(ctx, tx, id, sendEmail, "", staffActor(r))
 		return txErr
 	})
 	if err != nil {

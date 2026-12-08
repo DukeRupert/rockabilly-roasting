@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -164,4 +165,36 @@ func pickIDs(ids []uuid.UUID) []string {
 		}
 	}
 	return out
+}
+
+// handleAPIOrdersMarkPaid is POST /api/v1/orders/{id}/mark-paid: the agent
+// has checked the order's invoice in QuickBooks and found it paid. Hiri takes
+// its word, recording the invoice it cites.
+func (d *Deps) handleAPIOrdersMarkPaid(w http.ResponseWriter, r *http.Request) {
+	id, err := apiPathID(r)
+	if err != nil {
+		Error(w, r, err)
+		return
+	}
+	var body api.OrderMarkPaidRequest
+	d.apiWrite(w, r, &body, func(ctx context.Context, tx pgx.Tx) (api.Result, error) {
+		if body.QBInvoiceNumber == nil || strings.TrimSpace(*body.QBInvoiceNumber) == "" {
+			return nil, badParam("orders.mark_paid needs qb_invoice_number: the QuickBooks invoice you found paid")
+		}
+		invoice := strings.TrimSpace(*body.QBInvoiceNumber)
+		if len(invoice) > api.MaxQBInvoiceNumberLen {
+			return nil, badParam("qb_invoice_number is at most %d characters", api.MaxQBInvoiceNumberLen)
+		}
+		if body.SendConfirmation == nil {
+			return nil, badParam("orders.mark_paid needs send_confirmation: true emails the customer, false does not")
+		}
+		if _, err := d.OrderService.MarkWholesaleOrderPaid(ctx, tx, id, *body.SendConfirmation, invoice, staffActor(r)); err != nil {
+			return nil, err
+		}
+		order, err := d.apiOrder(ctx, tx, id)
+		if err != nil {
+			return nil, err
+		}
+		return api.OrderChange{Order: order}, nil
+	})
 }

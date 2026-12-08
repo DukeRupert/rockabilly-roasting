@@ -66,6 +66,18 @@ var orderWriteRoutes = []Route{
 		},
 	},
 	{
+		Name: "orders.mark_paid", Method: http.MethodPost, Path: "/api/v1/orders/{id}/mark-paid",
+		Summary: "Mark a wholesale order paid, once you have checked in QuickBooks that its invoice is paid in full. Hiri does not look at QuickBooks: it takes your word, and records the invoice number you cite in the audit log. " +
+			"Only a wholesale order awaiting payment (payment_status pending_invoice, invoiced, overdue or partially_paid, not cancelled or refunded) can be marked; a paid order is refused, so a retry does not email twice. " +
+			"send_confirmation true EMAILS THE CUSTOMER a payment confirmation (unless it is a guest order); false emails no one. There is no undo here.",
+		Perm: "invoices:sync", Write: true, DryRun: true,
+		Params: []Param{
+			idParam("order"),
+			{Name: "qb_invoice_number", In: "body", Type: "string", Required: true, Help: "the QuickBooks invoice number you found paid, as QuickBooks shows it"},
+			{Name: "send_confirmation", In: "body", Type: "boolean", Required: true, Help: "true to email the customer a payment confirmation"},
+		},
+	},
+	{
 		Name: "orders.picks", Method: http.MethodGet, Path: "/api/v1/orders/{id}/picks",
 		Summary: "The order's dealer's choice lines: how many bags each needs, what is saved or suggested, and the coffees allowed.",
 		Perm:    "orders:view",
@@ -96,6 +108,17 @@ func (OrderChange) apiResult() {}
 type OrderNoteRequest struct {
 	InternalNote *string `json:"internal_note"`
 }
+
+// OrderMarkPaidRequest is orders.mark_paid's body. Both fields are
+// required: the invoice is the agent's evidence, and whether the customer is
+// emailed is never a default.
+type OrderMarkPaidRequest struct {
+	QBInvoiceNumber  *string `json:"qb_invoice_number"`
+	SendConfirmation *bool   `json:"send_confirmation"`
+}
+
+// MaxQBInvoiceNumberLen is QuickBooks' DocNumber limit.
+const MaxQBInvoiceNumberLen = 21
 
 // OrderPicksRequest is orders.save_picks's body.
 type OrderPicksRequest struct {

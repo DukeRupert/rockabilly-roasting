@@ -31,6 +31,7 @@ func (d *Deps) apiHandlers() map[string]http.HandlerFunc {
 		"orders.revert_fulfillment": d.apiOrderStep(d.OrderService.RevertFulfillment),
 		"orders.revert_shipment":    d.apiOrderStep(d.OrderService.RevertShipment),
 		"orders.note":               d.handleAPIOrdersNote,
+		"orders.mark_paid":          d.handleAPIOrdersMarkPaid,
 		"orders.picks":              d.handleAPIOrdersPicks,
 		"orders.save_picks":         d.handleAPIOrdersSavePicks,
 	}

@@ -238,11 +238,15 @@ func (s *OrderService) captureInvoicePayment(ctx context.Context, tx pgx.Tx, ord
 // caller opts in. The order is read FOR UPDATE so it serializes against a
 // concurrent QB reconcile on the same invoice.
 //
-// Eligible only for QB-owned orders in a live-but-unsettled invoice state
-// (invoiced / overdue / partially_paid) that aren't cancelled/refunded; anything
-// else returns ErrOrderNotPayable. An already-captured order is not eligible, so
-// a double submit is rejected rather than re-emailing the customer.
-func (s *OrderService) MarkWholesaleOrderPaid(ctx context.Context, tx pgx.Tx, id uuid.UUID, sendConfirmation bool, actor Actor) (*domain.Order, error) {
+// Eligible as orderManuallyPayable says (an open wholesale order awaiting
+// payment, or a QB-owned one in an unsettled invoice state); anything else
+// returns ErrOrderNotPayable. An already-captured order is not eligible, so a
+// double submit is rejected rather than re-emailing the customer.
+//
+// qbInvoiceNumber is the QuickBooks invoice the caller checked before marking
+// the order paid, recorded on the audit entry; "" when none was cited (the
+// admin's button). Hiri does not check it against QuickBooks.
+func (s *OrderService) MarkWholesaleOrderPaid(ctx context.Context, tx pgx.Tx, id uuid.UUID, sendConfirmation bool, qbInvoiceNumber string, actor Actor) (*domain.Order, error) {
 	order, err := s.orders.GetOrderByIDForUpdate(ctx, tx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -268,6 +272,9 @@ func (s *OrderService) MarkWholesaleOrderPaid(ctx context.Context, tx pgx.Tx, id
 	}
 	if order.QBInvoiceID != nil {
 		meta["qb_invoice_id"] = *order.QBInvoiceID
+	}
+	if qbInvoiceNumber != "" {
+		meta["qb_invoice_number"] = qbInvoiceNumber
 	}
 	if err := s.audit.Record(ctx, tx, audit.AuditEntry{
 		ActorType:    actor.Type,

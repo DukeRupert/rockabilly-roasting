@@ -519,36 +519,9 @@ func NewRouter(deps *Deps) http.Handler {
 	adminMux.HandleFunc("POST /admin/catalog/{id}/images/{imageID}/primary", deps.handleAdminProductImageSetPrimary)
 	adminMux.HandleFunc("POST /admin/catalog/{id}/images/reorder", deps.handleAdminProductImageReorder)
 
-	// Admin orders
-	adminMux.HandleFunc("GET /admin/orders", deps.handleAdminOrderList)
-	adminMux.HandleFunc("GET /admin/orders/wholesale", deps.handleAdminWholesaleOrderList)
-	adminMux.HandleFunc("GET /admin/orders/new", deps.handleAdminOrderNew)
-	adminMux.HandleFunc("GET /admin/orders/variant-search", deps.handleAdminVariantSearch)
-	adminMux.HandleFunc("POST /admin/orders/new", deps.handleAdminOrderCreate)
-	adminMux.HandleFunc("GET /admin/orders/batch/invoices", deps.handleAdminOrderInvoiceBatch)
-	adminMux.HandleFunc("GET /admin/orders/batch/packing-slips", deps.handleAdminOrderPackingSlipBatch)
-	adminMux.HandleFunc("POST /admin/orders/batch/ready-for-pickup", deps.handleAdminOrderReadyForPickupBatch)
-	adminMux.HandleFunc("POST /admin/orders/batch/picked-up", deps.handleAdminOrderPickedUpBatch)
-	adminMux.HandleFunc("POST /admin/orders/batch/out-for-delivery", deps.handleAdminOrderOutForDeliveryBatch)
-	adminMux.HandleFunc("GET /admin/orders/{id}", deps.handleAdminOrderShow)
-	adminMux.HandleFunc("POST /admin/orders/{id}/cancel", deps.handleAdminOrderCancel)
-	adminMux.HandleFunc("POST /admin/orders/{id}/mark-paid", deps.handleAdminOrderMarkPaid)
-	adminMux.HandleFunc("POST /admin/orders/{id}/refund", deps.handleAdminOrderRefund)
-	adminMux.HandleFunc("POST /admin/orders/{id}/fulfill", deps.handleAdminOrderFulfill)
-	adminMux.HandleFunc("POST /admin/orders/{id}/ship", deps.handleAdminOrderShip)
-	adminMux.HandleFunc("POST /admin/orders/{id}/revert-fulfillment", deps.handleAdminOrderRevertFulfillment)
-	adminMux.HandleFunc("POST /admin/orders/{id}/revert-shipment", deps.handleAdminOrderRevertShipment)
-	adminMux.HandleFunc("POST /admin/orders/{id}/ready-for-pickup", deps.handleAdminOrderReadyForPickup)
-	adminMux.HandleFunc("POST /admin/orders/{id}/picked-up", deps.handleAdminOrderPickedUp)
-	adminMux.HandleFunc("POST /admin/orders/{id}/out-for-delivery", deps.handleAdminOrderOutForDelivery)
-	adminMux.HandleFunc("POST /admin/orders/{id}/shipping-method", deps.handleAdminOrderShippingMethod)
-	adminMux.HandleFunc("POST /admin/orders/{id}/convert-to-local", deps.handleAdminOrderConvertToLocal)
-	adminMux.HandleFunc("POST /admin/orders/{id}/shipping-address", deps.handleAdminOrderShippingAddress)
-	adminMux.HandleFunc("POST /admin/orders/{id}/internal-note", deps.handleAdminOrderInternalNote)
-	adminMux.HandleFunc("GET /admin/orders/{id}/packing-slip", deps.handleAdminOrderPackingSlip)
-	adminMux.HandleFunc("GET /admin/orders/{id}/invoice", deps.handleAdminOrderInvoice)
-	adminMux.HandleFunc("POST /admin/orders/{id}/line-items/{lineItemID}/variant", deps.handleAdminOrderLineItemVariantUpdate)
-	adminMux.Handle("POST /admin/orders/{id}/line-items/{lineItemID}/picks", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminOrderPicksSave)))
+	// Orders, fulfillment and carrier labels. See registerOrderRoutes for the
+	// permission each one needs.
+	deps.registerOrderRoutes(adminMux)
 
 	// Admin customers
 	adminMux.HandleFunc("GET /admin/customers", deps.handleAdminCustomerList)
@@ -608,12 +581,8 @@ func NewRouter(deps *Deps) http.Handler {
 	mux.HandleFunc("POST /routes/{token}/stops/{stopID}/delivered", deps.handleDriverStopDelivered)
 	mux.HandleFunc("POST /routes/{token}/stops/{stopID}/skip", deps.handleDriverStopSkipped)
 
-	// Admin fulfillment & shipping
-	adminMux.HandleFunc("GET /admin/fulfillment", deps.handleAdminFulfillmentList)
-	adminMux.HandleFunc("GET /admin/wholesale/fulfillment", deps.handleAdminWholesaleFulfillmentList)
-	adminMux.HandleFunc("GET /admin/fulfillment/load-list", deps.handleAdminLoadList)
-	adminMux.HandleFunc("GET /admin/fulfillment/load-list/totals", deps.handleAdminFulfillmentLoadListTotals)
-	adminMux.HandleFunc("GET /admin/fulfillment/load-list/print", deps.handleAdminFulfillmentLoadListPrint)
+	// Admin fulfillment & shipping: the queue, load list and labels are in
+	// registerOrderRoutes.
 
 	// Delivery route planning. Gated on orders:fulfill — the same permission
 	// that guards the fulfillment queue these routes are planned from.
@@ -624,11 +593,6 @@ func NewRouter(deps *Deps) http.Handler {
 	adminMux.Handle("POST /admin/routes/{id}/activate", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRouteActivate)))
 	adminMux.Handle("POST /admin/routes/{id}/complete", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRouteComplete)))
 	adminMux.Handle("POST /admin/routes/{id}/stops/{stopID}/remove", deps.requirePermission(auth.PermUpdateFulfillment, http.HandlerFunc(deps.handleAdminRouteStopRemove)))
-	adminMux.HandleFunc("GET /admin/orders/{id}/rates", deps.handleAdminShipmentRates)
-	adminMux.HandleFunc("POST /admin/orders/{id}/label", deps.handleAdminShipmentLabelBuy)
-	adminMux.HandleFunc("POST /admin/orders/labels", deps.handleAdminShipmentBulkLabelCreate)
-	adminMux.HandleFunc("GET /admin/shipments/{id}/label", deps.handleAdminShipmentLabelDownload)
-	adminMux.HandleFunc("POST /admin/shipments/{id}/refund", deps.handleAdminShipmentRefundRequest)
 
 	// Admin discounts
 	adminMux.HandleFunc("GET /admin/discounts", deps.handleAdminDiscountList)

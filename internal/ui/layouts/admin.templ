@@ -1,10 +1,12 @@
 package layouts
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/ui/components/icon"
 	"github.com/dukerupert/hiri/internal/ui/utils"
 )
@@ -33,6 +35,9 @@ type navItem struct {
 	// module being switched on for this shop. Rows with no Module are always
 	// shown. See domain/module.go and docs/equipment-service-module.md.
 	Module domain.Module
+	// Perm, when set, shows this row only to staff whose role holds that
+	// permission, so a role is not offered a section that would refuse it.
+	Perm string
 }
 
 // adminNavItems is the flat primary sidebar — seven daily-use destinations.
@@ -43,8 +48,8 @@ type navItem struct {
 func adminNavItems() []navItem {
 	return []navItem{
 		{Label: "Dashboard", Href: "/admin", IconFn: icon.LayoutDashboard},
-		{Label: "Orders", Href: "/admin/orders", IconFn: icon.ShoppingCart},
-		{Label: "Fulfillment", Href: "/admin/fulfillment", IconFn: icon.Truck},
+		{Label: "Orders", Href: "/admin/orders", IconFn: icon.ShoppingCart, Perm: auth.PermViewOrders},
+		{Label: "Fulfillment", Href: "/admin/fulfillment", IconFn: icon.Truck, Perm: auth.PermViewOrders},
 		{Label: "Catalog", Href: "/admin/catalog", IconFn: icon.Package},
 		{Label: "Customers", Href: "/admin/customers", IconFn: icon.Users},
 		{Label: "Subscriptions", Href: "/admin/subscriptions", IconFn: icon.Repeat},
@@ -185,11 +190,28 @@ func filterNavItems(items []navItem, modules domain.ModuleSet) []navItem {
 	return out
 }
 
+// filterNavItemsForStaff drops the rows whose permission the signed-in
+// member's role lacks. With no member on the context it drops nothing.
+func filterNavItemsForStaff(ctx context.Context, items []navItem) []navItem {
+	staff, ok := auth.StaffFromContext(ctx)
+	if !ok {
+		return items
+	}
+	out := make([]navItem, 0, len(items))
+	for _, item := range items {
+		if item.Perm != "" && !auth.HasPermission(staff.Role, item.Perm) {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
 templ adminNav(activePath string) {
 	{{ badges := domain.AdminBadgesFrom(ctx) }}
 	<nav data-admin-sidebar-nav class="flex flex-1 flex-col">
 		<ul role="list" class="-mx-2 flex flex-1 flex-col gap-y-1">
-			for _, item := range visibleNavItems(domain.ModulesFrom(ctx)) {
+			for _, item := range filterNavItemsForStaff(ctx, visibleNavItems(domain.ModulesFrom(ctx))) {
 				<li>
 					<a href={ templ.SafeURL(item.Href) } title={ item.Label } class={ navItemClasses(resolveActiveNav(activePath) == item.Href) }>
 						@item.IconFn(icon.Props{Class: navIconColor(resolveActiveNav(activePath) == item.Href)})

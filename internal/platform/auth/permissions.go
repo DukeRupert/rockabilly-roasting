@@ -76,6 +76,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 	},
 	domain.StaffRoleCatalog: {
 		PermManageProducts, PermManagePricing, PermManageInventory,
+		PermViewProducts, // reading the catalog it edits, through the API
 	},
 	// Support fields the "we lost access to our shop inbox" calls, so they hold
 	// customers:write. Today that gates exactly one route — changing a

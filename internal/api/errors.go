@@ -1,12 +1,12 @@
 // Package api is the JSON API's contract: its error codes and the shapes it
-// answers with. It imports nothing from this project, so the hiri CLI can
-// build against it without linking the server.
+// answers with. It imports nothing from this project: it is the contract,
+// written once, that web serves and a client can read.
 package api
 
 import "net/http"
 
-// Prefix is where the API is mounted.
-const Prefix = "/api/v1"
+// Prefix is where the API is mounted. Every route's path starts with it.
+const Prefix = "/api/v1/"
 
 // Error codes. A code comes from the status; a route adds a specific one only
 // where a client must branch on it.

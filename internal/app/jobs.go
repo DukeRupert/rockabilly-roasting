@@ -9,6 +9,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/audit"
+	"github.com/dukerupert/hiri/internal/platform/redact"
 	"github.com/dukerupert/hiri/internal/store"
 )
 
@@ -157,12 +158,17 @@ func (s *JobHealthService) DismissDeadJob(ctx context.Context, tx pgx.Tx, jobID 
 		Action:       audit.AuditJobDismissed,
 		ResourceType: "river_job",
 		ResourceID:   uuid.Nil,
+		// The arguments and the error are redacted before they are stored:
+		// the sign-in email jobs carry the customer's raw sign-in token in
+		// their arguments, and an error can name a label URL or a QuickBooks
+		// path holding the realm id. The audit log keeps what happened, not
+		// the secrets.
 		Metadata: map[string]any{
 			"job_id":     jobID,
 			"kind":       job.Kind,
-			"args":       job.Args,
+			"args":       redact.JSONString(job.Args),
 			"attempts":   job.Attempt,
-			"last_error": job.LastError,
+			"last_error": redact.Text(job.LastError),
 		},
 	}); err != nil {
 		return fmt.Errorf("audit job dismissed: %w", err)

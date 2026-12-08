@@ -83,22 +83,24 @@ domain/         → nothing from this project (pure types, enums, constants)
 store/          → domain/
 platform/*      → domain/ (no platform package imports another)
 emailtemplates/ → nothing from this project
+api/            → nothing from this project (the JSON API's route table and shapes)
 app/            → store/, platform/*, emailtemplates/, domain/
 jobs/           → app/, store/ (to open transactions), platform/*, domain/
 ui/             → domain/, emailtemplates/, and platform/ helpers it renders with (audit, auth, help, media)
-web/            → app/, store/ (to open transactions), jobs/ (job args to enqueue), platform/*, ui/, domain/
+web/            → app/, store/ (to open transactions), jobs/ (job args to enqueue), platform/*, ui/, domain/, api/
 ```
 
 The lines that matter: `app` never imports `web`, `ui` or `jobs`; `jobs` never imports `web` or `ui`; `store` and `platform` never import `app`; nothing imports `web`.
 
 **Package responsibilities:**
 - `domain/` — shared vocabulary types, status enums as typed strings, no logic
+- `api/` — the JSON API's route table and response shapes (`/api/v1/`); every response is a type written here, never a `domain` struct
 - `store/` — all SQL, one file per domain area, every function takes `pgx.Tx` (callers control transactions)
 - `app/` — all business logic, validation, state machines. Sentinel errors in `app/errors.go`
 - `web/` — thin HTTP handlers: parse request → call service → render response. Route registration + middleware in `router.go`
 - `ui/` — templ templates organized as `layouts/`, `storefront/`, `admin/`, `components/`
 - `jobs/` — River workers, one file per job type. Workers are thin: open tx, call service, return
-- `platform/` — infrastructure sub-packages: `audit/`, `auth/`, `email/`, `logging/`, `media/`, `metrics/`, `payments/`, `quickbooks/`, `ratelimit/`, `sessions/`, `shipping/`, `tax/`
+- `platform/` — infrastructure sub-packages: `audit/`, `auth/`, `email/`, `logging/`, `media/`, `metrics/`, `payments/`, `quickbooks/`, `ratelimit/`, `redact/`, `sessions/`, `shipping/`, `tax/`
 - `emailtemplates/` — templ-based email templates
 - `testutil/` — shared test helpers
 
@@ -133,7 +135,7 @@ Customer-facing store methods require `customerID` as a parameter — this is ho
 
 ### External Service Calls
 - External services with pluggable implementations (email, payments, shipping, QB OAuth) expose an interface in `platform/<concern>/provider.go`. Concrete implementations (`postmark.go`, `stripe.go`, `easypost.go`) live alongside the interface.
-- Internal platform concerns with a single implementation (`audit`, `metrics`, `sessions`, `media`, `tax`, `logging`, `help`, `ratelimit`, `auth`) expose concrete types directly — no `provider.go` needed. If a second implementation becomes necessary, extract the interface at that point.
+- Internal platform concerns with a single implementation (`audit`, `metrics`, `sessions`, `media`, `tax`, `logging`, `help`, `ratelimit`, `redact`, `auth`) expose concrete types directly — no `provider.go` needed. If a second implementation becomes necessary, extract the interface at that point.
 - **Never inside a database transaction** — call external API first, then write result in its own tx. The RenewalService two-phase pattern (read tx → external call → write tx) is the template.
 
 ### Background Jobs

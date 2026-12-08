@@ -830,8 +830,8 @@ func NewRouter(deps *Deps) http.Handler {
 	adminMux.Handle("POST /admin/jobs/{id}/retry", deps.requirePermission(auth.PermManageSystem, http.HandlerFunc(deps.handleAdminJobRetry)))
 	adminMux.Handle("POST /admin/jobs/{id}/dismiss", deps.requirePermission(auth.PermManageSystem, http.HandlerFunc(deps.handleAdminJobDismiss)))
 
-	// The audit log. Admin and finance: see auth.PermViewAudit for what it
-	// holds that the other roles are kept from.
+	// The audit log. Every staff role holds auth.PermViewAudit today; the
+	// gate is there so a new role must be given it.
 	adminMux.Handle("GET /admin/audit", deps.requirePermission(auth.PermViewAudit, http.HandlerFunc(deps.handleAdminAuditList)))
 
 	// Admin help

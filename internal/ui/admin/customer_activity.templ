@@ -110,12 +110,10 @@ func customerEventMarker(action string) string {
 // The timeline is capped at the most recent entries, so it ends in a link to
 // the same query in the audit log — where it can be paged, searched, and
 // narrowed by date. Without it the cap is a dead end: staff can see that older
-// events exist and have no way to reach them. Only for a role that may open
-// the audit log (domain.StaffRole.CanViewAudit); for the others the link
-// would lead to a refusal.
-templ CustomerActivity(customerID uuid.UUID, entries []domain.AuditEntry, loc *time.Location, canViewAudit bool) {
+// events exist and have no way to reach them.
+templ CustomerActivity(customerID uuid.UUID, entries []domain.AuditEntry, loc *time.Location) {
 	@ActivityTimeline(entries, customerEventLabel, customerEventMarker, loc)
-	if len(entries) > 0 && canViewAudit {
+	if len(entries) > 0 {
 		<div class="mt-3">
 			<a href={ templ.SafeURL("/admin/audit?customer_id=" + customerID.String()) } class="text-sm font-medium text-rr-red hover:text-rr-red-lt">
 				Full audit log for this customer &rarr;

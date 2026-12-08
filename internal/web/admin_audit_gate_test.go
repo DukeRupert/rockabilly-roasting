@@ -69,10 +69,9 @@ func newAdminGateDeps() *Deps {
 	return d
 }
 
-// The audit log page opens for admin and finance and refuses the other
-// roles. Each role signs in for real and asks through the whole router, so
-// this fails if the route is registered without its gate.
-func TestAdminAudit_OnlyAdminAndFinance(t *testing.T) {
+// The audit log page opens for every staff role. Each signs in for real and
+// asks through the whole router.
+func TestAdminAudit_EveryStaffRole(t *testing.T) {
 	d := newAdminGateDeps()
 	router := NewRouter(d)
 	for _, role := range allRoles {
@@ -81,18 +80,13 @@ func TestAdminAudit_OnlyAdminAndFinance(t *testing.T) {
 		r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: cookie})
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, r)
-		if role == domain.StaffRoleAdmin || role == domain.StaffRoleFinance {
-			assert.Equal(t, http.StatusOK, w.Code, "%s opens the audit log", role)
-		} else {
-			assert.Equal(t, http.StatusForbidden, w.Code, "%s is refused the audit log", role)
-		}
+		assert.Equal(t, http.StatusOK, w.Code, "%s opens the audit log", role)
 	}
 }
 
-// The UI's role helper hides the links to the audit log; it must agree with
-// the grant the route enforces, role by role.
-func TestCanViewAudit_MatchesTheGrant(t *testing.T) {
+// audit:view is a grant of its own, held by every staff role.
+func TestAuditGrant_EveryStaffRole(t *testing.T) {
 	for _, role := range allRoles {
-		assert.Equal(t, auth.HasPermission(role, auth.PermViewAudit), role.CanViewAudit(), role)
+		assert.True(t, auth.HasPermission(role, auth.PermViewAudit), role)
 	}
 }

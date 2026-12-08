@@ -365,16 +365,16 @@ func TestAPI_DemotionNarrowsALiveToken(t *testing.T) {
 	d := newAPITestDeps()
 	router := NewRouter(d)
 	member := commitStaff(t, domain.StaffRoleAdmin)
-	_, raw := scopedToken(t, d, member, auth.PermViewAudit)
+	_, raw := scopedToken(t, d, member, auth.PermViewJobs)
 	send := func() int {
 		w := httptest.NewRecorder()
-		router.ServeHTTP(w, apiRequest(http.MethodGet, "/api/v1/audit", raw))
+		router.ServeHTTP(w, apiRequest(http.MethodGet, "/api/v1/jobs/dead", raw))
 		return w.Code
 	}
 	require.Equal(t, http.StatusOK, send())
 	_, err := testPool.Exec(context.Background(), `UPDATE staff SET role = 'support' WHERE id = $1`, member.ID)
 	require.NoError(t, err)
-	assert.Equal(t, http.StatusForbidden, send(), "support holds no audit:view")
+	assert.Equal(t, http.StatusForbidden, send(), "support holds no jobs:view")
 }
 
 // A token opens the API and nothing else: the admin reads only the session

@@ -35,13 +35,22 @@ const (
 	PermViewService  = "service:view"
 	PermWriteService = "service:write"
 
+	// PermViewAudit is the audit log page: who did what across the whole
+	// shop (refunds and payments, staff changes, settings), without any
+	// entry's details. Every staff role holds it, as the shop decided on
+	// 2026-12-07; it is a grant of its own so a new role is not let in by
+	// default, and so taking it from a role is one line here. The API's
+	// audit.list reads it too.
+	// The activity timelines on order, customer and product pages are not
+	// this page, and stay with those pages' own grants.
+	PermViewAudit = "audit:view"
+
 	// Read-only grants the JSON API needs that the admin pages never asked
-	// for by name. Reading the catalog, the audit log and the failed-job list
-	// was open to all staff (catalog, audit) or folded into system:write
-	// (jobs); a token has to be scoped to something, so each read has its own
-	// string. Retrying or dismissing a job stays system:write.
+	// for by name. Reading the catalog was open to all staff and the
+	// failed-job list was folded into system:write; a token has to be scoped
+	// to something, so each read has its own string. Retrying or dismissing a
+	// job stays system:write.
 	PermViewProducts = "products:view"
-	PermViewAudit    = "audit:view"
 	PermViewJobs     = "jobs:view"
 
 	// QuickBooks invoicing for wholesale orders: reading where each order's
@@ -67,7 +76,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// already driving the van, so fulfillment gets service work outright.
 	domain.StaffRoleFulfillment: {
 		PermViewOrders, PermUpdateFulfillment, PermManageInventory,
-		PermViewService, PermWriteService,
+		PermViewService, PermWriteService, PermViewAudit,
 	},
 	// Finance reads the hours and the part costs; it does not edit repair
 	// records. Read-only is the whole grant.
@@ -77,7 +86,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 		PermViewAudit, PermViewInvoices, PermSyncInvoices,
 	},
 	domain.StaffRoleCatalog: {
-		PermManageProducts, PermManagePricing, PermManageInventory,
+		PermManageProducts, PermManagePricing, PermManageInventory, PermViewAudit,
 		PermViewProducts, // reading the catalog it edits, through the API
 	},
 	// Support fields the "we lost access to our shop inbox" calls, so they hold
@@ -91,7 +100,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// as well as view.
 	domain.StaffRoleSupport: {
 		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
-		PermViewService, PermWriteService,
+		PermViewService, PermWriteService, PermViewAudit,
 	},
 	// The shop computer's Claude agent: it helps staff through the day's
 	// orders and keeps wholesale invoicing honest. It reads orders, the

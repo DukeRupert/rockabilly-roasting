@@ -848,7 +848,10 @@ func NewRouter(deps *Deps) http.Handler {
 
 	// Mount admin mux behind session middleware
 	mux.Handle("GET /admin/", deps.requireStaffSession(deps.withModules(deps.withAdminBadges(metrics.RecordRoute(adminMux)))))
-	mux.Handle("POST /admin/{path...}", deps.requireStaffSession(deps.withModules(deps.withAdminBadges(metrics.RecordRoute(adminMux)))))
+	// Every admin write goes through this one mount, so refuseReadOnly here
+	// keeps a viewer from changing anything, including through the many
+	// write routes that check no permission. Sign-out is mounted below, apart.
+	mux.Handle("POST /admin/{path...}", deps.requireStaffSession(refuseReadOnly(deps.withModules(deps.withAdminBadges(metrics.RecordRoute(adminMux))))))
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/", http.StatusMovedPermanently)
 	})

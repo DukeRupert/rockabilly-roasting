@@ -19,11 +19,25 @@ const (
 	// agent. It acts only through API tokens and can never sign in to the
 	// admin (StaffLogin, the invite flow and requireStaffSession refuse it).
 	StaffRoleAgent StaffRole = "agent"
+	// StaffRoleViewer is a person who looks and never changes anything, such
+	// as marketing. It reads orders, customers, the catalog, reports and the
+	// audit log, and the admin refuses every write it sends (see IsReadOnly).
+	StaffRoleViewer StaffRole = "viewer"
 )
 
 // IsAgent reports whether the role is the program-only agent role.
 func (r StaffRole) IsAgent() bool {
 	return r == StaffRoleAgent
+}
+
+// IsReadOnly reports whether the role may change nothing in the admin. Its
+// permissions alone can't promise that: many admin write routes (catalog,
+// subscriptions, discounts, price lists, wholesale accounts, invoices) check
+// no permission at all, so the admin refuses every POST from a read-only role
+// where those routes are mounted (web.refuseReadOnly). Signing out is mounted
+// apart from them and still works.
+func (r StaffRole) IsReadOnly() bool {
+	return r == StaffRoleViewer
 }
 
 // CanManageStaff reports whether the role may access staff (team) management.
@@ -50,7 +64,7 @@ func (r StaffRole) CanManageSystem() bool {
 // Valid reports whether the role is one of the known staff roles.
 func (r StaffRole) Valid() bool {
 	switch r {
-	case StaffRoleAdmin, StaffRoleFulfillment, StaffRoleFinance, StaffRoleCatalog, StaffRoleSupport, StaffRoleAgent:
+	case StaffRoleAdmin, StaffRoleFulfillment, StaffRoleFinance, StaffRoleCatalog, StaffRoleSupport, StaffRoleAgent, StaffRoleViewer:
 		return true
 	default:
 		return false

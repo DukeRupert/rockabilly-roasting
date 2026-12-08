@@ -36,6 +36,7 @@ func staffRoles() []domain.StaffRole {
 		domain.StaffRoleFinance,
 		domain.StaffRoleCatalog,
 		domain.StaffRoleSupport,
+		domain.StaffRoleViewer,
 	}
 }
 
@@ -51,6 +52,8 @@ func staffRoleLabel(r domain.StaffRole) string {
 		return "Catalog"
 	case domain.StaffRoleSupport:
 		return "Support"
+	case domain.StaffRoleViewer:
+		return "Viewer (read-only)"
 	case domain.StaffRoleAgent:
 		return "Agent (API only)"
 	default:

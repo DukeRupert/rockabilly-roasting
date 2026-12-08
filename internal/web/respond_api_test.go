@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -42,4 +43,21 @@ func TestError_APIRequestGetsTheErrorBody(t *testing.T) {
 		assert.Equal(t, "req-7", body.RequestID)
 		assert.NotContains(t, body.Error, "secret detail")
 	}
+}
+
+// Every way a presented token fails answers the same fixed 401: the reason
+// (expired, revoked, unknown, owner inactive) stays in the log, so a caller
+// probing tokens learns nothing.
+func TestError_TokenFailureSaysOnlyInvalidToken(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/orders", nil)
+	ctx := logging.WithRequestID(domain.WithAPIRequest(req.Context()), "req-8")
+	rec := httptest.NewRecorder()
+
+	Error(rec, req.WithContext(ctx), fmt.Errorf("authenticate: token revoked: %w", app.ErrAPITokenInvalid))
+
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+	var body api.ErrorBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, "invalid token", body.Error)
+	assert.Equal(t, api.CodeUnauthenticated, body.Code)
 }

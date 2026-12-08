@@ -34,6 +34,21 @@ const (
 	// machines these grants never come up at all.
 	PermViewService  = "service:view"
 	PermWriteService = "service:write"
+
+	// Read-only grants the JSON API needs that the admin pages never asked
+	// for by name. Reading the catalog, the audit log and the failed-job list
+	// was open to all staff (catalog, audit) or folded into system:write
+	// (jobs); a token has to be scoped to something, so each read has its own
+	// string. Retrying or dismissing a job stays system:write.
+	PermViewProducts = "products:view"
+	PermViewAudit    = "audit:view"
+	PermViewJobs     = "jobs:view"
+
+	// QuickBooks invoicing for wholesale orders: reading where each order's
+	// invoice stands (invoices:view), and asking Hiri to reconcile an order
+	// with QuickBooks or to cut a missing invoice (invoices:sync).
+	PermViewInvoices = "invoices:view"
+	PermSyncInvoices = "invoices:sync"
 )
 
 // rolePermissions maps each staff role to its allowed permissions.
@@ -44,6 +59,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 		PermViewCustomers, PermEditCustomers, PermManageStaff,
 		PermCreateDraftOrders, PermManageInventory, PermManageSystem,
 		PermViewService, PermWriteService,
+		PermViewProducts, PermViewAudit, PermViewJobs, PermViewInvoices, PermSyncInvoices,
 	},
 	// The tech who services the espresso machine is nearly always the person
 	// already driving the van, so fulfillment gets service work outright.
@@ -56,6 +72,7 @@ var rolePermissions = map[domain.StaffRole][]string{
 	domain.StaffRoleFinance: {
 		PermViewOrders, PermIssueRefunds, PermViewReports, PermManagePricing,
 		PermViewService,
+		PermViewAudit, PermViewInvoices, PermSyncInvoices,
 	},
 	domain.StaffRoleCatalog: {
 		PermManageProducts, PermManagePricing, PermManageInventory,
@@ -72,6 +89,24 @@ var rolePermissions = map[domain.StaffRole][]string{
 	domain.StaffRoleSupport: {
 		PermViewOrders, PermViewCustomers, PermEditCustomers, PermCreateDraftOrders,
 		PermViewService, PermWriteService,
+	},
+	// The shop computer's Claude agent: it helps staff through the day's
+	// orders and keeps wholesale invoicing honest. It reads orders, the
+	// catalog, the audit log and failed jobs; moves orders through
+	// fulfillment; and can reconcile or cut a QuickBooks invoice. No refunds,
+	// cancels, catalog or customer edits, and no job retries.
+	//
+	// In the admin, orders:fulfill opens every fulfillment action: status
+	// changes and their reverts, shipping method and address, picks, rates,
+	// labels and shipment refunds, route planning, and (with orders:refund)
+	// mark-paid. The agent reaches none of the admin, since it cannot sign in;
+	// it acts only through /api/v1, where each route is mounted on purpose.
+	// An API route added under orders:fulfill is a grant to the agent; decide
+	// it as one.
+	domain.StaffRoleAgent: {
+		PermViewOrders, PermUpdateFulfillment,
+		PermViewProducts, PermViewAudit, PermViewJobs,
+		PermViewInvoices, PermSyncInvoices,
 	},
 }
 

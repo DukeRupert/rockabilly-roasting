@@ -97,6 +97,11 @@ func (d *Deps) handleAdminStaffInvite(w http.ResponseWriter, r *http.Request) {
 		if txErr != nil {
 			return txErr
 		}
+		// An agent account is a program: nobody reads its mail, and it never
+		// sets a password. It gets its tokens from Settings → API tokens.
+		if created.Role.IsAgent() {
+			return nil
+		}
 		// Enqueue the invite email in the same tx so account-created and
 		// email-queued commit atomically — River is Postgres-backed, so this is
 		// an in-transaction insert, not an external call.
@@ -193,9 +198,17 @@ func (d *Deps) handleAdminStaffResendInvite(w http.ResponseWriter, r *http.Reque
 
 	// Confirm the staff member exists before enqueuing (the job would otherwise
 	// dead-letter after retries on a bogus ID).
+	// An agent account is never sent an invite: the job would refuse it and
+	// dead-letter, so refuse it here where the admin sees why.
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.StaffService.Get(ctx, tx, id)
-		return txErr
+		member, txErr := d.StaffService.Get(ctx, tx, id)
+		if txErr != nil {
+			return txErr
+		}
+		if member.Role.IsAgent() {
+			return app.ErrStaffIsAgent
+		}
+		return nil
 	})
 	if err != nil {
 		Error(w, r, err)
@@ -220,6 +233,9 @@ func (d *Deps) renderStaffGuardError(w http.ResponseWriter, r *http.Request, err
 		return true
 	case errors.Is(err, app.ErrLastActiveAdmin):
 		d.renderAdminStaffList(w, r, "You can't remove the last active admin — promote another admin first.")
+		return true
+	case errors.Is(err, app.ErrAgentRoleFixed):
+		d.renderAdminStaffList(w, r, "An agent's role can't be changed, and a person can't be made an agent — invite a new account instead.")
 		return true
 	default:
 		return false

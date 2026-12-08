@@ -11,6 +11,7 @@ A tab strip across the top moves between the pages:
 | **Wholesale** | The default price list unassigned wholesale accounts see |
 | **Integrations** | QuickBooks Online |
 | **Team** | Invite staff and set roles |
+| **API tokens** | Tokens for programs that use the shop's API, such as the shop computer's agent. Admins only |
 
 ## What needs attention
 

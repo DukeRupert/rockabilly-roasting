@@ -598,3 +598,41 @@ func CouponDeadEverywhere(err error) bool {
 		errors.Is(err, ErrDiscountExpired) ||
 		errors.Is(err, ErrCouponAlreadyUsed)
 }
+
+// Staff API tokens.
+var (
+	// ErrAPITokenInvalid is every way a presented token fails: malformed,
+	// unknown, wrong secret, revoked, expired, or its owner inactive. The
+	// reason is wrapped for the log line; the answer never says which.
+	ErrAPITokenInvalid        = errors.New("api token is invalid")
+	ErrAPITokenNotFound       = errors.New("api token not found")
+	ErrAPITokenNameRequired   = errors.New("api token name is required")
+	ErrAPITokenNameTooLong    = errors.New("api token name is too long")
+	ErrAPITokenScopesRequired = errors.New("an api token needs at least one scope")
+	ErrAPITokenScopeNotHeld   = errors.New("an api token can only have scopes its owner's role holds")
+	ErrAPITokenExpiry         = errors.New("an api token must expire within a year")
+	ErrAPITokenNotOwner       = errors.New("a staff member can only make or revoke api tokens for themselves or for an agent account")
+)
+
+// The agent role.
+var (
+	// ErrStaffIsAgent is an invite asked for an agent account, which acts
+	// only through API tokens. Sign-in and the password-set link refuse an
+	// agent with their usual errors (ErrInvalidCredentials,
+	// ErrStaffInviteInvalid), so they say nothing about the account.
+	ErrStaffIsAgent = errors.New("an agent account cannot sign in or be sent an invite; it uses API tokens")
+	// ErrAgentRoleFixed is a role change into or out of the agent role. A
+	// person's account never becomes a program's, nor the other way round:
+	// make a new account instead.
+	ErrAgentRoleFixed = errors.New("an agent's role cannot be changed, and a person cannot be made an agent")
+)
+
+// API idempotency keys.
+var (
+	// ErrIdempotencyKeyReused is an Idempotency-Key already used for a
+	// different request (route, path or body).
+	ErrIdempotencyKeyReused = errors.New("this Idempotency-Key was used for a different request")
+	// ErrIdempotencyKeyRace is a request whose key another request, with it,
+	// recorded first while this one ran.
+	ErrIdempotencyKeyRace = errors.New("a request with this Idempotency-Key is already being answered; retry it")
+)

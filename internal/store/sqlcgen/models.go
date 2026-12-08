@@ -99,6 +99,29 @@ type Announcement struct {
 	UpdatedAt      time.Time          `json:"updated_at"`
 }
 
+type ApiIdempotencyKey struct {
+	TokenID     uuid.UUID       `json:"token_id"`
+	Key         string          `json:"key"`
+	Route       string          `json:"route"`
+	RequestHash string          `json:"request_hash"`
+	Status      int32           `json:"status"`
+	Response    json.RawMessage `json:"response"`
+	CreatedAt   time.Time       `json:"created_at"`
+}
+
+type ApiToken struct {
+	ID         uuid.UUID          `json:"id"`
+	StaffID    uuid.UUID          `json:"staff_id"`
+	Name       string             `json:"name"`
+	SecretHash string             `json:"secret_hash"`
+	Scopes     []string           `json:"scopes"`
+	CreatedAt  time.Time          `json:"created_at"`
+	ExpiresAt  time.Time          `json:"expires_at"`
+	LastUsedAt pgtype.Timestamptz `json:"last_used_at"`
+	LastUsedIp *string            `json:"last_used_ip"`
+	RevokedAt  pgtype.Timestamptz `json:"revoked_at"`
+}
+
 type AttributeKey struct {
 	ID             uuid.UUID          `json:"id"`
 	AttributeSetID uuid.UUID          `json:"attribute_set_id"`

@@ -54,6 +54,8 @@ type Deps struct {
 	AuthService          *app.AuthService
 	CustomerUserService  *app.CustomerUserService
 	StaffService         *app.StaffService
+	APITokenService      *app.APITokenService
+	APIIdempotency       *app.APIIdempotencyService
 	PricingService       *app.PricingService
 	CartService          *app.CartService
 	WholesaleService     *app.WholesaleService
@@ -683,6 +685,11 @@ func NewRouter(deps *Deps) http.Handler {
 		adminMux.Handle(pattern, deps.requirePermission(auth.PermManageSystem, h))
 	}
 	settingsRoute("GET /admin/settings", deps.handleAdminSettings)
+	// API tokens: the admin's own, and the agent accounts'. The page that
+	// answers a create holds the token, so it is a POST answer, not a redirect.
+	settingsRoute("GET "+apiTokensPath, deps.handleAdminAPITokens)
+	settingsRoute("POST "+apiTokensPath, deps.handleAdminAPITokenCreate)
+	settingsRoute("POST "+apiTokensPath+"/{id}/revoke", deps.handleAdminAPITokenRevoke)
 	// The shipping form posts to the tab's own URL rather than a verb path.
 	// A rejected save re-renders in place instead of redirecting, and hx-boost
 	// pushes the action into history — so that URL has to answer GET, or a

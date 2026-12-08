@@ -222,3 +222,54 @@ type Adjustment struct {
 	SourceType string
 	SourceID   uuid.UUID
 }
+
+// The order's fulfillment steps, and when each is open. The admin's order
+// page shows a step's button only when its rule here holds, and the
+// OrderService refuses the step otherwise, so the page and the server (the
+// admin's batch actions and the JSON API with them) answer the same.
+
+// Closed reports a cancelled or refunded order: no fulfillment step moves it.
+func (o *Order) Closed() bool {
+	return o.Status == OrderStatusCancelled || o.Status == OrderStatusRefunded
+}
+
+// CanFulfill: a paid, open order not yet fulfilled. Wholesale orders on terms
+// are not captured, so they go out by their label or local steps instead.
+func (o *Order) CanFulfill() bool {
+	return o.PaymentStatus == PaymentStatusCaptured &&
+		o.FulfillmentStatus == FulfillmentStatusUnfulfilled && !o.Closed()
+}
+
+// CanShip: a fulfilled, open order going out by carrier. Pickup and local
+// delivery orders have their own steps.
+func (o *Order) CanShip() bool {
+	return o.FulfillmentStatus == FulfillmentStatusFulfilled && !o.Closed() &&
+		o.ShippingMethod != ShippingMethodPickup && o.ShippingMethod != ShippingMethodLocalDelivery
+}
+
+// CanMarkReadyForPickup: an open pickup order still in the shop.
+func (o *Order) CanMarkReadyForPickup() bool {
+	return o.ShippingMethod == ShippingMethodPickup && !o.Closed() &&
+		(o.FulfillmentStatus == FulfillmentStatusUnfulfilled || o.FulfillmentStatus == FulfillmentStatusFulfilled)
+}
+
+// CanMarkPickedUp: an open order waiting at the shop.
+func (o *Order) CanMarkPickedUp() bool {
+	return o.FulfillmentStatus == FulfillmentStatusReadyForPickup && !o.Closed()
+}
+
+// CanMarkOutForDelivery: an open local delivery order still in the shop.
+func (o *Order) CanMarkOutForDelivery() bool {
+	return o.ShippingMethod == ShippingMethodLocalDelivery && !o.Closed() &&
+		(o.FulfillmentStatus == FulfillmentStatusUnfulfilled || o.FulfillmentStatus == FulfillmentStatusFulfilled)
+}
+
+// CanRevertFulfillment: an open, fulfilled order.
+func (o *Order) CanRevertFulfillment() bool {
+	return o.FulfillmentStatus == FulfillmentStatusFulfilled && !o.Closed()
+}
+
+// CanRevertShipment: an open, shipped order.
+func (o *Order) CanRevertShipment() bool {
+	return o.FulfillmentStatus == FulfillmentStatusShipped && !o.Closed()
+}

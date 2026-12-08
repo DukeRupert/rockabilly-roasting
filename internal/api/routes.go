@@ -75,6 +75,7 @@ func (r Route) InputSchema() map[string]any {
 var Routes = concat(
 	baseRoutes,
 	orderRoutes,
+	orderWriteRoutes,
 	fulfillmentRoutes,
 	productRoutes,
 	auditRoutes,

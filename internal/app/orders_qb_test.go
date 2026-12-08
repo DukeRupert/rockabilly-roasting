@@ -259,7 +259,7 @@ func TestMarkWholesaleOrderPaid(t *testing.T) {
 		svc, st := newReconcileService(enq)
 		order, _ := makeQBOrder(t, tx, st, domain.PaymentStatusInvoiced, now, 0)
 
-		got, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, true, actor)
+		got, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, true, "", actor)
 		require.NoError(t, err)
 		assert.Equal(t, domain.PaymentStatusCaptured, got.PaymentStatus)
 
@@ -275,7 +275,7 @@ func TestMarkWholesaleOrderPaid(t *testing.T) {
 		svc, st := newReconcileService(enq)
 		order, _ := makeQBOrder(t, tx, st, domain.PaymentStatusOverdue, now, 0)
 
-		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, actor)
+		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, "", actor)
 		require.NoError(t, err)
 
 		reread, err := st.GetOrderByIDForUpdate(ctx, tx, order.ID)
@@ -290,7 +290,7 @@ func TestMarkWholesaleOrderPaid(t *testing.T) {
 		svc, st := newReconcileService(enq)
 		order, _ := makeQBOrder(t, tx, st, domain.PaymentStatusCaptured, now, 0)
 
-		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, actor)
+		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, "", actor)
 		assert.ErrorIs(t, err, app.ErrOrderNotPayable)
 		assert.Empty(t, enq.paid)
 	})
@@ -306,7 +306,7 @@ func TestMarkWholesaleOrderPaid(t *testing.T) {
 			testutil.WithPaymentStatus(domain.PaymentStatusInvoiced),
 		)
 
-		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, actor)
+		_, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, false, "", actor)
 		assert.ErrorIs(t, err, app.ErrOrderNotPayable)
 	})
 
@@ -322,7 +322,7 @@ func TestMarkWholesaleOrderPaid(t *testing.T) {
 			testutil.WithPaymentStatus(domain.PaymentStatusPendingInvoice),
 		)
 
-		got, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, true, actor)
+		got, err := svc.MarkWholesaleOrderPaid(ctx, tx, order.ID, true, "", actor)
 		require.NoError(t, err)
 		assert.Equal(t, domain.PaymentStatusCaptured, got.PaymentStatus)
 

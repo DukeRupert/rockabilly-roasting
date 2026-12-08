@@ -45,8 +45,10 @@ const (
 	PermViewJobs     = "jobs:view"
 
 	// QuickBooks invoicing for wholesale orders: reading where each order's
-	// invoice stands (invoices:view), and asking Hiri to reconcile an order
-	// with QuickBooks or to cut a missing invoice (invoices:sync).
+	// invoice stands (invoices:view), and settling it (invoices:sync): today,
+	// marking an order paid through the API on an invoice the caller found
+	// paid in QuickBooks. The admin's own Mark paid button is gated on
+	// orders:fulfill or orders:refund instead (#101).
 	PermViewInvoices = "invoices:view"
 	PermSyncInvoices = "invoices:sync"
 )

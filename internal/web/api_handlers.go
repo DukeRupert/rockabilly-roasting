@@ -23,11 +23,11 @@ func (d *Deps) apiHandlers() map[string]http.HandlerFunc {
 		"jobs.dead":             d.handleAPIJobsDead,
 
 		// Order writes.
-		"orders.fulfill":            d.apiOrderStep(d.OrderService.FulfillOrder),
+		"orders.fulfill":            d.apiOrderUnpaidStep(d.OrderService.FulfillOrder),
 		"orders.ship":               d.apiOrderStep(d.OrderService.ShipOrder),
-		"orders.ready_for_pickup":   d.apiOrderStep(d.OrderService.MarkReadyForPickup),
+		"orders.ready_for_pickup":   d.apiOrderUnpaidStep(d.OrderService.MarkReadyForPickup),
 		"orders.picked_up":          d.apiOrderStep(d.OrderService.MarkPickedUp),
-		"orders.out_for_delivery":   d.apiOrderStep(d.OrderService.MarkOutForDelivery),
+		"orders.out_for_delivery":   d.apiOrderUnpaidStep(d.OrderService.MarkOutForDelivery),
 		"orders.revert_fulfillment": d.apiOrderStep(d.OrderService.RevertFulfillment),
 		"orders.revert_shipment":    d.apiOrderStep(d.OrderService.RevertShipment),
 		"orders.note":               d.handleAPIOrdersNote,

@@ -135,13 +135,13 @@ func TestDealersChoice_FulfillRefusedUntilPicksSaved(t *testing.T) {
 	f := newDealersChoiceFixture(t, tx)
 	orders := newOrderService()
 
-	_, err := orders.FulfillOrder(ctx, tx, f.order.ID, testutil.TestActor())
+	_, err := orders.FulfillOrder(ctx, tx, f.order.ID, app.RefuseUnpaid, testutil.TestActor())
 	require.ErrorIs(t, err, app.ErrDealersChoicePicksMissing)
 
 	require.NoError(t, f.svc.SavePicks(ctx, tx, f.order.ID, f.lineID,
 		f.ids(f.coffees[0], f.coffees[1], f.coffees[2]), testutil.TestActor()))
 
-	_, err = orders.FulfillOrder(ctx, tx, f.order.ID, testutil.TestActor())
+	_, err = orders.FulfillOrder(ctx, tx, f.order.ID, app.RefuseUnpaid, testutil.TestActor())
 	require.NoError(t, err)
 }
 
@@ -155,7 +155,7 @@ func TestDealersChoice_PickupHandoffRefusedUntilPicksSaved(t *testing.T) {
 		testutil.WithPaymentStatus(domain.PaymentStatusCaptured))
 	createLineItem(t, tx, pickup.ID, f.variantID, 1)
 
-	_, err := newOrderService().MarkReadyForPickup(ctx, tx, pickup.ID, testutil.TestActor())
+	_, err := newOrderService().MarkReadyForPickup(ctx, tx, pickup.ID, app.AllowUnpaid, testutil.TestActor())
 	require.ErrorIs(t, err, app.ErrDealersChoicePicksMissing)
 }
 
@@ -168,7 +168,7 @@ func TestDealersChoice_OrdersWithoutPacksAreUnaffected(t *testing.T) {
 	coffeeVariant := testutil.CreateVariant(t, tx, f.coffees[0].ID)
 	createLineItem(t, tx, plain.ID, coffeeVariant.ID, 2)
 
-	_, err := newOrderService().FulfillOrder(ctx, tx, plain.ID, testutil.TestActor())
+	_, err := newOrderService().FulfillOrder(ctx, tx, plain.ID, app.RefuseUnpaid, testutil.TestActor())
 	require.NoError(t, err)
 
 	plans, err := f.svc.PlanOrderPicks(ctx, tx, plain, mustLineItems(t, tx, plain.ID))
@@ -272,7 +272,7 @@ func TestDealersChoice_SetPickRule(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, rules, "zero bags turns the variant back into an ordinary one")
 
-	_, err = newOrderService().FulfillOrder(ctx, tx, f.order.ID, testutil.TestActor())
+	_, err = newOrderService().FulfillOrder(ctx, tx, f.order.ID, app.RefuseUnpaid, testutil.TestActor())
 	assert.NoError(t, err, "with no rule the order fulfills without picks")
 }
 
@@ -294,11 +294,11 @@ func TestDealersChoice_OutForDeliveryRefusedUntilPicksSaved(t *testing.T) {
 	line := createLineItem(t, tx, local.ID, f.variantID, 1)
 	orders := newOrderService()
 
-	_, err := orders.MarkOutForDelivery(ctx, tx, local.ID, testutil.TestActor())
+	_, err := orders.MarkOutForDelivery(ctx, tx, local.ID, app.AllowUnpaid, testutil.TestActor())
 	require.ErrorIs(t, err, app.ErrDealersChoicePicksMissing)
 
 	require.NoError(t, f.svc.SavePicks(ctx, tx, local.ID, line, f.ids(f.coffees[0], f.coffees[1], f.coffees[2]), testutil.TestActor()))
-	_, err = orders.MarkOutForDelivery(ctx, tx, local.ID, testutil.TestActor())
+	_, err = orders.MarkOutForDelivery(ctx, tx, local.ID, app.AllowUnpaid, testutil.TestActor())
 	require.NoError(t, err)
 }
 
@@ -324,7 +324,7 @@ func TestDealersChoice_QuantityMultipliesBags(t *testing.T) {
 
 	six := append(three, f.ids(f.coffees[3], f.coffees[0], f.coffees[1])...)
 	require.NoError(t, f.svc.SavePicks(ctx, tx, order.ID, line, six, testutil.TestActor()))
-	_, err = newOrderService().FulfillOrder(ctx, tx, order.ID, testutil.TestActor())
+	_, err = newOrderService().FulfillOrder(ctx, tx, order.ID, app.RefuseUnpaid, testutil.TestActor())
 	require.NoError(t, err)
 }
 
@@ -335,7 +335,7 @@ func TestDealersChoice_PartialPicksStillRefused(t *testing.T) {
 	f := newDealersChoiceFixture(t, tx)
 
 	require.NoError(t, store.NewPickStore(nil).ReplacePicks(ctx, tx, f.lineID, f.ids(f.coffees[0], f.coffees[1])))
-	_, err := newOrderService().FulfillOrder(ctx, tx, f.order.ID, testutil.TestActor())
+	_, err := newOrderService().FulfillOrder(ctx, tx, f.order.ID, app.RefuseUnpaid, testutil.TestActor())
 	require.ErrorIs(t, err, app.ErrDealersChoicePicksMissing)
 }
 

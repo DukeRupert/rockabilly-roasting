@@ -32,8 +32,10 @@ Guest orders get none of these, since there's no account to email. An email that
 
 **Steps with no undo here:** `orders.ready_for_pickup`, `orders.picked_up` and `orders.mark_paid`.
 
-**The rules match the admin's.** A step the admin wouldn't offer is refused, and the error names what blocked it: a cancelled or refunded order, an unpaid order to fulfill, a pickup order to ship, a step from the wrong state, or dealer's choice picks not yet saved. Two consequences:
-- **Wholesale orders on terms can't be fulfilled or shipped by the agent until they're marked paid.** Fulfill needs a captured payment, and these orders are awaiting invoice. The agent can still run their pickup and local delivery steps.
+**The rules match the admin's, and add one for unpaid orders.** A step the admin wouldn't offer is refused, and the error names what blocked it: a cancelled or refunded order, a pickup order to ship, a step from the wrong state, or dealer's choice picks not yet saved. On top of that:
+- **Unpaid orders need a person's say-so.** Fulfill, ready for pickup and out for delivery refuse an order that isn't paid (`payment_status` other than `captured`), unless the request says `allow_unpaid: true`. The agent sends that only when a person has told it to go ahead with that order. The audit entry then records `unpaid_allowed` and the payment status the order had.
+- **What `allow_unpaid` unlocks.** A wholesale order on terms (`pending_invoice`, `invoiced`, `partially_paid` or `overdue`) can be fulfilled. Any unpaid pickup or delivery order can be marked ready or sent out. An unpaid retail order still can't be fulfilled, flag or no flag.
+- **The admin is unchanged.** Staff can still mark unpaid pickup and delivery orders ready or out without being asked, and the admin still won't fulfill an order on terms.
 - **QuickBooks itself is outside Hiri's reach here.** Hiri isn't connected to QuickBooks in production, and every wholesale account is billed by hand. The agent reads QuickBooks through its own QuickBooks connector, and `orders.mark_paid` takes its word for what it found.
 
 ## Setting it up
@@ -46,7 +48,7 @@ In the admin, go to **Settings → Team** and use **Invite a team member**. Name
 ### 2. Make its token
 Go to **Settings → API tokens** (admins only). Find the Shop Agent account and make a token:
 - **Name:** where it will be used, e.g. "Shop PC, Claude Code".
-- **Scopes:** tick everything the agent's role offers **except `invoices:sync`** for now. That scope lets it mark orders paid, which can email the customer and can't be undone, so leave it off until the shop has decided how an invoice is matched to its order (see the rules below). Then make a new token with it. Leaving out a scope takes that ability away from this token, and only this token.
+- **Scopes:** tick everything the agent's role offers, `invoices:sync` included. That scope lets it mark orders paid, which can email the customer and can't be undone. How an invoice is matched to its order isn't decided yet, so until it is, the agent's rules have it show a person each match and wait for a yes. Leaving out a scope takes that ability away from this token, and only this token.
 - **Expires after:** the form defaults to 90 days. Choose 365 (the most) unless you want to renew it sooner. Put the expiry date in the shop calendar. An expired token answers 401, and the agent stops working.
 
 The page shows the token **once**. It looks like `hiri_pat_<id>_<secret>`. Copy it straight into the next step. Don't paste it into a chat, an email or a document.
@@ -66,7 +68,17 @@ On Windows (PowerShell, for your user only):
 [Environment]::SetEnvironmentVariable("HIRI_TOKEN", "hiri_pat_...", "User")
 ```
 
-Restart the terminal, then check it works. In a Mac or Linux terminal, or Git Bash on Windows (Claude Code runs its commands in Git Bash there):
+**On Windows, make Claude Code use Git Bash only.** The agent's rules are written for Bash. Claude Code on Windows can also run commands through its PowerShell tool, which is on by default even when Git Bash is installed, and there those commands break. Breaking means failed requests, not wrong changes, but enough failed sign-ins lock the PC out (see below). So:
+1. Install [Git for Windows](https://git-scm.com/downloads/win). It provides Git Bash, which Claude Code's Bash tool needs.
+2. Turn the PowerShell tool off. In `%USERPROFILE%\.claude\settings.json` (create it if it's missing), add:
+
+   ```json
+   { "env": { "CLAUDE_CODE_USE_POWERSHELL_TOOL": "0" } }
+   ```
+
+   If the file already has an `env` block, add the line to it.
+
+Restart the terminal, then check it works. In a Mac or Linux terminal, or Git Bash on Windows:
 
 ```sh
 curl -sS -H "Authorization: Bearer $HIRI_TOKEN" "$HIRI_URL/api/v1/whoami"
@@ -88,7 +100,7 @@ Put the rules below in the `CLAUDE.md` of the folder you run the agent from. Cla
 **Leave Claude Code asking before it runs `curl`.** Nothing in Hiri makes a person approve a write. The agent's rules and Claude Code's prompt before each command are the only checks, so keep the prompt:
 - Don't add `curl` to its allowed commands.
 - When it asks, never answer "don't ask again". That saves an allow rule and ends the review of each write.
-- Don't run the agent in an auto-accept mode.
+- Keep Claude Code in its default permission mode. Accept-edits mode is fine too, since it still asks before `curl`. Never use auto mode or bypass permissions mode: both run `curl` without asking.
 - Read each write before approving it. A URL ending in `?dry_run=1` is a rehearsal that changes nothing; without it, the change is real.
 
 ## Rules for the agent (copy into its CLAUDE.md)
@@ -102,8 +114,9 @@ under that name.
 
 ## Calling the API
 - Base URL is $HIRI_URL; authenticate with -H "Authorization: Bearer $HIRI_TOKEN".
-  Never print, echo or write out the token: no env, printenv, set, curl -v,
-  or reading shell profiles.
+  Never run anything that would show the token's value: don't print, echo or
+  write it out, list the environment (env, printenv, set), trace a request
+  (curl -v), or read shell profiles or settings files.
 - Start a session with GET /api/v1/whoami, then GET /api/v1/describe: it lists
   every route, its method and path, its parameters, the permission it needs,
   whether it writes, whether it takes ?dry_run=1, and a summary that says what
@@ -117,7 +130,7 @@ under that name.
 
 ## Writing
 - Every write (POST) needs an Idempotency-Key header, dry runs included: a
-  fresh random value (uuidgen) for each change you mean to make. If a write
+  fresh random value (uuidgen, or openssl rand -hex 16) for each change you mean to make. If a write
   times out or you are unsure it landed, resend the exact same command, same
   key and byte-for-byte the same body: Hiri answers with the first result
   (header Idempotent-Replayed: true) and changes nothing twice. A body that
@@ -130,9 +143,14 @@ under that name.
 - Ask a person before any step that emails a customer (ready_for_pickup,
   out_for_delivery, ship on an order with tracking, mark_paid with
   send_confirmation true) and before any step with no undo.
+- Unpaid orders: fulfill, ready_for_pickup and out_for_delivery refuse an
+  order whose payment_status isn't captured. Send {"allow_unpaid": true} only
+  when a person has told you, in this conversation, to go ahead with that
+  order though it is unpaid. Never decide it yourself, and never carry one
+  approval over to another order.
 - A refusal (409 conflict, or 422 invalid) names its reason in "error": the
-  order is in the wrong state for that change, dealer's choice picks aren't
-  saved yet, or (409) the Idempotency-Key was already used for a different
+  order is in the wrong state for that change, it isn't paid, dealer's choice
+  picks aren't saved yet, or (409) the Idempotency-Key was already used for a different
   request. Don't work around a refusal; tell the person.
 - orders.note REPLACES the internal note: read it with orders.get and send the
   whole note back with your addition.
@@ -167,4 +185,4 @@ found and that it needs doing in the admin.
 
 Every change the agent makes is in the audit log (**user menu → Audit log**) with **Shop Agent** as the actor, the action and the order. Click Shop Agent on any entry to see everything it did.
 
-The page doesn't show an entry's details. Each one also records the request id, the token it came through (`via: token:<id>`) and, for `orders.mark_paid`, the `qb_invoice_number` the agent cited. To see those, ask the agent to read the entry through `GET /api/v1/audit`.
+The page doesn't show an entry's details. Each one also records the request id, the token it came through (`via: token:<id>`), `unpaid_allowed` when a person let a step go ahead on an unpaid order, and, for `orders.mark_paid`, the `qb_invoice_number` the agent cited. To see those, ask the agent to read the entry through `GET /api/v1/audit`.

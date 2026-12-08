@@ -844,7 +844,7 @@ func (d *Deps) handleAdminOrderFulfill(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.OrderService.FulfillOrder(ctx, tx, id, staffActor(r))
+		_, txErr := d.OrderService.FulfillOrder(ctx, tx, id, app.RefuseUnpaid, staffActor(r))
 		return txErr
 	})
 	if err != nil {
@@ -964,7 +964,7 @@ func (d *Deps) handleAdminOrderReadyForPickup(w http.ResponseWriter, r *http.Req
 		return
 	}
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.OrderService.MarkReadyForPickup(ctx, tx, id, staffActor(r))
+		_, txErr := d.OrderService.MarkReadyForPickup(ctx, tx, id, app.AllowUnpaid, staffActor(r))
 		return txErr
 	})
 	if err != nil {
@@ -1004,7 +1004,7 @@ func (d *Deps) handleAdminOrderOutForDelivery(w http.ResponseWriter, r *http.Req
 		return
 	}
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.OrderService.MarkOutForDelivery(ctx, tx, id, staffActor(r))
+		_, txErr := d.OrderService.MarkOutForDelivery(ctx, tx, id, app.AllowUnpaid, staffActor(r))
 		return txErr
 	})
 	if err != nil {

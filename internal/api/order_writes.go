@@ -8,7 +8,9 @@ import (
 // The order's fulfillment steps, as the admin's order page and fulfillment
 // queue take them, each refused when the admin would not offer it (a
 // cancelled or refunded order, the wrong step for its shipping method, an
-// unpaid order to fulfill: domain.Order's Can* rules). Each says in its
+// unpaid order to fulfill: domain.Order's Can* rules). Fulfill, ready for
+// pickup and out for delivery also refuse an unpaid order unless the body
+// says allow_unpaid (unpaidParam). Each says in its
 // summary whether it emails the customer:
 // those emails are queued in the write's transaction, so a dry run sends
 // nothing. Refunds, cancellations, labels and address changes stay in the
@@ -16,9 +18,9 @@ import (
 var orderWriteRoutes = []Route{
 	{
 		Name: "orders.fulfill", Method: http.MethodPost, Path: "/api/v1/orders/{id}/fulfill",
-		Summary: "Mark an unfulfilled order picked and packed. Refused unless its card payment is captured: wholesale orders on terms go out by their label or local steps instead. Emails no one.",
+		Summary: "Mark an unfulfilled order picked and packed. Refused unless the order is paid (payment_status captured). A wholesale order on terms (pending_invoice, invoiced, partially_paid or overdue) goes ahead only with allow_unpaid; an unpaid retail order is refused either way. Emails no one.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
-		Params: []Param{idParam("order")},
+		Params: []Param{idParam("order"), unpaidParam},
 	},
 	{
 		Name: "orders.ship", Method: http.MethodPost, Path: "/api/v1/orders/{id}/ship",
@@ -28,9 +30,9 @@ var orderWriteRoutes = []Route{
 	},
 	{
 		Name: "orders.ready_for_pickup", Method: http.MethodPost, Path: "/api/v1/orders/{id}/ready-for-pickup",
-		Summary: "Mark a pickup order, unfulfilled or fulfilled, ready at the shop. EMAILS THE CUSTOMER that it is ready (unless it is a guest order, with no account to email). There is no undo here.",
+		Summary: "Mark a pickup order, unfulfilled or fulfilled, ready at the shop. Refused unless the order is paid (payment_status captured), or allow_unpaid is sent. EMAILS THE CUSTOMER that it is ready (unless it is a guest order, with no account to email). There is no undo here.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
-		Params: []Param{idParam("order")},
+		Params: []Param{idParam("order"), unpaidParam},
 	},
 	{
 		Name: "orders.picked_up", Method: http.MethodPost, Path: "/api/v1/orders/{id}/picked-up",
@@ -40,9 +42,9 @@ var orderWriteRoutes = []Route{
 	},
 	{
 		Name: "orders.out_for_delivery", Method: http.MethodPost, Path: "/api/v1/orders/{id}/out-for-delivery",
-		Summary: "Mark a local delivery order, unfulfilled or fulfilled, out with the driver. EMAILS THE CUSTOMER that it is on its way (unless it is a guest order, with no account to email). orders.revert_shipment undoes the step, but not the email.",
+		Summary: "Mark a local delivery order, unfulfilled or fulfilled, out with the driver. Refused unless the order is paid (payment_status captured), or allow_unpaid is sent. EMAILS THE CUSTOMER that it is on its way (unless it is a guest order, with no account to email). orders.revert_shipment undoes the step, but not the email.",
 		Perm:    "orders:fulfill", Write: true, DryRun: true,
-		Params: []Param{idParam("order")},
+		Params: []Param{idParam("order"), unpaidParam},
 	},
 	{
 		Name: "orders.revert_fulfillment", Method: http.MethodPost, Path: "/api/v1/orders/{id}/revert-fulfillment",
@@ -93,6 +95,20 @@ var orderWriteRoutes = []Route{
 			{Name: "product_ids", In: "body", Type: "array", Items: "string", Required: true, Help: "one coffee's product id per bag, in order"},
 		},
 	},
+}
+
+// unpaidParam is the optional body field that lets a step go ahead on an
+// unpaid order. The audit row records that it did.
+var unpaidParam = Param{
+	Name: "allow_unpaid", In: "body", Type: "boolean",
+	Help: "true only when a person has told you to go ahead though the order is not paid",
+}
+
+// OrderStepRequest is the optional body of orders.fulfill,
+// orders.ready_for_pickup and orders.out_for_delivery. No body, or false,
+// refuses an unpaid order.
+type OrderStepRequest struct {
+	AllowUnpaid bool `json:"allow_unpaid"`
 }
 
 // OrderChange is the answer to a write that changes an order: the order as

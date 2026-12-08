@@ -240,6 +240,28 @@ func (o *Order) CanFulfill() bool {
 		o.FulfillmentStatus == FulfillmentStatusUnfulfilled && !o.Closed()
 }
 
+// Paid: the order's money is in: a captured card payment, or a wholesale
+// invoice marked paid.
+func (o *Order) Paid() bool {
+	return o.PaymentStatus == PaymentStatusCaptured
+}
+
+// OnTerms: a wholesale order billed on invoice terms and not yet paid.
+func (o *Order) OnTerms() bool {
+	switch o.PaymentStatus {
+	case PaymentStatusPendingInvoice, PaymentStatusInvoiced,
+		PaymentStatusPartiallyPaid, PaymentStatusOverdue:
+		return true
+	}
+	return false
+}
+
+// CanFulfillOnTerms: an open wholesale order on terms, not yet fulfilled. The
+// admin does not offer this; the API does when a person has approved it.
+func (o *Order) CanFulfillOnTerms() bool {
+	return o.OnTerms() && o.FulfillmentStatus == FulfillmentStatusUnfulfilled && !o.Closed()
+}
+
 // CanShip: a fulfilled, open order going out by carrier. Pickup and local
 // delivery orders have their own steps.
 func (o *Order) CanShip() bool {

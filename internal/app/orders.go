@@ -482,7 +482,30 @@ func (s *OrderService) requirePicks(ctx context.Context, tx pgx.Tx, orderID uuid
 }
 
 // FulfillOrder marks an order as fulfilled and moves it to processing.
-func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, actor Actor) (*domain.Order, error) {
+// UnpaidPolicy says whether a fulfillment step may go ahead on an order whose
+// money is not in. The admin's buttons pass the rules they have always had:
+// RefuseUnpaid to fulfill, AllowUnpaid for pickup and local delivery. The API
+// passes AllowUnpaid only when its caller says a person approved the step.
+type UnpaidPolicy int
+
+const (
+	RefuseUnpaid UnpaidPolicy = iota
+	AllowUnpaid
+)
+
+// unpaidAllowed is the audit metadata of a step that went ahead on an unpaid
+// order; nil when the order was paid.
+func unpaidAllowed(order *domain.Order) map[string]any {
+	if order.Paid() {
+		return nil
+	}
+	return map[string]any{"unpaid_allowed": true, "payment_status": string(order.PaymentStatus)}
+}
+
+// FulfillOrder marks a paid order picked and packed. With AllowUnpaid it
+// also takes a wholesale order on terms (CanFulfillOnTerms); an unpaid retail
+// order is refused either way.
+func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid UnpaidPolicy, actor Actor) (*domain.Order, error) {
 	order, err := s.orders.GetOrderByIDAsStaff(ctx, tx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -496,9 +519,13 @@ func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		order.FulfillmentStatus == domain.FulfillmentStatusDelivered {
 		return nil, ErrOrderAlreadyFulfilled
 	}
-	if !order.CanFulfill() {
+	if !order.CanFulfill() && (unpaid != AllowUnpaid || !order.CanFulfillOnTerms()) {
+		if order.CanFulfillOnTerms() {
+			return nil, stepRefused(order, "order is not paid")
+		}
 		return nil, stepRefused(order, "order is not paid, or is past this step")
 	}
+	meta := unpaidAllowed(order)
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
 		return nil, err
@@ -522,6 +549,7 @@ func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		ResourceType: "order",
 		ResourceID:   id,
 		After:        order,
+		Metadata:     meta,
 	}); err != nil {
 		return nil, fmt.Errorf("audit order fulfilled: %w", err)
 	}
@@ -837,7 +865,7 @@ func (s *OrderService) ListWaitingPickups(ctx context.Context, tx pgx.Tx, now ti
 // shipping_method is pickup; the previous fulfillment status must be
 // unfulfilled or fulfilled (the latter accommodates a "fulfilled then made
 // ready" two-step workflow if staff prefer that).
-func (s *OrderService) MarkReadyForPickup(ctx context.Context, tx pgx.Tx, id uuid.UUID, actor Actor) (*domain.Order, error) {
+func (s *OrderService) MarkReadyForPickup(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid UnpaidPolicy, actor Actor) (*domain.Order, error) {
 	order, err := s.orders.GetOrderByIDAsStaff(ctx, tx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -858,6 +886,10 @@ func (s *OrderService) MarkReadyForPickup(ctx context.Context, tx pgx.Tx, id uui
 	if !order.CanMarkReadyForPickup() {
 		return nil, stepRefused(order, "")
 	}
+	if unpaid != AllowUnpaid && !order.Paid() {
+		return nil, stepRefused(order, "order is not paid")
+	}
+	meta := unpaidAllowed(order)
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
 		return nil, err
@@ -882,6 +914,7 @@ func (s *OrderService) MarkReadyForPickup(ctx context.Context, tx pgx.Tx, id uui
 		ResourceType: "order",
 		ResourceID:   id,
 		After:        order,
+		Metadata:     meta,
 	}); err != nil {
 		return nil, fmt.Errorf("audit ready-for-pickup: %w", err)
 	}
@@ -1231,7 +1264,7 @@ func (s *OrderService) ReconcileDelivery(ctx context.Context, tx pgx.Tx, orderID
 // the "out for delivery today" email. Local delivery doesn't get a tracking
 // number, so the EnqueueOrderShipped path isn't suitable — the courier is the
 // shop owner and the customer just needs to know it's coming.
-func (s *OrderService) MarkOutForDelivery(ctx context.Context, tx pgx.Tx, id uuid.UUID, actor Actor) (*domain.Order, error) {
+func (s *OrderService) MarkOutForDelivery(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid UnpaidPolicy, actor Actor) (*domain.Order, error) {
 	order, err := s.orders.GetOrderByIDAsStaff(ctx, tx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1252,6 +1285,10 @@ func (s *OrderService) MarkOutForDelivery(ctx context.Context, tx pgx.Tx, id uui
 	if !order.CanMarkOutForDelivery() {
 		return nil, stepRefused(order, "")
 	}
+	if unpaid != AllowUnpaid && !order.Paid() {
+		return nil, stepRefused(order, "order is not paid")
+	}
+	meta := unpaidAllowed(order)
 
 	if err := s.requirePicks(ctx, tx, id); err != nil {
 		return nil, err
@@ -1276,6 +1313,7 @@ func (s *OrderService) MarkOutForDelivery(ctx context.Context, tx pgx.Tx, id uui
 		ResourceType: "order",
 		ResourceID:   id,
 		After:        order,
+		Metadata:     meta,
 	}); err != nil {
 		return nil, fmt.Errorf("audit out-for-delivery: %w", err)
 	}
@@ -1311,7 +1349,7 @@ type BatchFailure struct {
 // Each successful row enqueues a "your order is ready" email in its own tx.
 func (s *OrderService) MarkReadyForPickupBatch(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, actor Actor) (BatchOutcome, error) {
 	return s.runBulkOrderVerb(ctx, pool, ids, func(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
-		_, err := s.MarkReadyForPickup(ctx, tx, id, actor)
+		_, err := s.MarkReadyForPickup(ctx, tx, id, AllowUnpaid, actor)
 		return err
 	})
 }
@@ -1332,7 +1370,7 @@ func (s *OrderService) MarkPickedUpBatch(ctx context.Context, pool *pgxpool.Pool
 // Same per-order independence and ordering guarantees as MarkPickedUpBatch.
 func (s *OrderService) MarkOutForDeliveryBatch(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, actor Actor) (BatchOutcome, error) {
 	return s.runBulkOrderVerb(ctx, pool, ids, func(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
-		_, err := s.MarkOutForDelivery(ctx, tx, id, actor)
+		_, err := s.MarkOutForDelivery(ctx, tx, id, AllowUnpaid, actor)
 		return err
 	})
 }

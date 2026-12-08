@@ -664,6 +664,12 @@ func TestAPIWrite_MarkPaidCitesTheInvoice(t *testing.T) {
 	wr := newWriter(t, d, auth.PermViewOrders, auth.PermSyncInvoices)
 
 	quiet := wholesaleAwaitingPayment(t)
+	// What orders.mark_paid's summary tells the agent to test: an order on
+	// terms has an invoice, and it is markable while Hiri raised none in
+	// QuickBooks (qb_invoice_id null), not while invoice is null.
+	before := getOrder(t, wr, quiet.ID)
+	require.NotNil(t, before.Invoice, "a wholesale order on terms has an invoice")
+	assert.Nil(t, before.Invoice.QBInvoiceID)
 	got := orderChange(t, wr.post("/api/v1/orders/"+quiet.ID.String()+"/mark-paid", "paid-1",
 		`{"qb_invoice_number":" 1047 ","send_confirmation":false}`))
 	assert.Equal(t, "captured", got.Result.Order.PaymentStatus)
@@ -750,4 +756,14 @@ func TestAPIWrite_MarkPaidNeedsInvoicesSync(t *testing.T) {
 	apiErrorBody(t, fulfiller.post("/api/v1/orders/"+o.ID.String()+"/mark-paid", "no-sync",
 		`{"qb_invoice_number":"1052","send_confirmation":false}`), http.StatusForbidden)
 	assert.Equal(t, "pending_invoice", paymentOf(t, o.ID))
+}
+
+// getOrder reads an order through orders.get.
+func getOrder(t *testing.T, wr writer, id uuid.UUID) api.Order {
+	t.Helper()
+	w := wr.get("/api/v1/orders/" + id.String())
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var o api.Order
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &o))
+	return o
 }

@@ -715,7 +715,7 @@ func TestAPIWrite_MarkPaidRefuses(t *testing.T) {
 	body := `{"qb_invoice_number":"1050","send_confirmation":true}`
 
 	for name, o := range map[string]*domain.Order{
-		"retail order": orderOf(t, domain.ShippingMethodShipped),
+		"retail order": orderWith(t, testutil.WithPaymentStatus(domain.PaymentStatusPendingInvoice)),
 		"already paid": wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusCaptured)),
 		"cancelled":    wholesaleAwaitingPayment(t, testutil.WithOrderStatus(domain.OrderStatusCancelled)),
 		"refunded":     wholesaleAwaitingPayment(t, testutil.WithOrderStatus(domain.OrderStatusRefunded)),

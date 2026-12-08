@@ -68,7 +68,7 @@ var orderWriteRoutes = []Route{
 	{
 		Name: "orders.mark_paid", Method: http.MethodPost, Path: "/api/v1/orders/{id}/mark-paid",
 		Summary: "Mark a wholesale order paid, once you have checked in QuickBooks that its invoice is paid in full. Hiri does not look at QuickBooks: it takes your word, and records the invoice number you cite in the audit log. " +
-			"Only a wholesale order awaiting payment (payment_status pending_invoice, invoiced, overdue or partially_paid, not cancelled or refunded) can be marked; a paid order is refused, so a retry does not email twice. " +
+			"Only an open wholesale order awaiting payment can be marked: payment_status invoiced, overdue or partially_paid, or pending_invoice when Hiri has not raised a QuickBooks invoice for it (orders.get's invoice is null). Anything else is refused, a paid order included, so a retry does not email twice. " +
 			"send_confirmation true EMAILS THE CUSTOMER a payment confirmation (unless it is a guest order); false emails no one. There is no undo here.",
 		Perm: "invoices:sync", Write: true, DryRun: true,
 		Params: []Param{

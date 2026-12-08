@@ -96,13 +96,14 @@ var rolePermissions = map[domain.StaffRole][]string{
 	// The shop computer's Claude agent: it helps staff through the day's
 	// orders and keeps wholesale invoicing honest. It reads orders, the
 	// catalog, the audit log and failed jobs; moves orders through
-	// fulfillment; and can reconcile or cut a QuickBooks invoice. No refunds,
-	// cancels, catalog or customer edits, and no job retries.
+	// fulfillment; and marks a wholesale order paid on an invoice it checked
+	// in QuickBooks itself (invoices:sync). No refunds, cancels, catalog or
+	// customer edits, and no job retries.
 	//
 	// In the admin, orders:fulfill opens every fulfillment action: status
 	// changes and their reverts, shipping method and address, picks, rates,
-	// labels and shipment refunds, route planning, and (with orders:refund)
-	// mark-paid. The agent reaches none of the admin, since it cannot sign in;
+	// labels and shipment refunds, route planning, and mark-paid (which
+	// orders:refund opens too). The agent reaches none of the admin, since it cannot sign in;
 	// it acts only through /api/v1, where each route is mounted on purpose.
 	// An API route added under orders:fulfill is a grant to the agent; decide
 	// it as one.

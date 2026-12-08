@@ -25,7 +25,7 @@ import (
 
 var allRoles = []domain.StaffRole{
 	domain.StaffRoleAdmin, domain.StaffRoleFulfillment, domain.StaffRoleFinance,
-	domain.StaffRoleCatalog, domain.StaffRoleSupport,
+	domain.StaffRoleCatalog, domain.StaffRoleSupport, domain.StaffRoleViewer,
 }
 
 // signInStaff commits a staff member with role and signs them in, returning

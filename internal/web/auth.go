@@ -90,6 +90,21 @@ func (d *Deps) requirePermission(perm string, next http.Handler) http.Handler {
 	})
 }
 
+// refuseReadOnly refuses every request from a read-only staff role
+// (domain.StaffRole.IsReadOnly). It wraps the admin's write mount, after
+// requireStaffSession has put the member on the context. It is a role check,
+// not a permission check, because many admin write routes check no
+// permission at all, and a viewer must not reach any of them.
+func refuseReadOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if staff, ok := auth.StaffFromContext(r.Context()); ok && staff.Role.IsReadOnly() {
+			Error(w, r, app.ErrPermissionDenied)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // redirectToStaffLogin sends the client to the staff login page. For htmx
 // requests (the admin panel is hx-boosted), a plain 303 would be followed by
 // XHR and the login page swapped into #main-content; HX-Redirect forces a full

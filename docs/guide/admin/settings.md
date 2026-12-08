@@ -1,6 +1,6 @@
 # Settings
 
-Settings is a group of pages, reached from **Settings** in the user menu at the bottom of the sidebar. **The whole section is admin-only** — these are store-wide rules rather than any one department's work, so the menu entry does not appear for fulfillment, finance, catalog, or support logins.
+Settings is a group of pages, reached from **Settings** in the user menu at the bottom of the sidebar. **The whole section is admin-only** — these are store-wide rules rather than any one department's work, so the menu entry appears only for admins.
 
 A tab strip across the top moves between the pages:
 
@@ -12,6 +12,20 @@ A tab strip across the top moves between the pages:
 | **Integrations** | QuickBooks Online |
 | **Team** | Invite staff and set roles |
 | **API tokens** | Tokens for programs that use the shop's API, such as the shop computer's agent. Admins only |
+
+## Team
+
+**Team** invites staff and sets each person's role. A role decides what that person can see and change:
+
+| Role | For |
+|---|---|
+| **Admin** | Everything, including Settings, the team and failed jobs |
+| **Fulfillment** | Packing, shipping, labels, pickup and delivery, and stock |
+| **Finance** | Orders, refunds, reports, pricing and invoices |
+| **Catalog** | Products, pricing and stock. No orders |
+| **Support** | Viewing orders and customers, editing customer details, draft orders, and service records |
+| **Viewer (read-only)** | Looking, not changing: orders, customers, the catalog, reports, the audit log, and the other list pages (subscriptions, discounts, price lists, wholesale accounts). Every save, update or delete button refuses them, and so does the API. Good for marketing |
+| **Agent (API only)** | A program, not a person: the shop computer's agent. It never signs in, and acts only through an API token |
 
 ## What needs attention
 

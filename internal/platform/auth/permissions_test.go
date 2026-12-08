@@ -21,6 +21,7 @@ func TestEditCustomersGrants(t *testing.T) {
 		domain.StaffRoleFulfillment: false,
 		domain.StaffRoleFinance:     false,
 		domain.StaffRoleCatalog:     false,
+		domain.StaffRoleViewer:      false,
 	}
 
 	for role, want := range granted {
@@ -57,6 +58,7 @@ func TestManageSystemIsAdminOnly(t *testing.T) {
 		domain.StaffRoleFinance,
 		domain.StaffRoleCatalog,
 		domain.StaffRoleSupport,
+		domain.StaffRoleViewer,
 	} {
 		assert.False(t, auth.HasPermission(role, auth.PermManageSystem),
 			"role %s should not hold system:write", role)

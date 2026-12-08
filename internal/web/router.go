@@ -824,14 +824,15 @@ func NewRouter(deps *Deps) http.Handler {
 	// service:view and nothing else — can open the numbers it is meant to read.
 	serviceRead("GET /admin/service/costs", deps.handleAdminServiceCosts)
 
-	// Admin audit log
 	// Background job health. Admin-only: retrying a job re-runs real work,
 	// including sending customer mail.
 	adminMux.Handle("GET /admin/jobs", deps.requirePermission(auth.PermManageSystem, http.HandlerFunc(deps.handleAdminJobList)))
 	adminMux.Handle("POST /admin/jobs/{id}/retry", deps.requirePermission(auth.PermManageSystem, http.HandlerFunc(deps.handleAdminJobRetry)))
 	adminMux.Handle("POST /admin/jobs/{id}/dismiss", deps.requirePermission(auth.PermManageSystem, http.HandlerFunc(deps.handleAdminJobDismiss)))
 
-	adminMux.HandleFunc("GET /admin/audit", deps.handleAdminAuditList)
+	// The audit log. Every staff role holds auth.PermViewAudit today; the
+	// gate is there so a new role must be given it.
+	adminMux.Handle("GET /admin/audit", deps.requirePermission(auth.PermViewAudit, http.HandlerFunc(deps.handleAdminAuditList)))
 
 	// Admin help
 	adminMux.HandleFunc("GET /admin/help", deps.handleAdminHelpIndex)

@@ -784,12 +784,15 @@ func TestAPIWrite_UnpaidNeedsAllowUnpaid(t *testing.T) {
 	}{
 		{"wholesale on terms fulfilled", "fulfill", audit.AuditOrderFulfilled, "", wholesaleAwaitingPayment(t), "fulfilled"},
 		{"overdue wholesale fulfilled", "fulfill", audit.AuditOrderFulfilled, "", wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusOverdue)), "fulfilled"},
+		{"invoiced wholesale fulfilled", "fulfill", audit.AuditOrderFulfilled, "", wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusInvoiced)), "fulfilled"},
+		{"part-paid wholesale fulfilled", "fulfill", audit.AuditOrderFulfilled, "", wholesaleAwaitingPayment(t, testutil.WithPaymentStatus(domain.PaymentStatusPartiallyPaid)), "fulfilled"},
 		{"unpaid pickup made ready", "ready-for-pickup", audit.AuditOrderReadyForPickup, "email:order_ready_for_pickup", wholesaleAwaitingPayment(t, pickup), "ready_for_pickup"},
 		{"unpaid delivery sent out", "out-for-delivery", audit.AuditOrderOutForDelivery, "email:order_out_for_delivery", orderWith(t, local, testutil.WithPaymentStatus(domain.PaymentStatusAwaiting)), "shipped"},
 	} {
 		path := "/api/v1/orders/" + c.order.ID.String() + "/" + c.step
 		for i, body := range []string{"", `{}`, `{"allow_unpaid":false}`} {
-			apiErrorBody(t, wr.post(path, fmt.Sprintf("refuse-%d-%s", i, c.order.ID), body), http.StatusConflict)
+			refused := apiErrorBody(t, wr.post(path, fmt.Sprintf("refuse-%d-%s", i, c.order.ID), body), http.StatusConflict)
+			assert.Contains(t, refused.Error, "order is not paid", c.name)
 		}
 		assert.Equal(t, "unfulfilled", fulfillmentOf(t, c.order.ID), c.name)
 		if c.email != "" {
@@ -819,6 +822,12 @@ func TestAPIWrite_AllowUnpaidIsForTermsOnly(t *testing.T) {
 		apiErrorBody(t, wr.post("/api/v1/orders/"+o.ID.String()+"/fulfill", "retail-"+o.ID.String(), `{"allow_unpaid":true}`), http.StatusConflict)
 		assert.Equal(t, "unfulfilled", fulfillmentOf(t, o.ID), status)
 	}
+	waiting := wholesaleAwaitingPayment(t,
+		testutil.WithShippingMethod(domain.ShippingMethodPickup),
+		testutil.WithFulfillmentStatus(domain.FulfillmentStatusReadyForPickup))
+	apiErrorBody(t, wr.post("/api/v1/orders/"+waiting.ID.String()+"/fulfill", "waiting-terms", `{"allow_unpaid":true}`), http.StatusConflict)
+	assert.Equal(t, "ready_for_pickup", fulfillmentOf(t, waiting.ID), "an order on terms past fulfillment")
+
 	closed := wholesaleAwaitingPayment(t, testutil.WithOrderStatus(domain.OrderStatusCancelled))
 	apiErrorBody(t, wr.post("/api/v1/orders/"+closed.ID.String()+"/fulfill", "closed-terms", `{"allow_unpaid":true}`), http.StatusConflict)
 	assert.Equal(t, "unfulfilled", fulfillmentOf(t, closed.ID), "a cancelled order on terms")
@@ -858,4 +867,18 @@ func TestAdminOrderSteps_KeepTheirUnpaidRules(t *testing.T) {
 	terms := wholesaleAwaitingPayment(t)
 	assert.NotEqual(t, http.StatusSeeOther, post(d.handleAdminOrderFulfill, terms.ID, "fulfill"))
 	assert.Equal(t, "unfulfilled", fulfillmentOf(t, terms.ID))
+
+	// The batch actions too.
+	ctx := context.Background()
+	readyBatch := wholesaleAwaitingPayment(t, testutil.WithShippingMethod(domain.ShippingMethodPickup))
+	outcome, err := d.OrderService.MarkReadyForPickupBatch(ctx, testPool, []uuid.UUID{readyBatch.ID}, testutil.TestActor())
+	require.NoError(t, err)
+	assert.Empty(t, outcome.Failed)
+	assert.Equal(t, "ready_for_pickup", fulfillmentOf(t, readyBatch.ID))
+
+	outBatch := wholesaleAwaitingPayment(t, testutil.WithShippingMethod(domain.ShippingMethodLocalDelivery))
+	outcome, err = d.OrderService.MarkOutForDeliveryBatch(ctx, testPool, []uuid.UUID{outBatch.ID}, testutil.TestActor())
+	require.NoError(t, err)
+	assert.Empty(t, outcome.Failed)
+	assert.Equal(t, "shipped", fulfillmentOf(t, outBatch.ID))
 }

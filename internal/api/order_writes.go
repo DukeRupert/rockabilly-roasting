@@ -7,10 +7,11 @@ import (
 
 // The order's fulfillment steps, as the admin's order page and fulfillment
 // queue take them, each refused when the admin would not offer it (a
-// cancelled or refunded order, the wrong step for its shipping method, an
-// unpaid order to fulfill: domain.Order's Can* rules). Fulfill, ready for
-// pickup and out for delivery also refuse an unpaid order unless the body
-// says allow_unpaid (unpaidParam). Each says in its
+// cancelled or refunded order, the wrong step for its shipping method:
+// domain.Order's Can* rules). Payment is the one place they part: fulfill,
+// ready for pickup and out for delivery refuse an unpaid order unless the
+// body says allow_unpaid (unpaidParam), and with it fulfill also takes a
+// wholesale order on terms, which the admin never fulfills. Each says in its
 // summary whether it emails the customer:
 // those emails are queued in the write's transaction, so a dry run sends
 // nothing. Refunds, cancellations, labels and address changes stay in the

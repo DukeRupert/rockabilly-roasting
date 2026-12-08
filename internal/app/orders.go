@@ -481,7 +481,6 @@ func (s *OrderService) requirePicks(ctx context.Context, tx pgx.Tx, orderID uuid
 	return requirePicksConfirmed(ctx, tx, s.picks, items)
 }
 
-// FulfillOrder marks an order as fulfilled and moves it to processing.
 // UnpaidPolicy says whether a fulfillment step may go ahead on an order whose
 // money is not in. The admin's buttons pass the rules they have always had:
 // RefuseUnpaid to fulfill, AllowUnpaid for pickup and local delivery. The API
@@ -502,7 +501,8 @@ func unpaidAllowed(order *domain.Order) map[string]any {
 	return map[string]any{"unpaid_allowed": true, "payment_status": string(order.PaymentStatus)}
 }
 
-// FulfillOrder marks a paid order picked and packed. With AllowUnpaid it
+// FulfillOrder marks a paid order fulfilled and moves it to processing.
+// With AllowUnpaid it
 // also takes a wholesale order on terms (CanFulfillOnTerms); an unpaid retail
 // order is refused either way.
 func (s *OrderService) FulfillOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, unpaid UnpaidPolicy, actor Actor) (*domain.Order, error) {

@@ -1,6 +1,6 @@
 # Roast Quiz Result Artwork — Midjourney Prompts
 
-Image-generation prompts for the four archetype "crest" illustrations on the
+Image-generation prompts for the five archetype "crest" illustrations on the
 `/quiz` result cards (see `internal/ui/storefront/quiz.templ`). Think Harry
 Potter house crests, rendered in the brand's American-traditional-tattoo
 language.
@@ -50,9 +50,16 @@ Append to every prompt so the set reads as one artist's flash sheet:
 > scattered stars and a lit candle, quiet nocturnal mood, heavy tattoo black
 > fills with candle amber moon glow and a single rust accent on bone paper
 
+## The Sleeper — *all show, no jitters*
+
+> Circular tattoo flash medallion of a chopped hot rod parked under a crescent
+> moon, a cat curled asleep on its hood, a coffee cup beside it with one lazy
+> wisp of steam, a few stars, calm and unhurried mood, tattoo black linework
+> with candle amber moonlight and a single rust accent on bone paper
+
 ## Generation tips
 
-- Generate all four in one session and reroll toward matching line weights so
+- Generate all five in one session and reroll toward matching line weights so
   the set feels like one flash sheet.
 - Keep "no text" — Midjourney mangles lettering, and the archetype names are
   already set in Alfa Slab One on the result card.

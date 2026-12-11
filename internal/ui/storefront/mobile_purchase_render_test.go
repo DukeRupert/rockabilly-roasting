@@ -13,10 +13,8 @@ import (
 	"github.com/dukerupert/hiri/internal/domain"
 )
 
-// These pin the two defects that shipped once already on the product page, both
-// of which were invisible to a compile and to every other test: the price tag's
-// base-price attribute living on the element the price renderer replaces, and a
-// second writer rewriting that element behind the controller's back.
+// renderProduct and productFixture serve the product page's buy box tests
+// (product_buy_test.go); the cart's phone tests follow.
 
 func renderProduct(t *testing.T, props ProductDetailProps) string {
 	t.Helper()
@@ -51,134 +49,6 @@ func productFixture() ProductDetailProps {
 		DefaultPrice: &small,
 		CurrencyCode: "USD",
 	}
-}
-
-// The price controller reads data-base-price off #price-display itself and
-// rewrites that element's children on every update. Put the attribute back on a
-// child and the first update deletes it, freezing the price from then on — which
-// is exactly how the subscribe price stopped responding to frequency and
-// quantity changes.
-func TestProductPriceDisplayCarriesBasePriceOnTheContainer(t *testing.T) {
-	html := renderProduct(t, productFixture())
-
-	open := strings.Index(html, `id="price-display"`)
-	require.NotEqual(t, -1, open, "product page should render a #price-display")
-
-	tagStart := strings.LastIndex(html[:open], "<")
-	tagEnd := strings.Index(html[open:], ">") + open
-	openingTag := html[tagStart:tagEnd]
-
-	assert.Contains(t, openingTag, "data-base-price",
-		"data-base-price must live on the #price-display element, not on a child the renderer replaces")
-	assert.Equal(t, 1, strings.Count(html, "data-base-price"),
-		"exactly one data-base-price in the document; a second one means another writer is tracking the price separately")
-}
-
-// Anything that moves the price has to go through the controller. A direct
-// innerHTML write to #price-display is how picking a variant used to wipe an
-// applied subscription discount.
-func TestProductPriceHasASingleWriter(t *testing.T) {
-	plan := domain.SubscriptionPlan{ID: uuid.New(), Interval: domain.SubscriptionIntervalEvery14Days, IntervalCount: 1, DiscountPct: 10}
-	props := productFixture()
-	props.SubscriptionPlans = []domain.SubscriptionPlan{plan}
-
-	html := renderProduct(t, props)
-
-	require.Contains(t, html, "window.rrPrice", "the price controller should be emitted when the product has a price")
-	assert.Equal(t, 1, strings.Count(html, `getElementById('price-display')`),
-		"only priceControllerScript may reach for #price-display; route other updates through window.rrPrice")
-	for _, setter := range []string{"setBase", "setDiscount", "setQuantity", "setMode"} {
-		assert.Contains(t, html, "window.rrPrice."+setter,
-			"subscription and variant handling should drive the price through %s", setter)
-	}
-}
-
-// buyBarScript returns just the sticky bar's own script. Asserting against the
-// whole document is how the first version of these checks ended up inert: the
-// page also carries a GA4 script that mentions the add-to-cart form, and templ
-// emits JS comments verbatim, so a comment can satisfy an assertion about code.
-func buyBarScript(t *testing.T, html string) string {
-	t.Helper()
-	marker := "var state = window.__rrBuyBar;"
-	i := strings.Index(html, marker)
-	require.NotEqual(t, -1, i, "expected the mobile buy bar script")
-	end := strings.Index(html[i:], "</script>")
-	require.NotEqual(t, -1, end, "expected the buy bar script to be closed")
-	return stripJSComments(html[i : i+end])
-}
-
-// stripJSComments removes // comments, including trailing ones on a line of
-// code, leaving anything inside a string literal alone. Comments are stripped
-// because templ emits them verbatim: an assertion that a behaviour is present
-// would otherwise be satisfied by the sentence explaining that behaviour, which
-// is how the first version of these tests passed against a bar with the code
-// deleted and the comment left in place.
-func stripJSComments(script string) string {
-	var out strings.Builder
-	var quote rune
-	runes := []rune(script)
-	for i := 0; i < len(runes); i++ {
-		c := runes[i]
-		switch {
-		case quote != 0:
-			out.WriteRune(c)
-			if c == '\\' && i+1 < len(runes) {
-				i++
-				out.WriteRune(runes[i])
-			} else if c == quote {
-				quote = 0
-			}
-		case c == '\'' || c == '"' || c == '`':
-			quote = c
-			out.WriteRune(c)
-		case c == '/' && i+1 < len(runes) && runes[i+1] == '/':
-			for i < len(runes) && runes[i] != '\n' {
-				i++
-			}
-			out.WriteRune('\n')
-		default:
-			out.WriteRune(c)
-		}
-	}
-	return out.String()
-}
-
-// The sticky bar is the only buy control a phone customer sees once the real buy
-// box scrolls away, so it has to reach the real form rather than post on its own.
-func TestMobileBuyBarDrivesTheRealForm(t *testing.T) {
-	html := renderProduct(t, productFixture())
-	require.Contains(t, html, `id="mobile-buy-bar"`)
-
-	script := buyBarScript(t, html)
-
-	assert.Contains(t, script, `querySelector('#onetime-form form')`,
-		"the bar should submit the real add-to-cart form rather than post on its own")
-
-	// Located by id alone, so attribute order is not part of the contract, and
-	// required before slicing so a miss fails rather than panics.
-	btn := strings.Index(html, `id="mobile-buy-action"`)
-	require.NotEqual(t, -1, btn, "expected the bar's action button")
-	tagStart := strings.LastIndex(html[:btn], "<button")
-	require.NotEqual(t, -1, tagStart, "expected an opening button tag")
-	tagEnd := strings.Index(html[btn:], ">") + btn
-	assert.NotContains(t, html[tagStart:tagEnd], "hx-post",
-		"the bar's button must not carry its own cart endpoint")
-
-	assert.Contains(t, script, `classList.toggle('invisible'`,
-		"a hidden bar should be visibility:hidden so its button leaves the tab order")
-}
-
-// A product with no variants cannot be bought, so it gets no bar and no spacer
-// reserving room for one.
-func TestMobileBuyBarAbsentWithoutVariants(t *testing.T) {
-	props := productFixture()
-	props.Variants = nil
-	props.VariantMap = nil
-	props.Options = nil
-
-	html := renderProduct(t, props)
-
-	assert.NotContains(t, html, `id="mobile-buy-bar"`)
 }
 
 func renderCart(t *testing.T, props CartPageProps) string {

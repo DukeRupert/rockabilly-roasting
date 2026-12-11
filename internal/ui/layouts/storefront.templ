@@ -533,17 +533,18 @@ templ Storefront(props StorefrontProps) {
 					var btt = document.getElementById('back-to-top');
 					if (btt) {
 						var shown = false;
-						window.addEventListener('scroll', function() {
-							if (window.scrollY > 400 && !shown) {
-								btt.classList.remove('hidden');
-								btt.classList.add('flex');
-								shown = true;
-							} else if (window.scrollY <= 400 && shown) {
-								btt.classList.add('hidden');
-								btt.classList.remove('flex');
-								shown = false;
-							}
-						}, { passive: true });
+						// A page can opt out (product pages: the buy bar owns the
+						// bottom). Re-read on every scroll and swap, since the
+						// button outlives hx-boost navigation.
+						function syncBackToTop() {
+							var want = window.scrollY > 400 && !document.querySelector('#main-content [data-hide-back-to-top]');
+							if (want === shown) return;
+							btt.classList.toggle('hidden', !want);
+							btt.classList.toggle('flex', want);
+							shown = want;
+						}
+						window.addEventListener('scroll', syncBackToTop, { passive: true });
+						document.addEventListener('htmx:afterSettle', syncBackToTop);
 						btt.addEventListener('click', function() {
 							window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 						});

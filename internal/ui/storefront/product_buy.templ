@@ -1,0 +1,333 @@
+package storefront
+
+import (
+	"strconv"
+	"strings"
+)
+
+// buyBox is the product page's screen 2: chip rows, how they want it, how
+// often, the button (desktop only; a phone gets it in the bar), and the trust
+// line. See product_buy.go for the rules.
+templ buyBox(props ProductDetailProps) {
+	{{ rows := buyRows(props) }}
+	{{ plan := defaultPlan(props) }}
+	{{ pct := planPct(plan) }}
+	{{ base := startingPrice(props, rows) }}
+	{{ vid := startingVariant(props, rows) }}
+	{{ subscribable := plan != nil && props.Product.Subscribable }}
+	{{ grindMode := subscribable && props.StartInDailyGrind }}
+	<div
+		id="purchase-section"
+		class="mt-8"
+		data-buy-box
+		data-variant-map={ variantMapJSON(props.VariantMap) }
+		data-offer={ buyOfferJSON(props.Offer) }
+		data-default-variant={ defaultVariantID(props.Variants) }
+	>
+		for _, row := range rows {
+			<fieldset class="mb-6">
+				<legend class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">{ row.Heading }</legend>
+				<div class="flex flex-wrap gap-2" data-buy-row={ row.OptionID } data-heading={ row.Heading }>
+					for _, chip := range row.Chips {
+						<button
+							type="button"
+							class="buy-chip inline-flex items-center min-h-11 font-oswald font-bold text-xs text-ink bg-cream-hi border-2 border-ink px-4 py-2 hover:bg-paper-warm aria-pressed:bg-rust aria-pressed:text-paper aria-pressed:hover:bg-rust disabled:text-ink/40 disabled:border-ink/30 disabled:line-through disabled:cursor-not-allowed transition-colors"
+							style="letter-spacing:0.06em;"
+							data-value-id={ chip.ID }
+							if chip.Selected {
+								aria-pressed="true"
+							} else {
+								aria-pressed="false"
+							}
+						>
+							{ chip.Label }
+						</button>
+					}
+				</div>
+			</fieldset>
+		}
+		if subscribable {
+			<fieldset class="mb-6">
+				<legend class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">How do you want it?</legend>
+				<div class="flex flex-col gap-2">
+					<label class="flex items-start gap-3 min-h-11 border-2 border-ink/40 bg-cream-hi p-3 cursor-pointer has-[:checked]:border-ink has-[:checked]:bg-paper-warm">
+						<input type="radio" name="buy-mode" value="onetime" class="mt-1 size-4 accent-rust" checked?={ !grindMode }/>
+						<span class="font-oswald text-ink text-base leading-snug">
+							<span class="font-bold">One bag</span>
+							<span class="font-special" data-onetime-price>{ formatCents(base) }</span>
+						</span>
+					</label>
+					<label class="flex items-start gap-3 min-h-11 border-2 border-ink/40 bg-cream-hi p-3 cursor-pointer has-[:checked]:border-ink has-[:checked]:bg-paper-warm">
+						<input type="radio" name="buy-mode" value="grind" class="mt-1 size-4 accent-rust" checked?={ grindMode }/>
+						<span class="font-oswald text-ink text-base leading-snug">
+							<span class="font-bold">The Daily Grind</span>
+							<span class="block text-ink-soft text-sm mt-0.5" data-grind-line>{ dailyGrindChoiceLine(base, pct, props.Offer) }</span>
+						</span>
+					</label>
+				</div>
+			</fieldset>
+			<div id="buy-cadence" class={ "mb-6", templ.KV("hidden", !grindMode) }>
+				<label for="buy-plan" class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">How often?</label>
+				<select id="buy-plan" class="w-full sm:w-auto min-h-11 font-oswald text-ink text-base bg-cream-hi border-2 border-ink px-3 py-2">
+					for _, p := range props.SubscriptionPlans {
+						<option value={ p.ID.String() } data-discount={ strconv.Itoa(p.DiscountPct) } selected?={ p.ID == plan.ID }>{ cadenceLabel(p) }</option>
+					}
+				</select>
+				if props.MostMembersPick {
+					<p class="font-oswald text-ink-soft text-sm mt-2">Most members pick { strings.ToLower(cadenceLabel(*plan)) }.</p>
+				}
+			</div>
+		}
+		<div id="onetime-form">
+			<form method="post" action="/cart/add" hx-post="/cart/add" hx-swap="none">
+				<input type="hidden" name="variant_id" id="selected-variant-id" value={ vid }/>
+				<input type="hidden" name="quantity" value="1"/>
+				<button
+					type="submit"
+					id="buy-action"
+					data-buy-action
+					class="hidden sm:flex w-full items-center justify-center btn-stamp bg-rust text-paper border-2 border-ink px-6 py-4 font-oswald font-bold text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+					style="letter-spacing:0.14em; text-transform:uppercase;"
+					disabled?={ vid == "" }
+				>
+					{ buyButtonLabel(grindMode, vid != "", missingRow(rows), base, pct, props.Offer) }
+				</button>
+			</form>
+		</div>
+		<p class="mt-4 font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
+			if props.Coffee != nil || props.DealersChoice {
+				Roasted to order. Out the door in 1 to 3 business days.
+			} else {
+				Out the door in 1 to 3 business days.
+			}
+		</p>
+	</div>
+}
+
+// buyBar is the phone's only buy button, fixed to the bottom from page load
+// and out of the way once the footer comes into view.
+templ buyBar(props ProductDetailProps) {
+	{{ rows := buyRows(props) }}
+	{{ plan := defaultPlan(props) }}
+	{{ vid := startingVariant(props, rows) }}
+	{{ grindMode := plan != nil && props.Product.Subscribable && props.StartInDailyGrind }}
+	<div
+		id="mobile-buy-bar"
+		class="sm:hidden fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper motion-safe:transition-transform motion-safe:duration-200"
+		style="padding:0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));"
+	>
+		<button
+			type="button"
+			id="mobile-buy-action"
+			data-buy-action
+			class="w-full min-h-12 btn-stamp bg-rust text-paper border-2 border-ink px-4 py-3 font-oswald font-bold text-xs disabled:opacity-60"
+			style="letter-spacing:0.14em; text-transform:uppercase;"
+			disabled?={ vid == "" }
+		>
+			{ buyButtonLabel(grindMode, vid != "", missingRow(rows), startingPrice(props, rows), planPct(plan), props.Offer) }
+		</button>
+	</div>
+}
+
+// priceTag is the first state of the price: the one-bag price, or in Daily
+// Grind mode the member price beside the struck one-bag price.
+templ priceTag(props ProductDetailProps) {
+	{{ rows := buyRows(props) }}
+	{{ plan := defaultPlan(props) }}
+	{{ pct := planPct(plan) }}
+	{{ base := startingPrice(props, rows) }}
+	{{ grindMode := plan != nil && props.Product.Subscribable && props.StartInDailyGrind }}
+	<div
+		class="mt-6 inline-flex items-center gap-3 border-2 border-ink bg-paper-warm px-5 py-3"
+		id="price-display"
+		aria-live="polite"
+		aria-atomic="true"
+	>
+		if grindMode && pct > 0 {
+			<span class="font-special text-chrome-deep text-lg line-through">{ formatCents(base) }</span>
+			<span class="font-special text-rust text-2xl sm:text-3xl leading-none">{ formatCents(discountedPrice(base, pct)) }</span>
+		} else {
+			<span class="font-special text-ink text-2xl sm:text-3xl leading-none">{ formatCents(base) }</span>
+		}
+	</div>
+}
+
+// productQuestion is the page's one question, answered in the HTML.
+templ productQuestion(slug string) {
+	if c := copyFor(slug); c.Q != "" {
+		<section class="mt-16 pt-10 border-t-2 border-ink max-w-2xl" aria-labelledby="product-question">
+			<h2 id="product-question" class="font-slab text-ink uppercase leading-[0.95]" style="font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing:-0.005em;">{ c.Q }</h2>
+			<p class="mt-4 font-oswald text-ink-soft text-base sm:text-lg leading-relaxed">{ c.A }</p>
+		</section>
+	}
+}
+
+// buyBoxScript keeps the buy box, the price tag and the bar in step. It binds
+// to this page's elements (an hx-boost swap brings new ones and runs it
+// again); the one window-level piece, the footer watcher, is created once and
+// looks the bar up each time it fires.
+templ buyBoxScript() {
+	<script>
+		(function() {
+			var box = document.getElementById('purchase-section');
+			if (!box || box.__rrBound) return;
+			box.__rrBound = true;
+			var map = {};
+			try { map = JSON.parse(box.dataset.variantMap || '{}'); } catch (e) {}
+			var offer = null;
+			if (box.dataset.offer) { try { offer = JSON.parse(box.dataset.offer); } catch (e) {} }
+			var state = { added: false, count: 0 };
+
+			function fmt(c) { return '$' + Math.floor(c / 100) + '.' + String(c % 100).padStart(2, '0'); }
+			function member(base, pct) { return base - Math.floor(base * pct / 100); }
+			// Same arithmetic as domain.Discount.AmountOff.
+			function amountOff(sub) {
+				if (!offer) return 0;
+				var off = 0;
+				if (offer.type === 'percentage') off = Math.floor(sub * offer.value / 100);
+				else if (offer.type === 'fixed_amount') off = offer.value;
+				if (offer.cap !== null && offer.cap !== undefined) off = Math.min(off, offer.cap);
+				return Math.max(Math.min(off, sub), 0);
+			}
+			function rows() { return Array.prototype.slice.call(box.querySelectorAll('[data-buy-row]')); }
+			function picked(row) {
+				var c = row.querySelector('.buy-chip[aria-pressed="true"]');
+				return c ? c.dataset.valueId : null;
+			}
+			function mode() {
+				var r = box.querySelector('input[name="buy-mode"]:checked');
+				return r ? r.value : 'onetime';
+			}
+			function plan() {
+				var s = document.getElementById('buy-plan');
+				if (!s || s.selectedIndex < 0) return null;
+				return { id: s.value, pct: parseInt(s.options[s.selectedIndex].dataset.discount, 10) || 0 };
+			}
+			// A chip is open when some variant has it plus every other row's pick.
+			function refreshChips() {
+				var rs = rows();
+				rs.forEach(function(row) {
+					row.querySelectorAll('.buy-chip').forEach(function(chip) {
+						var ok = false;
+						for (var vid in map) {
+							var ids = map[vid].optionValueIDs || [];
+							if (ids.indexOf(chip.dataset.valueId) === -1) continue;
+							if (rs.every(function(other) { var p = other === row ? null : picked(other); return !p || ids.indexOf(p) !== -1; })) { ok = true; break; }
+						}
+						chip.disabled = !ok;
+						if (!ok) chip.setAttribute('aria-pressed', 'false');
+					});
+				});
+			}
+			function resolve() {
+				var rs = rows(), chosen = [], missing = null;
+				rs.forEach(function(row) {
+					var p = picked(row);
+					if (p) chosen.push(p);
+					else if (!missing) missing = (row.dataset.heading || 'option').toLowerCase();
+				});
+				if (rs.length === 0) {
+					var d = box.dataset.defaultVariant;
+					return { variant: d, base: map[d] ? map[d].price : null, missing: null };
+				}
+				var variant = null, base = null;
+				for (var vid in map) {
+					var e = map[vid], ids = e.optionValueIDs || [];
+					if (!chosen.every(function(p) { return ids.indexOf(p) !== -1; })) continue;
+					if (!missing && ids.length === chosen.length) { variant = vid; base = e.price; break; }
+					if (e.price !== null && (base === null || e.price < base)) base = e.price;
+				}
+				return { variant: variant, base: base, missing: missing };
+			}
+			function label(r, m, pct) {
+				if (state.added) return 'Added. Checkout (' + state.count + ')';
+				if (!r.variant || r.base === null) return 'Pick a ' + (r.missing || 'grind');
+				if (m !== 'grind') return 'Add to cart · ' + fmt(r.base);
+				var mem = member(r.base, pct);
+				return offer ? 'Start my Daily Grind · ' + fmt(mem - amountOff(mem)) + ' today' : 'Start my Daily Grind · ' + fmt(mem);
+			}
+			function render() {
+				refreshChips();
+				var r = resolve(), m = mode(), p = plan(), pct = p ? p.pct : 0;
+				var input = document.getElementById('selected-variant-id');
+				if (input) input.value = r.variant || '';
+				var text = label(r, m, pct);
+				var off = !state.added && (!r.variant || r.base === null);
+				document.querySelectorAll('[data-buy-action]').forEach(function(b) { b.textContent = text; b.disabled = off; });
+				var cadence = document.getElementById('buy-cadence');
+				if (cadence) cadence.classList.toggle('hidden', m !== 'grind');
+				if (r.base === null) return;
+				var mem = member(r.base, pct);
+				var one = box.querySelector('[data-onetime-price]');
+				if (one) one.textContent = fmt(r.base);
+				var line = box.querySelector('[data-grind-line]');
+				if (line) {
+					line.textContent = offer
+						? 'First bag ' + fmt(mem - amountOff(mem)) + ', then ' + fmt(mem) + ' a bag. Cancel anytime.'
+						: fmt(mem) + ' a bag.' + (pct > 0 ? ' Save ' + pct + '%.' : '') + ' Cancel anytime.';
+				}
+				var tag = document.getElementById('price-display');
+				if (tag) {
+					tag.innerHTML = m === 'grind' && pct > 0
+						? '<span class="font-special text-chrome-deep text-lg line-through">' + fmt(r.base) + '</span> <span class="font-special text-rust text-2xl sm:text-3xl leading-none">' + fmt(mem) + '</span>'
+						: '<span class="font-special text-ink text-2xl sm:text-3xl leading-none">' + fmt(r.base) + '</span>';
+				}
+			}
+			function changed() { state.added = false; render(); }
+
+			box.addEventListener('click', function(evt) {
+				var chip = evt.target.closest ? evt.target.closest('.buy-chip') : null;
+				if (!chip || chip.disabled) return;
+				var row = chip.closest('[data-buy-row]');
+				row.querySelectorAll('.buy-chip').forEach(function(c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+				changed();
+			});
+			box.addEventListener('change', changed);
+
+			var form = box.querySelector('#onetime-form form');
+			document.querySelectorAll('[data-buy-action]').forEach(function(btn) {
+				btn.addEventListener('click', function(evt) {
+					if (btn.disabled) { evt.preventDefault(); return; }
+					if (state.added) { evt.preventDefault(); window.location.href = '/checkout'; return; }
+					if (mode() === 'grind') {
+						evt.preventDefault();
+						var r = resolve(), p = plan();
+						if (r.variant && p) window.location.href = '/subscribe?line=' + encodeURIComponent(p.id + ':' + r.variant + ':1');
+						return;
+					}
+					// The in-page button submits its own form; the bar's drives it.
+					if (btn.type !== 'submit' && form) {
+						if (form.requestSubmit) form.requestSubmit(); else form.submit();
+					}
+				});
+			});
+			if (form) {
+				form.addEventListener('htmx:afterRequest', function(evt) {
+					if (!evt.detail || !evt.detail.successful) return;
+					var m = ((evt.detail.xhr && evt.detail.xhr.responseText) || '').match(/(\d+)/);
+					state.count = m ? parseInt(m[1], 10) : state.count + 1;
+					state.added = true;
+					render();
+					var badge = document.getElementById('cart-badge');
+					if (badge && evt.detail.xhr) badge.outerHTML = evt.detail.xhr.responseText;
+				});
+			}
+
+			// The bar steps aside once the footer is on screen.
+			if (!window.__rrBuyBarFooter && 'IntersectionObserver' in window) {
+				var footer = document.querySelector('footer');
+				if (footer) {
+					window.__rrBuyBarFooter = new IntersectionObserver(function(entries) {
+						var bar = document.getElementById('mobile-buy-bar');
+						if (!bar) return;
+						var showing = entries[0] && entries[0].isIntersecting;
+						bar.classList.toggle('translate-y-full', showing);
+						bar.toggleAttribute('inert', showing);
+					});
+					window.__rrBuyBarFooter.observe(footer);
+				}
+			}
+			render();
+		})();
+	</script>
+}

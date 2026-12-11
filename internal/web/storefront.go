@@ -863,10 +863,18 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 		dealersChoice = len(pickRules) > 0
 		dealersChoiceSizes, dealersChoiceDecafChoice = dealersChoiceOffer(pickRules)
 
-		// Prefer roast-based recommendations when this product has a roast
-		// level. Falls back to created_at neighbors so the section still
-		// shows two coffees to consider.
-		if coffeeAttrs != nil && validRoast(coffeeAttrs.RoastLevel) {
+		// "Lighter or darker?" follows the spec's fixed scale for the coffees
+		// it names, one card at either end; Rev It Up is off the scale and
+		// gets no pair. Coffees the scale doesn't name fall back to roast
+		// level, then to catalog neighbours.
+		lighterSlug, darkerSlug, onScale := storefront.LighterDarkerSlugs(product.Slug)
+		offScale := storefront.OffTheScale(product.Slug)
+		if onScale {
+			prevNav = scaleNeighbor(ctx, tx, d, lighterSlug)
+			nextNav = scaleNeighbor(ctx, tx, d, darkerSlug)
+			roastBased = true
+		}
+		if !onScale && !offScale && coffeeAttrs != nil && validRoast(coffeeAttrs.RoastLevel) {
 			lighter, darker := findRoastNeighbors(ctx, tx, d, product.ID, coffeeAttrs.RoastLevel)
 			if lighter != nil || darker != nil {
 				prevNav = lighter
@@ -875,7 +883,7 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if prevNav == nil || nextNav == nil {
+		if !onScale && !offScale && (prevNav == nil || nextNav == nil) {
 			activeStatus := domain.ProductStatusActive
 			siblings, sibErr := d.CatalogService.ListProducts(ctx, tx, store.ProductFilter{
 				Status:     &activeStatus,
@@ -998,6 +1006,23 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 
+	// The Daily Grind choice: which cadence to start on, and the visitor's
+	// code for the first-bag price. Best effort; the page works without.
+	var offer *storefront.GrindOffer
+	var popularPlan uuid.UUID
+	var mostMembers bool
+	if product.Subscribable && len(plans) > 0 && defaultPrice != nil {
+		_ = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+			id, majority, popErr := d.SubscriptionService.PopularPlan(ctx, tx, plans)
+			if popErr != nil {
+				logging.FromContext(ctx).WarnContext(ctx, "product page: popular plan", "error", popErr)
+			}
+			popularPlan, mostMembers = id, majority
+			offer = d.grindOffer(ctx, tx, r, discountedPrice(*defaultPrice, startingPlanPct(plans, popularPlan)))
+			return nil
+		})
+	}
+
 	ogImage := ""
 	if len(media) > 0 {
 		ogImage = d.MediaConfig.ProductImageURL(media[0].R2Key, mediapkg.VariantHero)
@@ -1027,8 +1052,17 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 		DealersChoiceSizes:       dealersChoiceSizes,
 		DealersChoiceDecafChoice: dealersChoiceDecafChoice,
 		DealersChoiceGrind:       hasGrindOption(options),
+
+		Offer:             offer,
+		StartInDailyGrind: r.URL.Query().Get("mode") == "subscribe" || offer != nil,
+		MostMembersPick:   mostMembers,
+	}
+	if popularPlan != uuid.Nil {
+		props.DefaultPlanID = popularPlan.String()
 	}
 
+	w.Header().Add("Vary", "HX-Request")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if IsHTMX(r) {
 		storefront.ProductContent(props).Render(ctx, w) //nolint:errcheck
 		return
@@ -1184,6 +1218,44 @@ func findRoastNeighbors(ctx context.Context, tx pgx.Tx, d *Deps, currentID uuid.
 		rightNav.RoastLevel = darkerLevel
 	}
 	return leftNav, rightNav
+}
+
+// startingPlanPct is the discount of the plan the dropdown starts on: the
+// popular one, else every 2 weeks, else the first (storefront.defaultPlan's
+// order).
+func startingPlanPct(plans []domain.SubscriptionPlan, popular uuid.UUID) int {
+	for _, p := range plans {
+		if p.ID == popular {
+			return p.DiscountPct
+		}
+	}
+	for _, p := range plans {
+		if p.Interval == domain.SubscriptionIntervalEvery14Days {
+			return p.DiscountPct
+		}
+	}
+	if len(plans) > 0 {
+		return plans[0].DiscountPct
+	}
+	return 0
+}
+
+// scaleNeighbor is one side of "Lighter or darker?" on the fixed scale: nil
+// for the scale's end ("") or a coffee that is missing or off sale, so the
+// page shows the one card that is real.
+func scaleNeighbor(ctx context.Context, tx pgx.Tx, d *Deps, slug string) *storefront.ProductNav {
+	if slug == "" {
+		return nil
+	}
+	p, err := d.CatalogService.GetProductBySlug(ctx, tx, slug)
+	if err != nil || p == nil || p.Status != domain.ProductStatusActive {
+		return nil
+	}
+	nav := buildProductNav(ctx, tx, d, *p)
+	if nav != nil && nav.Coffee != nil {
+		nav.RoastLevel = nav.Coffee.RoastLevel
+	}
+	return nav
 }
 
 // buildProductNav returns a ProductNav for the prev/next links on the product

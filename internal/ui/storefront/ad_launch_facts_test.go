@@ -8,8 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/dukerupert/hiri/internal/domain"
 )
 
 // The ads launch spec (docs/ads-launch-TODO.md, SEO steps 18 and 23) wants one
@@ -63,12 +61,10 @@ func TestHelpGuidesQuoteLiveNumbers(t *testing.T) {
 	}
 }
 
-func TestSubscribeSaveLabel(t *testing.T) {
-	plan := func(pct int) domain.SubscriptionPlan { return domain.SubscriptionPlan{DiscountPct: pct} }
-
-	// Every plan the same: say the number once, no "up to".
-	assert.Equal(t, "Save 10%", subscribeSaveLabel([]domain.SubscriptionPlan{plan(10), plan(10), plan(10)}))
-	// Plans that differ: the top rate, with "up to", so no cadence over-promises.
-	assert.Equal(t, "Save up to 15%", subscribeSaveLabel([]domain.SubscriptionPlan{plan(10), plan(15)}))
-	assert.Equal(t, "Save up to 10%", subscribeSaveLabel([]domain.SubscriptionPlan{plan(0), plan(10)}))
+// The Daily Grind line on the product page says the chosen cadence's own
+// saving, once, and never "up to": no cadence can promise more than it gives.
+func TestDailyGrindChoiceSaysTheSavingOnce(t *testing.T) {
+	assert.Equal(t, "$16.20 a bag. Save 10%. Cancel anytime.", dailyGrindChoiceLine(1800, 10, nil))
+	assert.Equal(t, "$18.00 a bag. Cancel anytime.", dailyGrindChoiceLine(1800, 0, nil), "no saving, no claim")
+	assert.NotContains(t, dailyGrindChoiceLine(1800, 15, nil), "up to")
 }

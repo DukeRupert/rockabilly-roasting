@@ -56,6 +56,17 @@ type ProductDetailProps struct {
 	CanonicalURL             string
 	OGImage                  string
 	BaseURL                  string // e.g. "https://rockabillyroasting.com" — for JSON-LD absolute URLs
+	// Offer is the visitor's welcome, referral or cold code when it would
+	// work on a signup, for the first-bag price. Nil otherwise.
+	Offer *GrindOffer
+	// StartInDailyGrind preselects The Daily Grind: arriving from the Daily
+	// Grind page or the quiz (?mode=subscribe), or holding a code.
+	StartInDailyGrind bool
+	// DefaultPlanID is the cadence most active members are on; MostMembersPick
+	// is true when that is more than half of them, which earns the line
+	// "Most members pick …".
+	DefaultPlanID   string
+	MostMembersPick bool
 }
 
 // productAnalyticsScript builds the GA4 payload for view_item / add_to_cart
@@ -120,8 +131,8 @@ templ ProductContent(props ProductDetailProps) {
 			</nav>
 			<!-- Product layout: image left on desktop, info right -->
 			<div class="lg:grid lg:grid-cols-2 lg:gap-x-12">
-				<!-- LEFT: Product image -->
-				<div class="order-1 lg:order-none">
+				<!-- LEFT: Product image (no taller than 240px on a phone) -->
+				<div class="order-1 lg:order-none mx-auto max-w-[240px] sm:max-w-none">
 					if len(props.Media) > 0 {
 						<!-- Main image, ink-bordered with stamp shadow -->
 						<div class="relative aspect-square w-full overflow-hidden bg-paper-warm border-2 border-ink shadow-stamp">
@@ -191,6 +202,9 @@ templ ProductContent(props ProductDetailProps) {
 					<!-- Title -->
 					<h1 class="font-slab text-ink uppercase leading-[0.92] mt-2" style="font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing:-0.005em;">
 						{ props.Product.Title }
+						if line := copyFor(props.Product.Slug).RoastLine; line != "" {
+							<span class="block font-oswald font-semibold normal-case text-ink-soft mt-2" style="font-size: clamp(1rem, 2vw, 1.25rem); letter-spacing:0.02em; line-height:1.3;">{ line }</span>
+						}
 					</h1>
 					@coffeeTagStamps(props.Coffee, "mt-3")
 					<!-- Roast scale -->
@@ -200,17 +214,16 @@ templ ProductContent(props ProductDetailProps) {
 							<span class="font-oswald font-bold text-ink text-xs" style="letter-spacing:0.2em; text-transform:uppercase;">{ roastLevelLabel(props.Coffee.RoastLevel) } roast</span>
 						</div>
 					}
-					<!-- Price tag — ink-bordered, Special Elite typewriter -->
-					if props.DefaultPrice != nil {
-						<div
-							class="mt-6 inline-flex items-center gap-3 border-2 border-ink bg-paper-warm px-5 py-3"
-							id="price-display"
-							aria-live="polite"
-							aria-atomic="true"
-							data-base-price={ fmt.Sprintf("%d", *props.DefaultPrice) }
-						>
-							<span class="font-special text-ink text-2xl sm:text-3xl leading-none">{ formatCents(*props.DefaultPrice) }</span>
-						</div>
+					if tl := copyFor(props.Product.Slug).TastesLike; tl != "" {
+						<p class="mt-4 font-oswald text-ink text-lg leading-snug max-w-md">{ tl }</p>
+					}
+					<!-- Price tag — ink-bordered, Special Elite typewriter. buyBoxScript
+					     keeps it on the chosen size and mode. -->
+					if len(props.Variants) > 0 {
+						@priceTag(props)
+					}
+					if len(props.Variants) > 0 {
+						@buyBox(props)
 					}
 					<!-- Tasting notes -->
 					if props.Coffee != nil && len(props.Coffee.TastingNotes) > 0 {
@@ -226,258 +239,6 @@ templ ProductContent(props ProductDetailProps) {
 					if props.Product.Description != "" {
 						<p class="mt-6 font-oswald text-ink-soft text-base leading-relaxed max-w-lg">{ props.Product.Description }</p>
 					}
-					<!-- Variant options -->
-					if len(props.Options) > 0 {
-						<div class="mt-8 space-y-6">
-							for _, opt := range props.Options {
-								@optionPillGroup(opt, defaultOptionValueIDSet(props.Variants, props.VariantMap))
-							}
-						</div>
-					}
-					if len(props.Variants) > 0 {
-						<!-- Purchase mode selector -->
-						<div class="mt-8" id="purchase-section">
-							if len(props.SubscriptionPlans) > 0 {
-								<!-- Mode toggle tabs -->
-								<div class="grid grid-cols-2 gap-3" id="purchase-mode-toggle" role="tablist" aria-label="Purchase type">
-									<button
-										type="button"
-										role="tab"
-										aria-selected="true"
-										aria-controls="onetime-form"
-										data-mode="onetime"
-										class="purchase-mode-btn border-2 border-ink bg-paper-warm p-4 text-left transition-all"
-										style="box-shadow: var(--shadow-stamp-sm);"
-									>
-										<span class="block font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.2em; text-transform:uppercase;">One-time</span>
-										<span class="block font-oswald text-chrome-deep text-xs mt-1">Single bag, one-off</span>
-									</button>
-									<button
-										type="button"
-										role="tab"
-										aria-selected="false"
-										aria-controls="subscribe-form"
-										data-mode="subscribe"
-										class="purchase-mode-btn border-2 border-ink bg-cream-hi p-4 text-left transition-all"
-									>
-										<span class="block font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.2em; text-transform:uppercase;">Subscribe</span>
-										<span class="block font-oswald text-rust text-xs font-semibold mt-1">
-											{ subscribeSaveLabel(props.SubscriptionPlans) }
-										</span>
-									</button>
-								</div>
-								<!-- Subscription frequency options (hidden by default) -->
-								<div id="subscribe-options" class="hidden mt-5">
-									<p class="font-oswald font-bold text-ink text-[11px] mb-3" style="letter-spacing:0.2em; text-transform:uppercase;">Delivery every</p>
-									<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-										for i, plan := range props.SubscriptionPlans {
-											<label
-												class={ "subscribe-frequency-option flex items-center justify-between border-2 p-3 cursor-pointer transition-all",
-													templ.KV("border-ink bg-paper-warm", i == 0),
-													templ.KV("border-chrome-deep/40 bg-cream-hi hover:border-ink", i != 0) }
-												data-plan-id={ plan.ID.String() }
-												data-discount={ fmt.Sprintf("%d", plan.DiscountPct) }
-												if i == 0 {
-													style="box-shadow: var(--shadow-stamp-sm);"
-												}
-											>
-												<div class="flex items-center gap-3">
-													<input
-														type="radio"
-														name="plan_id"
-														value={ plan.ID.String() }
-														if i == 0 {
-															checked
-														}
-														class="size-4 accent-rust"
-													/>
-													<span class="font-oswald text-ink text-sm" style="letter-spacing:0.04em;">{ subscriptionIntervalLabel(plan.Interval, plan.IntervalCount) }</span>
-												</div>
-												if plan.DiscountPct > 0 {
-													<span class="font-oswald font-bold text-[10px] text-rust border-2 border-rust bg-paper px-2 py-0.5" style="letter-spacing:0.14em; text-transform:uppercase;">
-														Save { fmt.Sprintf("%d%%", plan.DiscountPct) }
-													</span>
-												}
-											</label>
-										}
-									</div>
-								</div>
-							}
-							<!-- One-time purchase form — stamp CTA -->
-							<div
-								id="onetime-form"
-								role="tabpanel"
-								class="mt-6"
-								x-data="{
-									qty: 1,
-									state: 'idle',
-									_t: 0,
-									_spinTimer: null,
-									clampQty() {
-										let v = parseInt(this.qty, 10);
-										if (isNaN(v) || v < 1) v = 1;
-										else if (v > 10) v = 10;
-										this.qty = v;
-									},
-									submit() {
-										this._t = Date.now();
-										this._spinTimer = setTimeout(() => { if (this.state === 'pending') this.state = 'sending' }, 250);
-										this.state = 'pending';
-									},
-									done(ok) {
-										clearTimeout(this._spinTimer);
-										if (!ok) { this.state = 'idle'; return; }
-										const elapsed = Date.now() - this._t;
-										const delay = this.state === 'sending' ? Math.max(0, 600 - elapsed) : 0;
-										setTimeout(() => {
-											this.state = 'added';
-											setTimeout(() => this.state = 'idle', 2000);
-										}, delay);
-									}
-								}"
-							>
-								<form
-									method="post"
-									action="/cart/add"
-									hx-post="/cart/add"
-									hx-swap="none"
-									@htmx:before-request.camel="submit()"
-									@htmx:after-request.camel="done($event.detail.successful)"
-								>
-									<input type="hidden" name="variant_id" id="selected-variant-id" value={ defaultVariantID(props.Variants) }/>
-									<!-- Quantity stepper -->
-									<div class="mb-4">
-										<label for="onetime-quantity" class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">Quantity</label>
-										<div class="inline-flex border-2 border-ink">
-											<button
-												type="button"
-												@click="if (qty > 1) qty = qty - 1"
-												:disabled="qty <= 1 || state !== 'idle'"
-												aria-label="Decrease quantity"
-												class="bg-paper-warm text-ink font-oswald font-bold px-4 py-2.5 text-lg leading-none border-r-2 border-ink hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-											>
-												&minus;
-											</button>
-											<input
-												type="number"
-												id="onetime-quantity"
-												name="quantity"
-												x-model.number="qty"
-												@change="clampQty()"
-												min="1"
-												max="10"
-												:disabled="state !== 'idle'"
-												class="w-16 bg-cream-hi text-ink font-special text-center py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-											/>
-											<button
-												type="button"
-												@click="if (qty < 10) qty = qty + 1"
-												:disabled="qty >= 10 || state !== 'idle'"
-												aria-label="Increase quantity"
-												class="bg-paper-warm text-ink font-oswald font-bold px-4 py-2.5 text-lg leading-none border-l-2 border-ink hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-											>
-												+
-											</button>
-										</div>
-									</div>
-									<button
-										type="submit"
-										class="btn-stamp w-full border-2 border-ink px-6 py-4 font-oswald font-bold text-sm transition-colors"
-										style="letter-spacing:0.16em; text-transform:uppercase;"
-										:class="state === 'added' ? 'bg-candle text-ink' : 'bg-rust text-paper'"
-										:disabled="state !== 'idle'"
-									>
-										<span x-show="state === 'idle' || state === 'pending'" class="inline-flex items-center justify-center gap-2">
-											Add to cart
-											<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-												<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
-											</svg>
-										</span>
-										<span
-											x-show="state === 'sending'"
-											x-cloak
-											x-transition:enter="transition ease-out duration-200"
-											x-transition:enter-start="opacity-0"
-											x-transition:enter-end="opacity-100"
-											class="inline-flex items-center justify-center gap-2"
-										>
-											<svg class="size-4 animate-spin" fill="none" viewBox="0 0 24 24">
-												<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-												<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-											</svg>
-											Adding…
-										</span>
-										<span
-											x-show="state === 'added'"
-											x-cloak
-											x-transition:enter="transition ease-out duration-300"
-											x-transition:enter-start="opacity-0 scale-95"
-											x-transition:enter-end="opacity-100 scale-100"
-											class="inline-flex items-center justify-center gap-2"
-										>
-											<svg class="size-4 cart-checkmark" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
-												<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path>
-											</svg>
-											Added!
-										</span>
-									</button>
-								</form>
-							</div>
-							<!-- Subscribe form -->
-							if len(props.SubscriptionPlans) > 0 {
-								<div id="subscribe-form" role="tabpanel" class="hidden mt-6">
-									<!-- Quantity selector -->
-									<div class="mb-4">
-										<label for="subscribe-quantity" class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">Quantity</label>
-										<div class="inline-flex border-2 border-ink">
-											<button
-												type="button"
-												id="subscribe-qty-minus"
-												class="bg-paper-warm text-ink font-oswald font-bold px-4 py-2.5 text-lg leading-none border-r-2 border-ink hover:bg-ink hover:text-paper transition-colors"
-											>
-												&minus;
-											</button>
-											<input
-												type="number"
-												id="subscribe-quantity"
-												value="1"
-												min="1"
-												max="10"
-												class="w-16 bg-cream-hi text-ink font-special text-center py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-											/>
-											<button
-												type="button"
-												id="subscribe-qty-plus"
-												class="bg-paper-warm text-ink font-oswald font-bold px-4 py-2.5 text-lg leading-none border-l-2 border-ink hover:bg-ink hover:text-paper transition-colors"
-											>
-												+
-											</button>
-										</div>
-									</div>
-									<button
-										type="button"
-										id="subscribe-action"
-										class="btn-stamp block w-full bg-rust text-paper border-2 border-ink px-6 py-4 font-oswald font-bold text-sm text-center"
-										style="letter-spacing:0.16em; text-transform:uppercase;"
-									>
-										Subscribe &amp; save
-									</button>
-									<p class="mt-3 text-center font-oswald text-chrome-deep text-xs">Cancel or modify anytime from your account.</p>
-								</div>
-							}
-						</div>
-					}
-					<!-- Fulfillment promise — only claims that are always true (no live inventory signal exists) -->
-					<div class="mt-6 flex items-center gap-2">
-						<svg class="size-4 text-rust" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
-							<path d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" fill-rule="evenodd"></path>
-						</svg>
-						if props.Coffee != nil || props.DealersChoice {
-							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Roasted to order. Out the door in 1 to 3 business days.</p>
-						} else {
-							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Out the door in 1 to 3 business days.</p>
-						}
-					</div>
 				</div>
 			</div>
 			<!-- Tasting profile -->
@@ -487,8 +248,10 @@ templ ProductContent(props ProductDetailProps) {
 			if props.DealersChoice {
 				@dealersChoiceHowItWorks(props.DealersChoiceSizes, props.DealersChoiceGrind, props.DealersChoiceDecafChoice)
 			}
-			<!-- Try another roast (or generic prev/next when no roast data) -->
-			if props.PrevProduct != nil && props.NextProduct != nil {
+			@productQuestion(props.Product.Slug)
+			<!-- Lighter or darker (one card at either end of the scale), or a
+			     generic pair when the product has no roast -->
+			if props.PrevProduct != nil || props.NextProduct != nil {
 				@productNavPair(props.PrevProduct, props.NextProduct, props.RoastBased)
 			}
 			if len(props.Variants) > 0 {
@@ -498,17 +261,11 @@ templ ProductContent(props ProductDetailProps) {
 			}
 		</div>
 	</section>
+	// No floating back-to-top on product pages: the buy bar owns the bottom.
+	<div data-hide-back-to-top hidden></div>
 	if len(props.Variants) > 0 {
-		@mobileBuyBar(props)
-	}
-	if props.DefaultPrice != nil {
-		@priceControllerScript()
-	}
-	if len(props.Options) > 0 && len(props.VariantMap) > 0 {
-		@optionSelectionScript(props.VariantMap)
-	}
-	if len(props.SubscriptionPlans) > 0 && len(props.Variants) > 0 {
-		@purchaseModeScript()
+		@buyBar(props)
+		@buyBoxScript()
 	}
 	@templ.Raw(productAnalyticsScript(props))
 	<script>
@@ -567,263 +324,8 @@ templ ProductContent(props ProductDetailProps) {
 	</script>
 }
 
-// mobileBuyBar renders the phone-only sticky purchase bar. The real buy box
-// sits roughly two screens down a product page on a phone (title, image,
-// tasting notes and description all come first), so once it scrolls out of
-// view the bar keeps the price and one primary action within thumb reach.
-// It drives the real form rather than duplicating it — one source of truth
-// for variant, quantity and mode.
-templ mobileBuyBar(props ProductDetailProps) {
-	<div
-		id="mobile-buy-bar"
-		class="sm:hidden fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper translate-y-full motion-safe:transition-[translate,visibility] motion-safe:duration-200 motion-safe:ease-linear"
-		style="padding:0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));"
-		aria-hidden="true"
-	>
-		<div class="flex items-center gap-3">
-			<div class="min-w-0 flex-shrink-0">
-				if props.DefaultPrice != nil {
-					<p id="mobile-buy-price" class="font-special text-ink text-lg leading-none">{ formatCents(*props.DefaultPrice) }</p>
-				}
-				<p
-					id="mobile-buy-note"
-					class="font-oswald font-bold text-chrome-deep text-[10px] leading-none mt-1"
-					style="letter-spacing:0.14em; text-transform:uppercase;"
-				>
-					One-time
-				</p>
-				<a
-					id="mobile-buy-cart-link"
-					href="/cart"
-					class="hidden font-oswald font-bold text-[10px] text-rust leading-none mt-1"
-					style="letter-spacing:0.14em; text-transform:uppercase;"
-				>
-					View cart →
-				</a>
-			</div>
-			<button
-				id="mobile-buy-action"
-				type="button"
-				class="btn-stamp flex-1 min-h-12 bg-rust text-paper border-2 border-ink px-4 py-3 font-oswald font-bold text-xs"
-				style="letter-spacing:0.16em; text-transform:uppercase;"
-			>
-				Add to cart
-			</button>
-		</div>
-	</div>
-	<script>
-		(function() {
-			// Elements are resolved per call rather than captured once: hx-boost swaps
-			// #main-content, which replaces every one of these nodes while the
-			// window-level listeners registered below survive a swap. A captured node
-			// would leave those listeners driving a detached bar.
-			function el(id) { return document.getElementById(id); }
-			if (!el('mobile-buy-bar') || !el('mobile-buy-action')) return;
 
-			var state = window.__rrBuyBar;
-			if (!state) {
-				state = window.__rrBuyBar = { mode: 'onetime', revertTimer: null, ticking: false };
-			}
 
-			function reveal(visible) {
-				var bar = el('mobile-buy-bar');
-				if (!bar) return;
-				// invisible (not merely translated) so an off-screen bar is out of the
-				// tab order too — same treatment as the mobile nav drawer.
-				bar.classList.toggle('translate-y-full', !visible);
-				bar.classList.toggle('invisible', !visible);
-				bar.setAttribute('aria-hidden', visible ? 'false' : 'true');
-			}
-
-			// The bar carries the price and the action whenever the real buy box is
-			// not on screen — which includes before it has been scrolled to, since on
-			// a phone the buy box starts well below the fold. Driven by scroll rather
-			// than an IntersectionObserver: this is the only buy button a phone
-			// customer sees, and scroll state can be recomputed on demand.
-			function sync() {
-				state.ticking = false;
-				var section = el('purchase-section');
-				if (!section) { reveal(true); return; }
-				var rect = section.getBoundingClientRect();
-				reveal(rect.bottom < 0 || rect.top > (window.innerHeight || 0));
-			}
-
-			function schedule() {
-				if (state.ticking) return;
-				state.ticking = true;
-				window.requestAnimationFrame(sync);
-			}
-
-			// setLabels puts the bar back into its resting state for the current mode.
-			// The note and the "View cart" link are a pair and move together: reverting
-			// the button alone would leave a subscribe price with no "per delivery"
-			// qualifier beside it.
-			function setLabels() {
-				var action = el('mobile-buy-action');
-				var noteEl = el('mobile-buy-note');
-				var cartLink = el('mobile-buy-cart-link');
-				if (action) action.textContent = state.mode === 'subscribe' ? 'Subscribe & save' : 'Add to cart';
-				if (noteEl) {
-					noteEl.textContent = state.mode === 'subscribe' ? 'Per delivery' : 'One-time';
-					noteEl.classList.remove('hidden');
-				}
-				if (cartLink) cartLink.classList.add('hidden');
-			}
-
-			function applyPrice(detail) {
-				if (!detail) return;
-				state.mode = detail.mode;
-				var priceEl = el('mobile-buy-price');
-				if (priceEl) priceEl.textContent = detail.formatted;
-				if (state.revertTimer) return; // don't stomp the "Added" confirmation
-				setLabels();
-			}
-
-			function handleAction() {
-				if (state.mode === 'subscribe') {
-					var subscribeBtn = el('subscribe-action');
-					if (subscribeBtn) subscribeBtn.click();
-					return;
-				}
-				var form = document.querySelector('#onetime-form form');
-				if (!form) return;
-				if (form.requestSubmit) form.requestSubmit();
-				else form.submit();
-			}
-
-			// Confirm the add in the bar itself — on a phone the cart chip in the
-			// header is off screen when the bar is what the customer just tapped.
-			function confirmAdd() {
-				var action = el('mobile-buy-action');
-				var noteEl = el('mobile-buy-note');
-				var cartLink = el('mobile-buy-cart-link');
-				if (!action) return;
-				action.textContent = 'Added ✓';
-				action.classList.remove('bg-rust', 'text-paper');
-				action.classList.add('bg-candle', 'text-ink');
-				if (noteEl) noteEl.classList.add('hidden');
-				if (cartLink) cartLink.classList.remove('hidden');
-				clearTimeout(state.revertTimer);
-				state.revertTimer = setTimeout(function() {
-					state.revertTimer = null;
-					var btn = el('mobile-buy-action');
-					if (btn) {
-						btn.classList.add('bg-rust', 'text-paper');
-						btn.classList.remove('bg-candle', 'text-ink');
-					}
-					setLabels();
-				}, 2000);
-			}
-
-			// Registered once per document. Every handler resolves its elements at
-			// call time, so they keep working against whatever bar is currently in
-			// the DOM after an hx-boost swap.
-			if (!state.bound) {
-				state.bound = true;
-				window.addEventListener('scroll', schedule, { passive: true });
-				window.addEventListener('resize', schedule);
-				document.addEventListener('rr:price', function(evt) { applyPrice(evt.detail); });
-				document.body.addEventListener('click', function(evt) {
-					if (!evt.target.closest || !evt.target.closest('#mobile-buy-action')) return;
-					handleAction();
-				});
-				document.body.addEventListener('htmx:afterRequest', function(evt) {
-					var target = evt.target;
-					if (!target || !target.closest || !target.closest('#onetime-form')) return;
-					if (!evt.detail || !evt.detail.successful) return;
-					confirmAdd();
-				});
-			}
-
-			if (window.rrPrice) applyPrice(window.rrPrice.get());
-			sync();
-		})();
-	</script>
-}
-
-// priceControllerScript owns the price tag. Both the variant pills and the
-// subscribe frequency options move the price, and they used to each rewrite
-// #price-display directly — which lost the other's contribution (picking a
-// variant wiped the subscription discount) and dropped the data-base-price
-// attribute the next update read back, freezing the price after one change.
-// One controller holds base/discount/quantity and renders from that.
-templ priceControllerScript() {
-	<script>
-		(function() {
-			var display = document.getElementById('price-display');
-			if (!display) return;
-
-			var state = {
-				base: parseInt(display.dataset.basePrice, 10) || 0,
-				discount: 0,
-				qty: 1,
-				mode: 'onetime'
-			};
-
-			function formatCents(cents) { return '$' + (cents / 100).toFixed(2); }
-			function unitCents() { return Math.round(state.base * (100 - state.discount) / 100); }
-
-			function render() {
-				var unit = unitCents();
-				// Per-unit price with an explicit "× N" multiplier rather than the
-				// qty-multiplied total — "2 × $18.00", never "2 × $36.00".
-				var qtySuffix = state.qty > 1
-					? ' <span class="font-oswald text-ink-soft text-base">× ' + state.qty + '</span>'
-					: '';
-				if (state.discount > 0) {
-					display.innerHTML = '<span class="font-special text-chrome-deep text-lg line-through">' + formatCents(state.base) + '</span>' +
-						' <span class="font-special text-rust text-2xl sm:text-3xl leading-none">' + formatCents(unit) + '</span>' + qtySuffix;
-				} else {
-					display.innerHTML = '<span class="font-special text-ink text-2xl sm:text-3xl leading-none">' + formatCents(unit) + '</span>' + qtySuffix;
-				}
-				display.dataset.basePrice = String(state.base);
-				document.dispatchEvent(new CustomEvent('rr:price', { detail: window.rrPrice.get() }));
-			}
-
-			window.rrPrice = {
-				setBase: function(cents) {
-					if (typeof cents !== 'number' || isNaN(cents)) return;
-					state.base = cents;
-					render();
-				},
-				setDiscount: function(pct) { state.discount = pct || 0; render(); },
-				setQuantity: function(qty) { state.qty = qty || 1; render(); },
-				setMode: function(mode) { state.mode = mode; render(); },
-				get: function() {
-					return {
-						base: state.base,
-						discount: state.discount,
-						qty: state.qty,
-						mode: state.mode,
-						unit: unitCents(),
-						formatted: formatCents(unitCents())
-					};
-				}
-			};
-
-			render();
-		})();
-	</script>
-}
-
-templ optionPillGroup(opt OptionWithValues, defaultIDs map[string]bool) {
-	<fieldset>
-		<legend class="font-oswald font-bold text-ink text-[11px] mb-3 block" style="letter-spacing:0.2em; text-transform:uppercase;">{ opt.Option.Name }</legend>
-		<div class="flex flex-wrap gap-2" data-option-id={ opt.Option.ID.String() } role="radiogroup" aria-label={ opt.Option.Name }>
-			for i, val := range opt.Values {
-				<button
-					type="button"
-					class={ "option-pill " + optionPillClasses(pillActive(val, opt.Values, defaultIDs, i)) }
-					data-option-id={ opt.Option.ID.String() }
-					data-value-id={ val.ID.String() }
-					aria-pressed={ fmt.Sprintf("%t", pillActive(val, opt.Values, defaultIDs, i)) }
-				>
-					{ val.Value }
-				</button>
-			}
-		</div>
-	</fieldset>
-}
 
 // bagSizesSentence reads the pack sizes out in words: "Three, four, or six
 // 12oz bags." Numbers past twelve stay as digits.
@@ -992,8 +494,14 @@ templ productNavPair(prev *ProductNav, next *ProductNav, roastBased bool) {
 			}
 		</h2>
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-8">
-			@productNavCard(prev, false, roastBased)
-			@productNavCard(next, true, roastBased)
+			if prev != nil {
+				@productNavCard(prev, false, roastBased)
+			}
+			if next != nil {
+				<div class={ templ.KV("sm:col-start-2", prev == nil) }>
+					@productNavCard(next, true, roastBased)
+				</div>
+			}
 		</div>
 	</nav>
 }
@@ -1136,54 +644,13 @@ func defaultOptionValueIDSet(variants []VariantWithPrice, variantMap map[string]
 	return set
 }
 
-// pillActive picks which option pill is initially active: the default variant's
-// value when this option group has one, otherwise the first pill.
-func pillActive(val domain.ProductOptionValue, values []domain.ProductOptionValue, defaultIDs map[string]bool, i int) bool {
-	if defaultIDs[val.ID.String()] {
-		return true
-	}
-	for _, v := range values {
-		if defaultIDs[v.ID.String()] {
-			return false
-		}
-	}
-	return i == 0
-}
 
-// subscribeSaveLabel is the line under the Subscribe tab. Every plan takes the
-// same 10% today, and the marketing spec says "Save 10%", once: "up to" would
-// promise more on some cadence than any gives. If the plans ever differ again
-// the line goes back to the top rate, with "up to" in front of it.
-func subscribeSaveLabel(plans []domain.SubscriptionPlan) string {
-	if len(plans) == 0 {
-		return ""
-	}
-	lo, hi := -1, 0
-	for _, p := range plans {
-		if lo < 0 || p.DiscountPct < lo {
-			lo = p.DiscountPct
-		}
-		if p.DiscountPct > hi {
-			hi = p.DiscountPct
-		}
-	}
-	if lo == hi {
-		return fmt.Sprintf("Save %d%%", hi)
-	}
-	return fmt.Sprintf("Save up to %d%%", hi)
-}
 
 func variantMapJSON(m map[string]VariantOptionEntry) string {
 	b, _ := json.Marshal(m)
 	return string(b)
 }
 
-func optionPillClasses(selected bool) string {
-	if selected {
-		return "inline-flex items-center min-h-11 font-oswald font-bold text-[11px] text-paper bg-rust border-2 border-ink px-4 py-2 transition-colors"
-	}
-	return "inline-flex items-center min-h-11 font-oswald font-bold text-[11px] text-ink bg-cream-hi border-2 border-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-}
 
 func subscriptionIntervalLabel(interval domain.SubscriptionInterval, count int) string {
 	switch interval {
@@ -1206,287 +673,7 @@ func subscriptionIntervalLabel(interval domain.SubscriptionInterval, count int) 
 	}
 }
 
-templ optionSelectionScript(variantMap map[string]VariantOptionEntry) {
-	<script data-variant-map={ variantMapJSON(variantMap) }>
-		(function() {
-			var scriptEl = document.querySelector('script[data-variant-map]');
-			var variantMap = JSON.parse(scriptEl.dataset.variantMap);
-			var activeCls = 'option-pill inline-flex items-center min-h-11 font-oswald font-bold text-[11px] text-paper bg-rust border-2 border-ink px-4 py-2 transition-colors';
-			var inactiveCls = 'option-pill inline-flex items-center min-h-11 font-oswald font-bold text-[11px] text-ink bg-cream-hi border-2 border-ink px-4 py-2 hover:bg-paper-warm transition-colors';
-			var disabledCls = 'option-pill inline-flex items-center min-h-11 font-oswald font-bold text-[11px] text-ink/40 bg-cream-hi border-2 border-ink/30 px-4 py-2 line-through cursor-not-allowed';
 
-			document.querySelectorAll('.option-pill').forEach(function(btn) {
-				btn.addEventListener('click', function() {
-					if (btn.disabled) return;
-					var optionId = btn.dataset.optionId;
-					document.querySelectorAll('.option-pill[data-option-id="' + optionId + '"]').forEach(function(b) {
-						b.setAttribute('aria-pressed', 'false');
-					});
-					btn.setAttribute('aria-pressed', 'true');
-					refreshOptionStates();
-				});
-			});
-
-			// setPillEnabled toggles the disabled visual + HTML state on a pill.
-			// When enabling, the existing aria-pressed state determines active vs inactive class.
-			function setPillEnabled(pill, enabled) {
-				if (enabled) {
-					pill.disabled = false;
-					pill.removeAttribute('aria-disabled');
-					var isActive = pill.getAttribute('aria-pressed') === 'true';
-					pill.className = isActive ? activeCls : inactiveCls;
-				} else {
-					pill.disabled = true;
-					pill.setAttribute('aria-disabled', 'true');
-					pill.setAttribute('aria-pressed', 'false');
-					pill.className = disabledCls;
-				}
-			}
-
-			// computeEnabledStates marks each pill enabled/disabled based on whether
-			// any variant exists that contains the pill's value AND the currently
-			// selected values in every other option group.
-			function computeEnabledStates() {
-				var selectedByGroup = {};
-				document.querySelectorAll('div[data-option-id]').forEach(function(group) {
-					var active = group.querySelector('.option-pill[aria-pressed="true"]');
-					if (active) selectedByGroup[group.dataset.optionId] = active.dataset.valueId;
-				});
-				document.querySelectorAll('div[data-option-id]').forEach(function(group) {
-					var optId = group.dataset.optionId;
-					group.querySelectorAll('.option-pill').forEach(function(pill) {
-						var valId = pill.dataset.valueId;
-						var ok = false;
-						for (var vid in variantMap) {
-							var ids = variantMap[vid].optionValueIDs;
-							if (ids.indexOf(valId) === -1) continue;
-							var allOthersOk = true;
-							for (var otherId in selectedByGroup) {
-								if (otherId === optId) continue;
-								if (ids.indexOf(selectedByGroup[otherId]) === -1) { allOthersOk = false; break; }
-							}
-							if (allOthersOk) { ok = true; break; }
-						}
-						setPillEnabled(pill, ok);
-					});
-				});
-			}
-
-			// correctInvalidSelections promotes the first enabled pill to active when
-			// the current selection in a group has just been disabled. Returns true
-			// if any selection was changed (caller should recompute).
-			function correctInvalidSelections() {
-				var fixed = false;
-				document.querySelectorAll('div[data-option-id]').forEach(function(group) {
-					var active = group.querySelector('.option-pill[aria-pressed="true"]');
-					if (active && !active.disabled) return;
-					var firstEnabled = group.querySelector('.option-pill:not([disabled])');
-					if (!firstEnabled) return;
-					firstEnabled.setAttribute('aria-pressed', 'true');
-					firstEnabled.className = activeCls;
-					fixed = true;
-				});
-				return fixed;
-			}
-
-			function refreshOptionStates() {
-				// Two-group case converges in ≤2 passes; cap at 4 as a safety net.
-				for (var i = 0; i < 4; i++) {
-					computeEnabledStates();
-					if (!correctInvalidSelections()) break;
-				}
-				resolveVariant();
-			}
-
-			function resolveVariant() {
-				var selected = [];
-				document.querySelectorAll('div[data-option-id]').forEach(function(group) {
-					var active = group.querySelector('.option-pill[aria-pressed="true"]');
-					if (active) selected.push(active.dataset.valueId);
-				});
-				if (selected.length === 0) return;
-				for (var vid in variantMap) {
-					var entry = variantMap[vid];
-					var ids = entry.optionValueIDs;
-					if (ids.length === selected.length && selected.every(function(s) { return ids.indexOf(s) !== -1; })) {
-						var input = document.getElementById('selected-variant-id');
-						if (input) input.value = vid;
-						// Hand the new base price to the price controller so any
-						// subscription discount and quantity still apply.
-						if (entry.price !== null && window.rrPrice) {
-							window.rrPrice.setBase(entry.price);
-						}
-						break;
-					}
-				}
-			}
-
-			refreshOptionStates();
-		})();
-	</script>
-}
-
-templ purchaseModeScript() {
-	<script>
-		(function() {
-			var mode = 'onetime';
-			var variantID = document.getElementById('selected-variant-id');
-			var qtyInput = document.getElementById('subscribe-quantity');
-			var qtyMinus = document.getElementById('subscribe-qty-minus');
-			var qtyPlus = document.getElementById('subscribe-qty-plus');
-
-			var activeTabCls = 'purchase-mode-btn border-2 border-ink bg-paper-warm p-4 text-left transition-all';
-			var inactiveTabCls = 'purchase-mode-btn border-2 border-ink bg-cream-hi p-4 text-left transition-all';
-
-			// Mode toggle
-			document.querySelectorAll('.purchase-mode-btn').forEach(function(btn) {
-				btn.addEventListener('click', function() {
-					mode = btn.dataset.mode;
-					document.querySelectorAll('.purchase-mode-btn').forEach(function(b) {
-						var isActive = b.dataset.mode === mode;
-						b.setAttribute('aria-selected', String(isActive));
-						b.className = isActive ? activeTabCls : inactiveTabCls;
-						if (isActive) {
-							b.style.boxShadow = 'var(--shadow-stamp-sm)';
-						} else {
-							b.style.boxShadow = '';
-						}
-					});
-					var onetimeForm = document.getElementById('onetime-form');
-					var subscribeForm = document.getElementById('subscribe-form');
-					var subscribeOptions = document.getElementById('subscribe-options');
-					if (window.rrPrice) window.rrPrice.setMode(mode);
-					if (mode === 'subscribe') {
-						onetimeForm.classList.add('hidden');
-						subscribeForm.classList.remove('hidden');
-						subscribeOptions.classList.remove('hidden');
-						updatePrice();
-					} else {
-						onetimeForm.classList.remove('hidden');
-						subscribeForm.classList.add('hidden');
-						subscribeOptions.classList.add('hidden');
-						resetPrice();
-					}
-				});
-			});
-
-			// Quantity controls
-			if (qtyMinus && qtyPlus && qtyInput) {
-				qtyMinus.addEventListener('click', function() {
-					var val = parseInt(qtyInput.value, 10) || 1;
-					if (val > 1) {
-						qtyInput.value = val - 1;
-						onQuantityChange();
-					}
-				});
-				qtyPlus.addEventListener('click', function() {
-					var val = parseInt(qtyInput.value, 10) || 1;
-					if (val < 10) {
-						qtyInput.value = val + 1;
-						onQuantityChange();
-					}
-				});
-				qtyInput.addEventListener('change', function() {
-					var val = parseInt(qtyInput.value, 10);
-					if (isNaN(val) || val < 1) qtyInput.value = 1;
-					else if (val > 10) qtyInput.value = 10;
-					onQuantityChange();
-				});
-				qtyInput.addEventListener('input', function() {
-					var val = parseInt(qtyInput.value, 10);
-					if (!isNaN(val) && val >= 1 && val <= 10) {
-						onQuantityChange();
-					}
-				});
-			}
-
-			function onQuantityChange() {
-				updateQtyButtons();
-				var checked = document.querySelector('.subscribe-frequency-option input:checked');
-				if (checked) {
-					var label = checked.closest('.subscribe-frequency-option');
-					updateSubscribeLink(label.dataset.planId);
-				}
-				if (mode === 'subscribe') updatePrice();
-			}
-
-			function updateQtyButtons() {
-				if (!qtyInput) return;
-				var val = parseInt(qtyInput.value, 10) || 1;
-				if (qtyMinus) qtyMinus.disabled = val <= 1;
-				if (qtyPlus) qtyPlus.disabled = val >= 10;
-			}
-
-			// Frequency selection
-			document.querySelectorAll('.subscribe-frequency-option').forEach(function(label) {
-				var radio = label.querySelector('input[type="radio"]');
-				radio.addEventListener('change', function() {
-					document.querySelectorAll('.subscribe-frequency-option').forEach(function(l) {
-						l.classList.remove('border-ink', 'bg-paper-warm');
-						l.classList.add('border-chrome-deep/40', 'bg-cream-hi');
-						l.style.boxShadow = '';
-					});
-					label.classList.remove('border-chrome-deep/40', 'bg-cream-hi');
-					label.classList.add('border-ink', 'bg-paper-warm');
-					label.style.boxShadow = 'var(--shadow-stamp-sm)';
-					updateSubscribeLink(label.dataset.planId);
-					updatePrice();
-				});
-			});
-
-			function getQuantity() {
-				return parseInt(qtyInput ? qtyInput.value : '1', 10) || 1;
-			}
-
-			var selectedPlanId = '';
-			function updateSubscribeLink(planId) {
-				selectedPlanId = planId;
-			}
-
-			var subscribeBtn = document.getElementById('subscribe-action');
-			if (subscribeBtn) {
-				subscribeBtn.addEventListener('click', function() {
-					var vid = variantID ? variantID.value : '';
-					var qty = getQuantity();
-					var pid = selectedPlanId;
-					if (!pid) {
-						var checked = document.querySelector('.subscribe-frequency-option input:checked');
-						if (checked) pid = checked.closest('.subscribe-frequency-option').dataset.planId;
-					}
-					// A fresh, one-line box — it does not append to whatever box
-					// somebody was already assembling in another tab.
-					if (pid) window.location.href = '/subscribe?line=' + encodeURIComponent(pid + ':' + vid + ':' + qty);
-				});
-			}
-
-			function updatePrice() {
-				if (!window.rrPrice) return;
-				var checked = document.querySelector('.subscribe-frequency-option input:checked');
-				var discount = 0;
-				if (checked) {
-					discount = parseInt(checked.closest('.subscribe-frequency-option').dataset.discount, 10) || 0;
-				}
-				window.rrPrice.setQuantity(getQuantity());
-				window.rrPrice.setDiscount(discount);
-			}
-
-			function resetPrice() {
-				if (!window.rrPrice) return;
-				window.rrPrice.setQuantity(1);
-				window.rrPrice.setDiscount(0);
-			}
-
-			// Auto-activate subscribe mode if ?mode=subscribe is present
-			var params = new URLSearchParams(window.location.search);
-			if (params.get('mode') === 'subscribe') {
-				var subscribeTab = document.querySelector('.purchase-mode-btn[data-mode="subscribe"]');
-				if (subscribeTab) subscribeTab.click();
-			}
-
-			updateQtyButtons();
-		})();
-	</script>
-}
 
 // productJSONLDScript returns <script type="application/ld+json"> tags with
 // Product and BreadcrumbList structured data.

@@ -551,9 +551,9 @@ templ productCardPaper(card ProductCard) {
 		<!-- Content -->
 		<div class="p-4 sm:p-5 flex flex-col gap-2">
 			<!-- Origin tag -->
-			if card.Coffee != nil && len(card.Coffee.Regions) > 0 {
+			if cardOriginLabel(card.Coffee) != "" {
 				<p class="font-oswald text-chrome-deep text-[10px] sm:text-[11px] font-semibold" style="letter-spacing:0.2em; text-transform:uppercase;">
-					{ card.Coffee.Regions[0] }
+					{ cardOriginLabel(card.Coffee) }
 				</p>
 			} else if card.Coffee != nil && validRoastLevel(card.Coffee.RoastLevel) {
 				<p class="font-oswald text-chrome-deep text-[10px] sm:text-[11px] font-semibold" style="letter-spacing:0.2em; text-transform:uppercase;">

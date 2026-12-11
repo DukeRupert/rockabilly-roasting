@@ -36,3 +36,11 @@ func promoHasAsterisk(banners []domain.PromoBanner) bool {
 	}
 	return false
 }
+
+// Preload is one <link rel="preload" as="image">, scoped by media so each
+// breakpoint fetches only its own file.
+type Preload struct {
+	Href  string
+	Type  string // e.g. "image/webp"; browsers skip types they can't use
+	Media string // e.g. "(max-width: 767px)"
+}

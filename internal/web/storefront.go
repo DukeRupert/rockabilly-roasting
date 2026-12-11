@@ -7,8 +7,8 @@ import (
 	"html"
 	"net/http"
 	"net/mail"
-	"strconv"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"

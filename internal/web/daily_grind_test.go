@@ -10,8 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/audit"
 	"github.com/dukerupert/hiri/internal/platform/auth"
+	"github.com/dukerupert/hiri/internal/platform/metrics"
+	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/store/sqlcgen"
 	"github.com/dukerupert/hiri/internal/testutil"
 )
@@ -127,6 +131,10 @@ func TestBagSizeHelpers(t *testing.T) {
 
 func TestSubscriptionsPageVariesOnHXRequest(t *testing.T) {
 	d := newSubscribeDeps(t)
+	// The page reads coffee attributes for every subscribable product. Other
+	// tests in this package commit products, so the handler reaches this
+	// whether or not this test made any.
+	d.AttributeService = app.NewAttributeService(store.NewAttributeStore(), audit.NewAuditWriter(), metrics.NewRegistry())
 	for _, hx := range []bool{false, true} {
 		r := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
 		if hx {

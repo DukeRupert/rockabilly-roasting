@@ -226,17 +226,24 @@ func TestOtherPagesKeepTheStrip(t *testing.T) {
 }
 
 func TestGrindAnswersReadThePlans(t *testing.T) {
+	// In the order the plans query returns them (by name), plus the
+	// dev-only plan, which never reaches a customer.
 	plans := []domain.SubscriptionPlan{
 		{Interval: domain.SubscriptionIntervalEvery14Days, DiscountPct: 15},
-		{Interval: domain.SubscriptionIntervalEvery7Days, DiscountPct: 15},
 		{Interval: domain.SubscriptionIntervalEvery30Days, DiscountPct: 15},
+		{Interval: domain.SubscriptionIntervalEvery2Minutes, DiscountPct: 15},
+		{Interval: domain.SubscriptionIntervalEvery7Days, DiscountPct: 15},
 	}
 	page := renderGrind(t, SubscriptionsPageProps{Plans: plans, Costs: GrindCosts{BagCents: 1800, DiscountPct: 15}})
 	assert.Contains(t, page, "Members get 15% off every bag.")
-	assert.Contains(t, page, "You choose: every 2 weeks, every week or every month.")
+	assert.Contains(t, page, "You choose: every week, every 2 weeks or every month.", "shortest first")
 	assert.NotContains(t, page, "10%")
 
 	assert.Equal(t, "Right now, every 2 weeks. Change it whenever you want.", grindCadenceAnswer(plans[:1]))
 	assert.Contains(t, grindMetaDescription(15), "15% off every bag")
 	assert.NotContains(t, grindMetaDescription(0), "%")
+	assert.NotContains(t, grindMetaDescription(0), "member pricing", "no saving claimed when there is none")
+	for _, qa := range grindFAQ(0, plans) {
+		assert.NotContains(t, qa.A, "Members", "no saving claimed when there is none")
+	}
 }

@@ -154,10 +154,10 @@ templ ProductContent(props ProductDetailProps) {
 										class={ "product-thumb aspect-square overflow-hidden bg-paper-warm border-2 cursor-pointer transition-all",
 											templ.KV("border-ink shadow-stamp-sm", i == 0),
 											templ.KV("border-chrome-deep/40 hover:border-ink", i != 0) }
-										aria-label={ "View " + m.AltText }
+										aria-label={ fmt.Sprintf("View image %d of %d", i+1, len(props.Media)) }
 										aria-pressed={ fmt.Sprintf("%t", i == 0) }
 										data-hero-src={ props.MediaConfig.ProductImageURL(m.R2Key, media.VariantHero) }
-										data-alt={ m.AltText }
+										data-alt={ productMediaAlt(props, i) }
 									>
 										<img
 											src={ props.MediaConfig.ProductImageURL(m.R2Key, media.VariantThumbnail) }

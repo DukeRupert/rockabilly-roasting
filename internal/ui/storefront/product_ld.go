@@ -8,10 +8,14 @@ import (
 )
 
 // sizeOption returns the product's bag-size option: the one named "Size" or
-// "Weight" (the catalog uses both), or nil when the product has none.
+// "Weight" (the catalog uses both), or nil when the product has none. A
+// "Grind Size" option is a grind, not a bag.
 func sizeOption(opts []OptionWithValues) *OptionWithValues {
 	for i := range opts {
 		name := strings.ToLower(opts[i].Option.Name)
+		if strings.Contains(name, "grind") {
+			continue
+		}
 		if strings.Contains(name, "size") || strings.Contains(name, "weight") {
 			return &opts[i]
 		}

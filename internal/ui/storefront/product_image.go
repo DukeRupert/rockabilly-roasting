@@ -30,6 +30,18 @@ func productImageAlt(props ProductDetailProps) string {
 	return title
 }
 
+// productMediaAlt is the alt text for the i-th product image, which the
+// thumbnail gallery swaps into the main image. The first image is the bag
+// (productImageAlt); any other keeps its stored alt text when that reads as
+// words, and otherwise borrows the bag's sentence, so clicking a thumbnail
+// can't put a file name back on the main image.
+func productMediaAlt(props ProductDetailProps, i int) string {
+	if i > 0 && i < len(props.Media) && strings.Contains(strings.TrimSpace(props.Media[i].AltText), " ") {
+		return props.Media[i].AltText
+	}
+	return productImageAlt(props)
+}
+
 // productMainImageURL is the main product image at the size the page shows it
 // (800x800). The page preloads the same URL, so the two must agree.
 func productMainImageURL(props ProductDetailProps) string {

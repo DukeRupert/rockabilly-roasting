@@ -118,3 +118,32 @@ func TestProductImageAlt(t *testing.T) {
 	mug.Media = []domain.ProductMedia{{AltText: "Black diner mug with the shield logo"}}
 	assert.Equal(t, "Black diner mug with the shield logo", productImageAlt(mug))
 }
+
+// The thumbnail gallery swaps each image's alt onto the main image, so a
+// stored file name must never reach it, not even by clicking the first
+// thumbnail back.
+func TestProductMediaAlt(t *testing.T) {
+	props := ProductDetailProps{
+		Product: &domain.Product{Title: "Chop Top"},
+		Coffee:  &CoffeeAttrs{RoastLevel: "dark"},
+		Media: []domain.ProductMedia{
+			{AltText: "White_Coffee_pkcyol-r0m1xj3w-4_large"},
+			{AltText: "IMG_2231"},
+			{AltText: "Chop Top beans in the cooling tray"},
+		},
+	}
+	bag := "Bag of Chop Top dark roast coffee from Rockabilly Roasting Co."
+	assert.Equal(t, bag, productMediaAlt(props, 0))
+	assert.Equal(t, bag, productMediaAlt(props, 1))
+	assert.Equal(t, "Chop Top beans in the cooling tray", productMediaAlt(props, 2))
+}
+
+func TestSizeOptionSkipsGrindSize(t *testing.T) {
+	opts := []OptionWithValues{
+		{Option: domain.ProductOption{Name: "Grind Size"}},
+		{Option: domain.ProductOption{Name: "Weight"}},
+	}
+	got := sizeOption(opts)
+	require.NotNil(t, got)
+	assert.Equal(t, "Weight", got.Option.Name)
+}

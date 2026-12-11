@@ -67,7 +67,7 @@ The subscribe page includes a secure payment form powered by Stripe. You will ne
 
 Your card is saved securely so future deliveries can be charged automatically. Rockabilly Roasting does not store your card number -- Stripe handles all payment security.
 
-**Have a coupon code?** Enter it in the box above the payment form and press **Apply**. A welcome code takes money off your first delivery only; every delivery after that is charged the plan's normal price. The summary shows the discount as its own line, and the **Charged today** total includes it. If the code can't be used, you'll see a message saying why, and the total is shown without it:
+**Have a code?** If you followed a link with a code in it, the code is already applied and shows as its own line. Otherwise tap **Have a code?** above the payment form, type it in and press **Apply**. A welcome code takes money off your first delivery only; every delivery after that is charged the plan's normal price. The summary shows the discount as its own line, and the **Charged today** total includes it. Under the total, a line like "Then $16.20 plus shipping every 2 weeks, starting Dec 26, 2026" says what each delivery after this one costs and when the next one is charged. If the code can't be used, you'll see a message saying why, and the total is shown without it:
 
 - "That code is for new Daily Grind members. This email already has a subscription with us." -- Welcome codes are for people who have never subscribed before.
 - "That code can't be used on a subscription." -- The code is for one-time orders. Use it at regular checkout instead.

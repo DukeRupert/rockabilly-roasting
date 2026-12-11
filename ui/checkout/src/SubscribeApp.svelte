@@ -104,6 +104,8 @@
   let couponName = $state('');
   let couponError = $state('');
   let couponSignInUrl = $state('');
+  // With no code applied, the code box stays folded behind "Have a code?".
+  let couponOpen = $state(false);
 
   // UI state
   let processing = $state(false);
@@ -475,7 +477,15 @@
     resetPaymentIntent();
   }
 
+  async function openCoupon() {
+    couponOpen = true;
+    await tick();
+    document.getElementById('subscribe-coupon-code')?.focus();
+  }
+
   function removeCoupon() {
+    // Back to the folded "Have a code?" link: no code, no box.
+    couponOpen = false;
     couponCode = '';
     couponName = '';
     couponError = '';
@@ -605,7 +615,7 @@
     <section class="space-y-3 mb-8">
       <div class="flex items-center justify-between">
         <h2 class="font-slab uppercase text-ink leading-[0.95]" style="font-size: clamp(1.5rem, 3vw, 1.875rem); letter-spacing:-0.005em;">
-          Your box
+          Your coffee
         </h2>
         {#if lines.length < 10}
           <button
@@ -872,15 +882,22 @@
                 Remove
               </button>
             </div>
+          {:else if !couponOpen}
+            <button
+              type="button"
+              onclick={openCoupon}
+              class="font-oswald font-bold text-rust text-xs underline underline-offset-4 hover:text-ink transition-colors"
+              style="letter-spacing:0.06em;"
+            >Have a code?</button>
           {:else}
             <div class="flex gap-2">
-              <label for="subscribe-coupon-code" class="sr-only">Coupon code</label>
+              <label for="subscribe-coupon-code" class="sr-only">Code</label>
               <input
                 id="subscribe-coupon-code"
                 type="text"
                 bind:value={couponInput}
                 onkeydown={handleCouponKeydown}
-                placeholder="Coupon code"
+                placeholder="Code"
                 autocomplete="off"
                 autocapitalize="characters"
                 spellcheck="false"
@@ -936,12 +953,12 @@
             <!-- Charge breakdown — what the card is actually charged today. -->
             <div class="border-2 border-ink bg-cream-hi p-4 sm:p-5 space-y-2">
               <div class="flex items-center justify-between font-oswald text-sm text-ink" style="letter-spacing:0.04em;">
-                <span>Your box</span>
+                <span>Today</span>
                 <span class="font-special">{formatCents(totals.subtotal)}</span>
               </div>
               {#if totals.discount_total > 0}
                 <div class="flex items-center justify-between font-oswald text-sm text-rust" style="letter-spacing:0.04em;">
-                  <span>{totals.discount_name || 'Discount'} · first order</span>
+                  <span>{totals.coupon_code ? `Code ${totals.coupon_code}` : totals.discount_name || 'Discount'} · first order</span>
                   <span class="font-special">−{formatCents(totals.discount_total)}</span>
                 </div>
               {/if}
@@ -965,8 +982,13 @@
                 <span class="uppercase" style="letter-spacing:0.08em;">Charged today</span>
                 <span class="font-special text-base">{formatCents(totals.amount)}</span>
               </div>
+              {#each totals.renewals ?? [] as r (r.plan_id)}
+                <p class="font-oswald text-ink text-sm pt-1" style="letter-spacing:0.04em;">
+                  Then {formatCents(r.amount)} plus shipping {r.every}, starting {r.starts}.
+                </p>
+              {/each}
               <p class="font-oswald text-chrome-deep text-xs pt-1" style="letter-spacing:0.04em;">
-                Auto-renews each delivery until you cancel. Manage it anytime from your account.
+                Pause, skip or cancel anytime from your account.
               </p>
             </div>
           {/if}
@@ -1001,7 +1023,7 @@
           </svg>
           Processing…
         {:else}
-          {totals ? `Subscribe · ${formatCents(totals.amount)}` : 'Subscribe'}
+          Start my Daily Grind
           <svg
             class="size-4"
             fill="none"

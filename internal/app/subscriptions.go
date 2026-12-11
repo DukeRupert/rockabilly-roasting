@@ -1163,12 +1163,13 @@ func intervalDays(interval domain.SubscriptionInterval, count int) int {
 }
 
 // NextRenewalDate previews when the first renewal charge would land for a
-// subscription started now on the given plan. Used by the subscribe page to
-// state the billing rhythm before the subscription exists; the real date is
-// stamped at payment-confirm time (CreateSubscription), which is approximately
-// now, so this is accurate to the cadence's granularity.
+// subscription started at from on the given plan: the same period end and
+// renewal anchor signup books (createSubscriptionRecord), so the pay step's
+// "starting [date]" names the day the renewal is booked for. The real date
+// is stamped at payment-confirm time, a moment later, so this is advisory
+// only across the anchor hour.
 func (s *SubscriptionService) NextRenewalDate(from time.Time, plan *domain.SubscriptionPlan) time.Time {
-	return nextPeriodEnd(from, plan.Interval, plan.IntervalCount)
+	return s.anchorRenewal(nextPeriodEnd(from, plan.Interval, plan.IntervalCount))
 }
 
 // anchorRenewalTime snaps a renewal timestamp forward to the next occurrence of

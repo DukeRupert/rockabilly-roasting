@@ -60,6 +60,17 @@ export interface SubscribePaymentIntentResponse {
   /** Set with coupon_notice when the code is for signed-in members. */
   coupon_sign_in_url?: string;
   lines: SubscribeLinePriced[];
+  /** After today: one entry per plan in the box, without today's code. */
+  renewals?: SubscribeRenewal[];
+}
+
+export interface SubscribeRenewal {
+  plan_id: string;
+  /** "every 2 weeks" */
+  every: string;
+  /** "Jan 8, 2027", in the shop's time zone. */
+  starts: string;
+  amount: number;
 }
 
 export interface SubscribeConfirmRequest {

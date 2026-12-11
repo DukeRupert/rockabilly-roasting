@@ -33,7 +33,7 @@ func coffeeTagStamps(c *CoffeeAttrs, classes ...any) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if tags := coffeeTags(c); len(tags) > 0 {
-			var templ_7745c5c3_Var2 = []any{"flex flex-wrap gap-1.5", classes}
+			var templ_7745c5c3_Var2 = []any{"flex flex-wrap gap-1.5", templ.Classes(classes...)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

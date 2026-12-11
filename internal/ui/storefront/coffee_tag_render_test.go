@@ -104,3 +104,20 @@ func TestCatalogCardShowsTheRealBagSize(t *testing.T) {
 	assert.False(t, strings.Contains(got, "12oz"), "no size known: show the price alone, never a guessed 12oz")
 	assert.False(t, strings.Contains(got, "$24.00 ·"), "no stray separator without a size")
 }
+
+// The wrapper's spacing classes reach the page as classes. Passing them on as
+// a bare []any once rendered "--templ-css-class-unknown-type" instead, which
+// no test caught because each only looked for the stamp text.
+func TestCoffeeTagStampsKeepTheirClasses(t *testing.T) {
+	got := renderTo(t, coffeeTagStamps(decafCoffee, "mt-1.5", templ.KV("sm:justify-end", true), templ.KV("hidden", false)))
+	assert.Contains(t, got, `class="flex flex-wrap gap-1.5 mt-1.5 sm:justify-end"`)
+	assert.False(t, strings.Contains(got, "unknown-type"))
+
+	for name, html := range map[string]string{
+		"cart line":    renderTo(t, CartContent(CartPageProps{Items: []CartItemDisplay{{ItemID: uuid.New(), ProductTitle: "Cascadia", ProductSlug: "cascadia", Quantity: 1, Coffee: decafCoffee}}})),
+		"product page": renderTo(t, ProductContent(ProductDetailProps{Product: &domain.Product{ID: uuid.New(), Title: "Cascadia", Slug: "cascadia"}, Coffee: decafCoffee})),
+		"nav card":     renderTo(t, productNavCard(&ProductNav{Title: "Cascadia", Slug: "cascadia", Coffee: decafCoffee}, true, true)),
+	} {
+		assert.False(t, strings.Contains(html, "unknown-type"), "%s: stamp classes render as classes", name)
+	}
+}

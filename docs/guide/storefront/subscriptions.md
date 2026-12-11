@@ -16,32 +16,16 @@ Key things to know:
 
 ---
 
-## Browsing Subscription Plans
+## The Daily Grind Page
 
-Visit the **Subscriptions** page (labeled "The Daily Grind" on the site) to see everything available.
+Visit **The Daily Grind** page (`/subscriptions`) to see what the club is and pick a coffee. From top to bottom:
 
-### Delivery Schedules
-
-At the top of the page, you will see the available delivery frequencies. Common options include:
-
-- **Weekly** (every 7 days)
-- **Every 2 weeks** (every 14 days)
-- **Every 3 weeks** (every 21 days)
-- **Monthly** (every 30 days)
-- **Every 2 months** (every 60 days)
-- **Every 3 months** (every 90 days)
-
-Every schedule takes the same 10% off every bag.
-
-### Available Coffees
-
-Below the delivery schedules, you will see all the coffees available for subscription. Each product card shows:
-
-- The coffee name and an image
-- The roast level (light to dark)
-- Tasting notes (e.g., chocolate, caramel, citrus)
-- The original price with a line through it and the discounted subscription price
-- A badge showing the discount
+- **The opening**: what The Daily Grind is, and a **Pick my first bag** button that jumps to the coffees. If you arrived with a working welcome or referral code, a line here tells you what your first bag costs ("First bag $8.10, not $18.00. Shipped free."), and a referral link names the member who sent it. The usual offer strip at the top of the site is off on this page.
+- **Pick your first bag**: three coffees to start with, each with a question to help you choose ("Drink it black and strong?") and its member price. Can't decide? The quiz link picks for you.
+- **Why it tastes different**: a short film of the roast, from green bean to your door. It only plays when you tap it.
+- **The math**: what a bag costs, what members pay, that there's no fee, and what shipping costs. Bigger bags are listed underneath.
+- **Questions people ask first**: straight answers about cancelling, skipping, how often it ships, freshness and when you're charged. Tap a question to open it.
+- **Five more**: the rest of the coffees you can subscribe to.
 
 Not every product is available as a subscription. If you do not see a coffee you like on this page, it may only be available as a one-time purchase in the main catalog.
 

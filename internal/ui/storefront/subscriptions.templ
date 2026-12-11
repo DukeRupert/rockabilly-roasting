@@ -28,11 +28,14 @@ type SubscriptionsPageProps struct {
 // whole page, the hero's; every other way forward is a card or a text link.
 templ SubscriptionsContent(props SubscriptionsPageProps) {
 	{{ starters, more := grindShelf(props.Products) }}
+	// The offer is in the hero here; the strip stays off on boosted
+	// navigation too, not only on a full load.
+	@layouts.HidePromoStripMarker()
 	@grindHero(props)
 	@grindStarters(starters, props.Offer, props.Costs)
 	@grindFilm(props.VideoBaseURL)
 	@grindMath(props.Costs, props.Offer)
-	@grindQuestions()
+	@grindQuestions(props.Costs.DiscountPct, props.Plans)
 	@grindMore(more, props.Offer)
 }
 
@@ -331,13 +334,13 @@ templ grindMathRow(label, value string, member bool) {
 // grindQuestions: tap to open, every answer in the HTML. "We email you a few
 // days before each one" and "What if I don't like it?" wait until the
 // renewal heads-up email and the promise exist.
-templ grindQuestions() {
+templ grindQuestions(pct int, plans []domain.SubscriptionPlan) {
 	<section class="-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper-warm border-y-2 border-ink" aria-labelledby="grind-faq">
 		<div class="relative mx-auto max-w-3xl px-6 sm:px-10 py-14 sm:py-20">
 			@grindEyebrow("Straight answers")
 			<h2 id="grind-faq" class="font-slab text-ink uppercase leading-[0.95] mt-2" style="font-size: clamp(1.75rem, 4vw, 2.75rem); letter-spacing:-0.005em;">Questions people ask first.</h2>
 			<div class="mt-8 border-2 border-ink bg-cream-hi divide-y-2 divide-ink">
-				for _, qa := range grindFAQ() {
+				for _, qa := range grindFAQ(pct, plans) {
 					<details class="group px-4 sm:px-5">
 						<summary class="flex items-center justify-between gap-4 py-4 cursor-pointer list-none font-oswald font-bold text-ink text-base sm:text-lg [&::-webkit-details-marker]:hidden">
 							{ qa.Q }
@@ -486,7 +489,7 @@ templ subscriptionProductCardPaper(card SubscriptionProductCard) {
 templ SubscriptionsPage(props SubscriptionsPageProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
 		Title:          "The Daily Grind Coffee Club | Coffee Subscription, Roasted to Order | Rockabilly Roasting Co.",
-		Description:    "The Daily Grind coffee club from Rockabilly Roasting Co. in Kennewick, WA. Roasted to order, 10% off every bag, no fee. Pause, skip or cancel anytime.",
+		Description:    grindMetaDescription(props.Costs.DiscountPct),
 		CartCount:      props.CartCount,
 		CanonicalURL:   props.CanonicalURL,
 		Preloads:       grindHeroPreloads(),

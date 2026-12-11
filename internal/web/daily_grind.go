@@ -16,8 +16,10 @@ import (
 	"github.com/dukerupert/hiri/internal/ui/storefront"
 )
 
-// grindReferenceSlug is the coffee the Daily Grind page's cost table quotes:
-// the first starter card. Its 12oz, 3 lb and 5 lb prices stand for "a bag".
+// grindReferenceSlug is the coffee the Daily Grind page's cost table quotes
+// (Chop Top, the first starter card). Its 12oz, 3 lb and 5 lb prices stand
+// for "a bag". If it is off sale or unpriced, the first priced card in
+// listing order stands in.
 const grindReferenceSlug = "chop-top"
 
 // grindCosts reads the cost table's figures from the catalog, the plans and

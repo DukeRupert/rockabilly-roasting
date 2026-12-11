@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strconv"
+	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -122,6 +123,11 @@ func (d *Deps) handleStorefrontHome(w http.ResponseWriter, r *http.Request) {
 					if priceErr == nil {
 						cards[i].BasePrice = &price.Amount
 					}
+					labels, labelErr := d.CatalogService.VariantOptionLabels(ctx, tx, v.ID)
+					if labelErr != nil {
+						return labelErr
+					}
+					cards[i].SizeLabel = bagSizeLabel(labels)
 					break
 				}
 			}
@@ -331,6 +337,11 @@ func (d *Deps) handleStorefrontCatalog(w http.ResponseWriter, r *http.Request) {
 						return priceErr
 					}
 					cards[i].BasePrice = &price.Amount
+					labels, labelErr := d.CatalogService.VariantOptionLabels(ctx, tx, v.ID)
+					if labelErr != nil {
+						return labelErr
+					}
+					cards[i].SizeLabel = bagSizeLabel(labels)
 					break
 				}
 			}
@@ -1168,7 +1179,41 @@ func buildProductNav(ctx context.Context, tx pgx.Tx, d *Deps, p domain.Product) 
 	if err == nil && len(media) > 0 {
 		nav.ThumbnailURL = d.MediaConfig.ProductImageURL(media[0].R2Key, mediapkg.VariantCard)
 	}
+	if vals, err := d.AttributeService.ListProductAttributeValues(ctx, tx, p.ID); err == nil {
+		nav.Coffee = buildCoffeeAttrs(vals)
+	}
 	return nav
+}
+
+// bagSizeRe matches a variant option label that names a bag size: "12oz",
+// "1lb", "5 lb", "340g".
+var bagSizeRe = regexp.MustCompile(`(?i)^\d+(\.\d+)?\s*(oz|lbs?|g|kg)$`)
+
+// bagSizeLabel picks the bag size out of a variant's option labels, which
+// come back in no fixed order ("espresso · 1lb", "12oz · whole bean"). It
+// returns "" when none of them is a size, so the card shows the price alone
+// rather than a size it can't vouch for.
+func bagSizeLabel(labels []string) string {
+	for _, l := range labels {
+		if l = strings.TrimSpace(l); bagSizeRe.MatchString(l) {
+			return l
+		}
+	}
+	return ""
+}
+
+// espressoOnly reports whether a coffee's brew methods are espresso and
+// nothing else, which is how Rev It Up (ground for espresso only) is tagged.
+func espressoOnly(methods []string) bool {
+	if len(methods) == 0 {
+		return false
+	}
+	for _, m := range methods {
+		if !strings.EqualFold(strings.TrimSpace(m), "espresso") {
+			return false
+		}
+	}
+	return true
 }
 
 // buildCoffeeAttrs converts product attribute values into a CoffeeAttrs for template rendering.
@@ -1229,6 +1274,14 @@ func buildCoffeeAttrs(vals []domain.ProductAttributeValue) *storefront.CoffeeAtt
 		case "brew-methods":
 			if len(v.Values) > 0 {
 				attrs.BrewMethods = v.Values
+				attrs.IsEspressoOnly = espressoOnly(v.Values)
+				found = true
+			}
+		case "is-decaf":
+			// Production's Coffee Profile set tags decaf with is-decaf; the
+			// caffeine-level case below is the name this code first read.
+			if v.BoolValue() {
+				attrs.IsDecaf = true
 				found = true
 			}
 		case "caffeine-level":

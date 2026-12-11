@@ -1003,6 +1003,16 @@ func (s *CatalogService) ListVariantOptionValues(ctx context.Context, tx pgx.Tx,
 	return vals, nil
 }
 
+// VariantOptionLabels returns a variant's option values ("12oz", "Whole
+// Bean") one per option, for callers that need a single one of them.
+func (s *CatalogService) VariantOptionLabels(ctx context.Context, tx pgx.Tx, variantID uuid.UUID) ([]string, error) {
+	labels, err := s.catalog.ListVariantOptionLabels(ctx, tx, variantID)
+	if err != nil {
+		return nil, fmt.Errorf("list variant option labels: %w", err)
+	}
+	return labels, nil
+}
+
 // VariantLabel returns the variant's option values joined for customer-facing
 // display — "Whole Bean · 12oz". Empty string when the variant has no options
 // (single-variant product), so callers can fall back to nothing rather than

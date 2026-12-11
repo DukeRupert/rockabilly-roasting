@@ -100,7 +100,8 @@ type ProductNav struct {
 	Title        string
 	Slug         string
 	ThumbnailURL string
-	RoastLevel   string // optional, drives the dot scale on roast-based pairs
+	RoastLevel   string       // optional, drives the dot scale on roast-based pairs
+	Coffee       *CoffeeAttrs // optional, for the DECAF / ESPRESSO ONLY stamps
 }
 
 templ ProductContent(props ProductDetailProps) {
@@ -188,6 +189,7 @@ templ ProductContent(props ProductDetailProps) {
 					<h1 class="font-slab text-ink uppercase leading-[0.92] mt-2" style="font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing:-0.005em;">
 						{ props.Product.Title }
 					</h1>
+					@coffeeTagStamps(props.Coffee, "mt-3")
 					<!-- Roast scale -->
 					if props.Coffee != nil && validRoastLevel(props.Coffee.RoastLevel) {
 						<div class="mt-5 flex items-center gap-3">
@@ -789,6 +791,7 @@ templ productNavCard(nav *ProductNav, forward bool, roastBased bool) {
 			<p class="font-slab text-ink uppercase leading-[1.0] mt-1.5 text-lg sm:text-xl group-hover:text-rust transition-colors truncate" style="letter-spacing:-0.005em;">
 				{ nav.Title }
 			</p>
+			@coffeeTagStamps(nav.Coffee, templ.KV("mt-1.5", true), templ.KV("sm:justify-end", forward))
 			if roastBased && validRoastLevel(nav.RoastLevel) {
 				<div class={ "mt-2 flex items-center gap-2", templ.KV("sm:justify-end", forward) }>
 					@roastDots(nav.RoastLevel, "small")

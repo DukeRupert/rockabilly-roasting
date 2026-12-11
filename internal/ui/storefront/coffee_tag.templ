@@ -1,0 +1,16 @@
+package storefront
+
+// coffeeTagStamps renders a coffee's DECAF / ESPRESSO ONLY stamps as live text,
+// or nothing when it carries neither. classes set the wrapper's spacing and
+// alignment for the surface it sits on.
+templ coffeeTagStamps(c *CoffeeAttrs, classes ...any) {
+	if tags := coffeeTags(c); len(tags) > 0 {
+		<p class={ "flex flex-wrap gap-1.5", classes }>
+			for _, tag := range tags {
+				<span class="inline-block font-oswald font-bold text-[10px] text-paper bg-ink border-2 border-ink px-2 py-0.5 leading-none" style="letter-spacing:0.16em; text-transform:uppercase;">
+					{ tag }
+				</span>
+			}
+		</p>
+	}
+}

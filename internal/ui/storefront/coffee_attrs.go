@@ -17,6 +17,7 @@ type CoffeeAttrs struct {
 	Finish         string   // e.g. "clean and crisp"
 	BrewMethods    []string // e.g. ["espresso", "pour-over"]
 	IsDecaf        bool
+	IsEspressoOnly bool // brewed as espresso and nothing else (Rev It Up)
 	IsSeasonal     bool
 	Certifications []string // e.g. ["organic", "fair-trade"]
 }
@@ -261,4 +262,22 @@ func placeholderTint(attrs *CoffeeAttrs) string {
 	default:
 		return ""
 	}
+}
+
+// coffeeTags returns the stamps a coffee carries on every surface it appears:
+// DECAF and ESPRESSO ONLY. The marketing spec makes these non-negotiable: one
+// surface showing Cascadia without DECAF is a launch fail, so every card,
+// line and page renders them through coffeeTagStamps.
+func coffeeTags(c *CoffeeAttrs) []string {
+	if c == nil {
+		return nil
+	}
+	var tags []string
+	if c.IsDecaf {
+		tags = append(tags, "Decaf")
+	}
+	if c.IsEspressoOnly {
+		tags = append(tags, "Espresso only")
+	}
+	return tags
 }

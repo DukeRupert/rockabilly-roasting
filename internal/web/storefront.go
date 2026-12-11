@@ -1061,7 +1061,6 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 		props.DefaultPlanID = popularPlan.String()
 	}
 
-	w.Header().Add("Vary", "HX-Request")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if IsHTMX(r) {
 		storefront.ProductContent(props).Render(ctx, w) //nolint:errcheck

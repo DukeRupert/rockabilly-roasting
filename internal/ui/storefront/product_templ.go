@@ -1329,9 +1329,10 @@ func defaultVariantID(variants []VariantWithPrice) string {
 }
 
 // defaultOptionValueIDSet returns the option-value IDs of the default variant.
-// Used to mark the initially-active option pill so the visual selection always
-// matches the variant_id the form submits (otherwise the customer can see "drip"
-// highlighted while the form posts the whole-bean variant — orders ship wrong).
+// buyRows uses it to pre-pick the default size chip, so the chip shown picked
+// always matches the variant_id the form submits (otherwise the customer could
+// see one size picked while the form posts another — orders ship wrong). Grind
+// is never pre-picked from it; see preselected.
 func defaultOptionValueIDSet(variants []VariantWithPrice, variantMap map[string]VariantOptionEntry) map[string]bool {
 	defaultID := defaultVariantID(variants)
 	if defaultID == "" {

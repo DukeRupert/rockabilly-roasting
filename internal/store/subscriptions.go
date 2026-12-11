@@ -79,11 +79,13 @@ func (s *SubscriptionStore) ListPlans(ctx context.Context, tx pgx.Tx) (_ []domai
 	return plans, nil
 }
 
-// CountActiveByPlan counts active subscriptions on each plan. The product
-// page starts its cadence dropdown on the most common one.
-func (s *SubscriptionStore) CountActiveByPlan(ctx context.Context, tx pgx.Tx) (_ map[uuid.UUID]int, err error) {
-	defer trackQuery(s.metrics, "subscriptions.count_active_by_plan", time.Now(), &err)
-	rows, err := tx.Query(ctx, `SELECT plan_id, count(*) FROM subscriptions WHERE status = $1 GROUP BY plan_id`, string(domain.SubscriptionStatusActive))
+// CountActiveMembersByPlan counts, for each plan, the customers with an
+// active subscription on it: members, not subscriptions, since the product
+// page says "Most members pick …". A customer with two coffees on one plan
+// counts once.
+func (s *SubscriptionStore) CountActiveMembersByPlan(ctx context.Context, tx pgx.Tx) (_ map[uuid.UUID]int, err error) {
+	defer trackQuery(s.metrics, "subscriptions.count_active_members_by_plan", time.Now(), &err)
+	rows, err := tx.Query(ctx, `SELECT plan_id, count(DISTINCT customer_id) FROM subscriptions WHERE status = $1 GROUP BY plan_id`, string(domain.SubscriptionStatusActive))
 	if err != nil {
 		return nil, fmt.Errorf("count active subscriptions by plan: %w", err)
 	}

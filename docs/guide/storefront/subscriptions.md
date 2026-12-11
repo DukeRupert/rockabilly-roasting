@@ -35,26 +35,28 @@ Not every product is available as a subscription. If you do not see a coffee you
 
 ### Step 1: Choose Your Coffee
 
-From the Subscriptions page, click on the coffee you want. This takes you to the product detail page with the subscription options already open.
+From the Daily Grind page, tap the coffee you want. This takes you to its product page with **The Daily Grind** already picked.
 
-You can also start from any subscribable product in the catalog. If a product supports subscriptions, you will see a "Subscribe & Save" section on its product page.
+You can also start from any coffee in the catalog. Under **How do you want it?**, pick **The Daily Grind** instead of **One bag**. If you arrived with a welcome or referral code, The Daily Grind is picked for you.
 
-### Step 2: Pick a Plan, Variant, and Quantity
+### Step 2: Pick a Size, Grind and Schedule
 
-On the product page, select:
+On the product page, choose:
 
-- **Variant** -- the specific option you want (for example, a 12oz bag or a 5 lb bag)
-- **Delivery frequency** -- how often you want it shipped (e.g., every 14 days, every 30 days)
-- **Quantity** -- how many bags per delivery (1 to 10)
+- **Size** -- for example a 12oz bag or a 5 lb bag
+- **Grind** -- whole bean, or ground for drip, French press or espresso. Nothing is picked for you, so the button reads **Pick a grind** until you choose. Espresso-only coffees have just the one grind, already picked.
+- **How often** -- every week up to every 3 months. It starts on the schedule most members use.
 
-The price updates automatically to show your discounted total. For example, if a bag normally costs $18.00 and your plan saves 10%, you will see $16.20 per bag.
+The price shows your member price beside the regular one. For example, if a bag normally costs $18.00 and members save 10%, you will see $16.20 a bag. With a code, it also shows what your first bag costs.
 
-### Step 3: Proceed to Subscribe
+The product page starts you on one bag per delivery. For more bags, or a second coffee, use **+ Add another item** on the Subscribe page.
 
-After making your selections, you are taken to the Subscribe page. This page shows a summary of your plan:
+### Step 3: Start My Daily Grind
 
-- The plan name and delivery frequency
-- Your quantity and total price per delivery
+Tap **Start my Daily Grind**. On a phone the button sits in a bar at the bottom of the screen. You are taken to the Subscribe page, which shows a summary of your plan:
+
+- The coffee, size and grind
+- How often it ships, and the price per delivery
 
 ### Step 4: Enter Payment Information
 

@@ -103,7 +103,8 @@ banned phrase comes back.
 - [x] One ship-time line: "1 to 3 business days" on the product trust line,
       cart small print and order confirmation. "let it rest" and "never more
       than a week old" are gone from home and /subscriptions
-- [x] "Save 10%" (was "Save up to 10%"): says "up to" only if plans differ
+- [x] "Save 10%" (was "Save up to 10%"). Since item 6 the product page
+      says the chosen cadence's own saving, never "up to"
 - [x] Help guides: no "15%", "save you more" or "2 lb"; the spec's opening
       block and H1 for /help/subscriptions; "pause instead if you might come
       back"; /help/shopping replaced with the spec's text, except "Tap a
@@ -165,13 +166,15 @@ banned phrase comes back.
       cadences, and "we email you a few days before" (false until item 7)
 
 ### 6. Product page and the subscribe step
-- [ ] Buy bar (from PR #44) with the spec's labels and price; no grind
-      preselected; cadence as a dropdown; no quantity stepper in Daily Grind
-      mode; Daily Grind preselected when arriving from /subscriptions, the
-      quiz or with a code
-- [ ] First-bag price on cards, the product choice and the buy bar when a
-      code applies
-- [ ] Per-coffee "one question" and the fixed lighter/darker order
+- [x] Buy bar (replaces PR #44's) with the spec's labels and price; no grind
+      preselected; cadence as a dropdown, starting on the members' favourite;
+      no quantity stepper; Daily Grind preselected from the /subscriptions
+      cards (?mode=subscribe) or with a code
+- [x] First-bag price on cards, the product choice and the buy bar when a
+      code takes money off; "First bag ships free." for a free-shipping-only
+      code
+- [x] Per-coffee "one question" and the fixed lighter/darker order. Rev It
+      Up has no question until "white coffee" is approved
 - [ ] Subscribe pay step: "Have a code?" link, "Then $X every [cadence],
       starting [date]", button "Start my Daily Grind", wallet buttons
 

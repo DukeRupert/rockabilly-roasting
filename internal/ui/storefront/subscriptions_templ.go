@@ -444,6 +444,7 @@ func SubscriptionsPage(props SubscriptionsPageProps) templ.Component {
 			Description:  "The Daily Grind coffee club from Rockabilly Roasting Co. in Kennewick, WA. Roasted to order, 10% off every bag, no fee. Pause, skip or cancel anytime.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
+			OGImage:      layouts.ShareImageDailyGrind,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

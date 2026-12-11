@@ -40,9 +40,12 @@ type StorefrontProps struct {
 	CartCount    int
 	CartURL      string // defaults to "/cart" if empty
 	CanonicalURL string // full URL, e.g. "https://rockabillyroasting.com/about"
-	OGImage      string // full URL to share image; falls back to logo
+	OGImage      string // share image: a full URL, or a /static path; defaults to the site's share image
 	OGType       string // "website", "product", etc.; defaults to "website"
 	PreloadImage string // <link rel=preload as=image> — set for LCP asset on above-the-fold images
+	// LocalBusiness adds the cafe's structured data (address, geo, hours).
+	// Home and About only: SEO step 38 keeps it off product and other pages.
+	LocalBusiness bool
 }
 
 func (p StorefrontProps) cartURL() string {
@@ -50,6 +53,34 @@ func (p StorefrontProps) cartURL() string {
 		return p.CartURL
 	}
 	return "/cart"
+}
+
+// Share images, 1200x630, one per page type (SEO step 45). Pages that have
+// their own pass one in OGImage; every other page gets the default.
+const (
+	ShareImageHome       = "/static/share/share-home-1200x630.jpg"
+	ShareImageDailyGrind = "/static/share/share-daily-grind-1200x630.jpg"
+	ShareImageAbout      = "/static/share/share-about-1200x630.jpg"
+	ShareImageDefault    = "/static/share/share-default-1200x630.jpg"
+)
+
+// ogImage is the page's share image as an absolute URL: social sites fetch
+// og:image from their own servers and won't resolve a relative path.
+func (p StorefrontProps) ogImage() string {
+	img := p.OGImage
+	if img == "" {
+		img = ShareImageDefault
+	}
+	if strings.HasPrefix(img, "/") {
+		return siteURL + img
+	}
+	return img
+}
+
+// ogImageIsShareCard reports whether the share image is one of ours, whose
+// size is known. A product photo's size isn't, so it states none.
+func (p StorefrontProps) ogImageIsShareCard() bool {
+	return p.OGImage == "" || strings.HasPrefix(p.OGImage, "/static/share/")
 }
 
 func (p StorefrontProps) ogType() string {
@@ -181,129 +212,25 @@ templ Storefront(props StorefrontProps) {
 				<meta property="og:url" content={ props.CanonicalURL }/>
 				<link rel="canonical" href={ props.CanonicalURL }/>
 			}
-			if props.OGImage != "" {
-				<meta property="og:image" content={ props.OGImage }/>
-			} else {
-				<meta property="og:image" content="/static/rockabilly-logo.png"/>
+			<meta property="og:image" content={ props.ogImage() }/>
+			if props.ogImageIsShareCard() {
+				<meta property="og:image:width" content="1200"/>
+				<meta property="og:image:height" content="630"/>
 			}
 			<meta property="og:site_name" content="Rockabilly Roasting Co."/>
 			<!-- Twitter Card -->
-			if props.OGImage != "" {
-				<meta name="twitter:card" content="summary_large_image"/>
-			} else {
-				<meta name="twitter:card" content="summary"/>
-			}
+			<meta name="twitter:card" content="summary_large_image"/>
 			<meta name="twitter:title" content={ props.fullTitle() }/>
 			if props.Description != "" {
 				<meta name="twitter:description" content={ props.Description }/>
 			}
-			if props.OGImage != "" {
-				<meta name="twitter:image" content={ props.OGImage }/>
-			} else {
-				<meta name="twitter:image" content="/static/rockabilly-logo.png"/>
-			}
-			<!-- JSON-LD: Organization -->
-			<script type="application/ld+json">
-			{
-				"@context": "https://schema.org",
-				"@type": "CafeOrCoffeeShop",
-				"name": "Rockabilly Roasting Co.",
-				"url": "https://rockabillyroasting.com",
-				"logo": "https://rockabillyroasting.com/static/rockabilly-logo.png",
-				"image": "https://rockabillyroasting.com/static/rockabilly-logo.png",
-				"telephone": "+1-509-492-0668",
-				"email": "info@rockabillyroasting.com",
-				"priceRange": "$",
-				"servesCuisine": "Coffee",
-				"address": {
-					"@type": "PostalAddress",
-					"streetAddress": "101 W. Kennewick Ave.",
-					"addressLocality": "Kennewick",
-					"addressRegion": "WA",
-					"postalCode": "99336",
-					"addressCountry": "US"
-				},
-				"geo": {
-					"@type": "GeoCoordinates",
-					"latitude": 46.2112,
-					"longitude": -119.1372
-				},
-				"openingHoursSpecification": [
-					{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"], "opens": "07:00", "closes": "14:00"},
-					{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "08:00", "closes": "16:00"}
-				],
-				"sameAs": [
-					"https://www.facebook.com/rockabillyroasting/",
-					"https://www.instagram.com/rockabillyroasting/"
-				],
-				"paymentAccepted": "Credit Card, Debit Card, Apple Pay, Google Pay",
-				"hasMerchantReturnPolicy": {
-					"@type": "MerchantReturnPolicy",
-					"applicableCountry": "US",
-					"returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
-				},
-				"shippingDetails": [
-					{
-						"@type": "OfferShippingDetails",
-						"shippingRate": {
-							"@type": "MonetaryAmount",
-							"value": 0,
-							"currency": "USD"
-						},
-						"shippingDestination": {
-							"@type": "DefinedRegion",
-							"addressCountry": "US"
-						},
-						"deliveryTime": {
-							"@type": "ShippingDeliveryTime",
-							"handlingTime": {
-								"@type": "QuantitativeValue",
-								"minValue": 1,
-								"maxValue": 3,
-								"unitCode": "DAY"
-							},
-							"transitTime": {
-								"@type": "QuantitativeValue",
-								"minValue": 2,
-								"maxValue": 5,
-								"unitCode": "DAY"
-							}
-						}
-					},
-					{
-						"@type": "OfferShippingDetails",
-						"shippingRate": {
-							"@type": "MonetaryAmount",
-							"value": 6,
-							"currency": "USD"
-						},
-						"shippingDestination": {
-							"@type": "DefinedRegion",
-							"addressCountry": "US"
-						},
-						"deliveryTime": {
-							"@type": "ShippingDeliveryTime",
-							"handlingTime": {
-								"@type": "QuantitativeValue",
-								"minValue": 1,
-								"maxValue": 3,
-								"unitCode": "DAY"
-							},
-							"transitTime": {
-								"@type": "QuantitativeValue",
-								"minValue": 2,
-								"maxValue": 5,
-								"unitCode": "DAY"
-							}
-						}
-					}
-				]
-			}
-			</script>
+			<meta name="twitter:image" content={ props.ogImage() }/>
+			<!-- JSON-LD: Organization everywhere; the cafe on pages that set LocalBusiness -->
+			@templ.Raw(structuredDataScripts(props))
 			if props.PreloadImage != "" {
 				<link rel="preload" as="image" href={ props.PreloadImage } fetchpriority="high"/>
 			}
-			<link rel="icon" type="image/svg+xml" href="/static/rockabilly-logo.svg"/>
+			<link rel="icon" href="/favicon.ico" sizes="32x32"/>
 			<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png"/>
 			<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png"/>
 			<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png"/>

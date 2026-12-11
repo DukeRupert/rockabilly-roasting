@@ -151,6 +151,11 @@ func NewRouter(deps *Deps) http.Handler {
 
 	// SEO files
 	mux.HandleFunc("GET /robots.txt", deps.handleRobotsTxt)
+	// Browsers ask for /favicon.ico at the root whatever the page says.
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFile(w, r, "internal/ui/assets/favicon.ico")
+	})
 	mux.HandleFunc("GET /sitemap.xml", deps.handleSitemapXML)
 
 	// Legacy WooCommerce URL redirects (pre-cutover paths). Both trailing-
@@ -873,6 +878,7 @@ func NewRouter(deps *Deps) http.Handler {
 	// Apply middleware stack (outermost runs first)
 	var handler http.Handler = metrics.RecordRoute(mux)
 	handler = redirectTrailingSlash(mux, handler) // /page/ -> /page; see trailing_slash.go
+	handler = varyHXRequest(handler)              // partial vs full page; see vary.go
 	handler = deps.withPromoBanners(handler)      // reads the session, so inside it
 	handler = deps.optionalCustomerSession(handler)
 	handler = capturePromoParam(handler) // ?promo=CODE links; see promo_code.go

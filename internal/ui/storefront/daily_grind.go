@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/dukerupert/hiri/internal/domain"
@@ -191,12 +192,12 @@ type grindQA struct{ Q, A string }
 // lines wait: "We email you a few days before each one" (no such email yet)
 // and "What if I don't like it?" (the promise isn't approved).
 func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
-	members := "Members save on every bag."
+	members := ""
 	if pct > 0 {
-		members = fmt.Sprintf("Members get %d%% off every bag.", pct)
+		members = fmt.Sprintf(" Members get %d%% off every bag.", pct)
 	}
 	qas := []grindQA{
-		{"What is The Daily Grind?", "The Daily Grind is the coffee club from Rockabilly Roasting Co. It's a coffee subscription: you pick a coffee and how often you want it, and we roast it to order in Kennewick, Washington and send it on that schedule. " + members},
+		{"What is The Daily Grind?", "The Daily Grind is the coffee club from Rockabilly Roasting Co. It's a coffee subscription: you pick a coffee and how often you want it, and we roast it to order in Kennewick, Washington and send it on that schedule." + members},
 		{"Can I cancel?", "Yes, anytime, from your account. Two clicks. No phone call. There's no minimum, so you can cancel after one bag."},
 		{"Can I skip a delivery or take a break?", "Yes. Skip up to six shipments or pause the whole thing from your account. You're only charged for coffee we send."},
 		{"How often does it ship?", grindCadenceAnswer(plans)},
@@ -209,12 +210,31 @@ func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
 	return qas
 }
 
-// grindCadenceAnswer lists the plans' cadences in words: "You choose: every
-// week, every 2 weeks or every month."
+// cadenceDays orders the cadences shortest first. The dev-only two-minute
+// plan has no place on a customer page and is left out.
+var cadenceDays = map[domain.SubscriptionInterval]int{
+	domain.SubscriptionIntervalEvery7Days:  7,
+	domain.SubscriptionIntervalEvery14Days: 14,
+	domain.SubscriptionIntervalEvery21Days: 21,
+	domain.SubscriptionIntervalEvery30Days: 30,
+	domain.SubscriptionIntervalEvery60Days: 60,
+	domain.SubscriptionIntervalEvery90Days: 90,
+}
+
+// grindCadenceAnswer lists the plans' cadences in words, shortest first:
+// "You choose: every week, every 2 weeks or every month." The plans query
+// sorts by name, which would read "every 2 weeks, …, every week".
 func grindCadenceAnswer(plans []domain.SubscriptionPlan) string {
+	sorted := make([]domain.SubscriptionPlan, 0, len(plans))
+	for _, p := range plans {
+		if _, ok := cadenceDays[p.Interval]; ok {
+			sorted = append(sorted, p)
+		}
+	}
+	sort.SliceStable(sorted, func(i, j int) bool { return cadenceDays[sorted[i].Interval] < cadenceDays[sorted[j].Interval] })
 	var names []string
 	seen := map[string]bool{}
-	for _, p := range plans {
+	for _, p := range sorted {
 		n := strings.ToLower(subscriptionIntervalLabel(p.Interval, p.IntervalCount))
 		if n == "" || seen[n] {
 			continue
@@ -233,11 +253,11 @@ func grindCadenceAnswer(plans []domain.SubscriptionPlan) string {
 
 // grindMetaDescription is the search snippet, with the live discount.
 func grindMetaDescription(pct int) string {
-	save := "member pricing"
+	save := ""
 	if pct > 0 {
-		save = fmt.Sprintf("%d%% off every bag", pct)
+		save = fmt.Sprintf(" %d%% off every bag,", pct)
 	}
-	return "The Daily Grind coffee club from Rockabilly Roasting Co. in Kennewick, WA. Roasted to order, " + save + ", no fee. Pause, skip or cancel anytime."
+	return "The Daily Grind coffee club from Rockabilly Roasting Co. in Kennewick, WA. Roasted to order," + save + " no fee. Pause, skip or cancel anytime."
 }
 
 // joinNotes lists tasting notes as a sentence fragment: "Berry, citrus, floral".

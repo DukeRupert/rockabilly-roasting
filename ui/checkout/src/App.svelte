@@ -403,6 +403,9 @@
       </div>
     {:else if cart}
         {#snippet orderSummary(scope: string)}
+          <!-- Only rendered inside the `cart` branch below; the guard is for the
+               type checker, which does not carry that narrowing into a snippet. -->
+          {#if cart}
             <ul class="divide-y-2 divide-ink/30">
               {#each cart.items as item}
                 <li class="py-3 flex items-start gap-3">
@@ -560,6 +563,7 @@
                 {formatCents(totals ? totals.amount : cart.subtotal)}
               </span>
             </div>
+          {/if}
         {/snippet}
 
         <!-- Mobile order summary. The sidebar only sticks at lg; on a phone it

@@ -41,7 +41,7 @@ templ HomeContent(props HomePageProps) {
 		<div class="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-24 sm:py-32 lg:py-40 min-h-[78vh] flex items-center">
 			<div class="max-w-2xl">
 				<p class="font-oswald font-semibold text-candle text-xs sm:text-sm mb-5" style="letter-spacing:0.28em; text-transform:uppercase;">
-					Kennewick, WA · Fresh Daily
+					Roasted to order · Kennewick, Washington · Est. 2014
 				</p>
 				<h1 class="font-slab text-paper uppercase leading-[0.9] tracking-tight" style="font-size: clamp(3rem, 8vw, 6rem); letter-spacing:-0.005em;">
 					Serious coffee<br/>
@@ -140,13 +140,13 @@ templ HomeContent(props HomePageProps) {
 								/>
 							}
 							if props.FeaturedProduct.Coffee != nil {
-								<!-- "FRESH WEEKLY" stamp, tilted, top-left corner — coffee only -->
+								<!-- "ROASTED TO ORDER" stamp, tilted, top-left corner — coffee only -->
 								<div class="absolute top-4 left-4 pointer-events-none">
 									<span
 										class="inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust"
 										style="letter-spacing:0.18em; text-transform:uppercase; transform:rotate(-6deg); outline:2px solid var(--color-rust); outline-offset:2px;"
 									>
-										Fresh Weekly
+										Roasted to order
 									</span>
 								</div>
 							}
@@ -216,15 +216,15 @@ templ HomeContent(props HomePageProps) {
 				<span class="font-script text-candle candle-flicker normal-case inline-block align-baseline" style="font-size:1.05em; letter-spacing:0;">grind.</span>
 			</h2>
 			<p class="font-oswald text-paper-warm text-base sm:text-lg leading-relaxed mt-6 max-w-xl mx-auto">
-				Pick the roast. Pick the cadence. We roast it, let it rest, and ship it at its peak — the way good coffee is meant to be enjoyed.
+				Pick a roast. Pick how often. We roast it and send it.
 			</p>
 			<!-- Three numbered value props, stamped like a menu -->
 			<ul class="grid sm:grid-cols-3 gap-10 sm:gap-8 mt-14 text-left">
 				<li class="flex items-start gap-4">
 					<span class="font-slab text-candle leading-none flex-shrink-0" style="font-size: 2.5rem;">01</span>
 					<div>
-						<p class="font-oswald font-bold text-paper text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">Roasted daily</p>
-						<p class="font-oswald text-paper-warm text-sm mt-1 leading-snug">Never pulled from a shelf. Never more than a week old.</p>
+						<p class="font-oswald font-bold text-paper text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">Roasted to order</p>
+						<p class="font-oswald text-paper-warm text-sm mt-1 leading-snug">On the drum, in house. No warehouse. No shelf.</p>
 					</div>
 				</li>
 				<li class="flex items-start gap-4">
@@ -285,7 +285,7 @@ templ HomeContent(props HomePageProps) {
 						</h2>
 					</div>
 					<p class="font-oswald text-ink-soft text-sm leading-relaxed max-w-xs">
-						Small batches, roasted daily. Pick your grind, pick your size, pick your day.
+						Small batches, roasted to order. Pick your grind, pick your size, pick your day.
 					</p>
 				</div>
 				<!-- Product grid -->

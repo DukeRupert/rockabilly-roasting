@@ -257,7 +257,7 @@ templ CatalogContent(props CatalogPageProps) {
 			<!-- Page heading -->
 			<div class="mb-8 sm:mb-10">
 				<p class="font-oswald text-chrome-deep text-xs font-semibold" style="letter-spacing:0.24em; text-transform:uppercase;">
-					Every bag roasted daily
+					Every bag roasted to order
 				</p>
 				<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mt-3">
 					<h1 class="font-slab text-ink uppercase leading-[0.92]" style="font-size: clamp(2.25rem, 5vw, 3.75rem); letter-spacing:-0.005em;">
@@ -1073,7 +1073,7 @@ func catalogItemListJSONLD(props CatalogPageProps) string {
 templ CatalogPage(props CatalogPageProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
 		Title:        "Fresh Roasted Coffee Beans, Whole Bean or Ground | Rockabilly Roasting Co.",
-		Description:  "Browse our collection of products",
+		Description:  "Eight coffees roasted to order in Kennewick, WA. Light to dark, plus a decaf and an espresso-only roast. Whole bean or ground. 12oz bags are $18.",
 		CartCount:    props.CartCount,
 		CanonicalURL: props.CanonicalURL,
 	}) {

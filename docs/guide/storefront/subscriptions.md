@@ -1,17 +1,17 @@
-# Coffee Subscriptions -- The Daily Grind
+# The Daily Grind: how it works
 
-Rockabilly Roasting offers a subscription service called **The Daily Grind**. When you subscribe, your favorite coffee is roasted fresh and shipped to you on a regular schedule. You save money on every bag, and you never have to worry about running out.
+The Daily Grind is our coffee subscription. Pick a coffee and how often you want it. We roast it to order and send it on that schedule, and you save 10% on every bag. There's no fee and no minimum. Change, skip, pause or cancel anytime from your account.
 
 ---
 
 ## What Is a Coffee Subscription?
 
-A subscription is a recurring coffee delivery. You pick a coffee, choose how often you want it delivered, and we handle the rest. We roast daily, and every bag is stamped with its roast date.
+A subscription is a recurring coffee delivery. You pick a coffee, choose how often you want it delivered, and we handle the rest. Your coffee is roasted to order before each shipment, and every bag is stamped with its roast date.
 
 Key things to know:
 
 - **No commitment.** You can pause, resume, or cancel anytime from your account.
-- **Subscribers save money.** The discount depends on the delivery frequency you choose. More frequent deliveries save you more.
+- **Subscribers save money.** You save 10% on every bag, on every schedule.
 - **Always fresh.** Every bag is roasted specifically for your shipment.
 
 ---
@@ -31,7 +31,7 @@ At the top of the page, you will see the available delivery frequencies. Common 
 - **Every 2 months** (every 60 days)
 - **Every 3 months** (every 90 days)
 
-Each schedule shows its discount -- for example, "SAVE 15%." The more frequently you order, the more you save.
+Every schedule takes the same 10% off every bag.
 
 ### Available Coffees
 
@@ -41,7 +41,7 @@ Below the delivery schedules, you will see all the coffees available for subscri
 - The roast level (light to dark)
 - Tasting notes (e.g., chocolate, caramel, citrus)
 - The original price with a line through it and the discounted subscription price
-- A badge showing the maximum discount available
+- A badge showing the discount
 
 Not every product is available as a subscription. If you do not see a coffee you like on this page, it may only be available as a one-time purchase in the main catalog.
 
@@ -59,7 +59,7 @@ You can also start from any subscribable product in the catalog. If a product su
 
 On the product page, select:
 
-- **Variant** -- the specific option you want (for example, a 12 oz bag or a 2 lb bag)
+- **Variant** -- the specific option you want (for example, a 12oz bag or a 5 lb bag)
 - **Delivery frequency** -- how often you want it shipped (e.g., every 14 days, every 30 days)
 - **Quantity** -- how many bags per delivery (1 to 10)
 
@@ -189,7 +189,7 @@ You can cancel at any time with no penalty.
 3. Click **Cancel**.
 4. Confirm by clicking **Yes, cancel**.
 
-After cancellation, no further orders or charges will occur. The cancellation date is recorded on your account. Cancelled subscriptions cannot be restarted -- if you change your mind later, you can set up a new subscription.
+After cancellation, no further orders or charges will occur. The cancellation date is recorded on your account. Cancelled subscriptions cannot be restarted (pause instead if you might come back). If you change your mind later, you can set up a new subscription.
 
 ---
 

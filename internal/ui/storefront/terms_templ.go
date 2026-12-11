@@ -118,7 +118,7 @@ func TermsContent(props TermsProps) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>We roast daily and typically ship within 1 to 3 business days. Delivery times depend on your location and the carrier. We aren't responsible for delays caused by the shipping carrier once a package has left our facility.</p><p>Risk of loss passes to you upon delivery. If a package is lost or damaged in transit, contact us and we'll work with the carrier to sort it out.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>We roast to order and typically ship within 1 to 3 business days. Delivery times depend on your location and the carrier. We aren't responsible for delays caused by the shipping carrier once a package has left our facility.</p><p>Risk of loss passes to you upon delivery. If a package is lost or damaged in transit, contact us and we'll work with the carrier to sort it out.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -140,7 +140,7 @@ func TermsContent(props TermsProps) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>Subscriptions renew automatically at the interval you select. You can pause, change, or cancel your subscription anytime from your account page. Changes take effect on your next billing cycle.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>Subscriptions renew automatically at the interval you select. The price is shown before you pay. You're charged when you sign up, then on each scheduled order date. You can pause, change, or cancel your subscription anytime from your account page, and there's no fee to cancel. Changes take effect on your next billing cycle.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -166,7 +166,7 @@ func TermsContent(props TermsProps) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p>Offers marked with an asterisk (*) come with these limits:</p><ul class=\"list-disc pl-6 space-y-2\"><li>Percentage-off offers take off at most a set dollar amount per order. Our new-member welcome offer and Daily Grind referral codes take off up to $30. Our members' holiday gift offer takes off up to $50.</li><li>Codes for a first subscription order apply to that first box only, never to renewals. When the offer includes free shipping, it covers that first box only.</li><li>Each offer can be used once per customer, and only one code can be used per order. Codes can't be exchanged for cash.</li><li>A Daily Grind member earns a free bag for each friend who pays for a first subscription order with the member's code. If the friend's order is cancelled before the free bag goes out, the free bag is cancelled too.</li><li>We may end or change an offer at any time. Changes don't affect orders already placed.</li></ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p>Offers marked with an asterisk (*) come with these limits:</p><ul class=\"list-disc pl-6 space-y-2\"><li>Percentage-off offers take off at most a set dollar amount per order. Our new-member welcome offer and Daily Grind referral codes take off up to $30. Our members' holiday gift offer takes off up to $50.</li><li>Welcome and referral codes are for people who have never had a Daily Grind subscription. They apply to the first box only, never to renewals: every order after that is charged the normal member price. When the offer includes free shipping, it covers that first box only.</li><li>WELCOME50 runs through 11:59pm Pacific on December 31, 2026. GIFT20 is for current Daily Grind members, takes 20% off one extra one-time order, and runs through 11:59pm Pacific on December 21, 2026.</li><li>Each offer can be used once per customer, and only one code can be used per order. You can't use your own referral code. Codes can't be exchanged for cash.</li><li>A Daily Grind member earns a free bag for each friend who pays for a first subscription order with the member's code. If the friend's order is cancelled before the free bag goes out, the free bag is cancelled too.</li><li>We may end or change an offer at any time. Changes don't affect orders already placed.</li></ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

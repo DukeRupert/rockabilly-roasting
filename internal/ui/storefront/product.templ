@@ -131,13 +131,13 @@ templ ProductContent(props ProductDetailProps) {
 								class="absolute inset-0 h-full w-full object-cover object-center"
 							/>
 							if props.Coffee != nil {
-								<!-- "Fresh Weekly" stamp sticker — coffee only; a mug isn't roasted weekly -->
+								<!-- "Roasted to order" stamp sticker — coffee only; a mug isn't roasted -->
 								<div class="absolute top-4 left-4 pointer-events-none">
 									<span
 										class="inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust"
 										style="letter-spacing:0.18em; text-transform:uppercase; transform:rotate(-4deg); outline:2px solid var(--color-rust); outline-offset:2px;"
 									>
-										Fresh Weekly
+										Roasted to order
 									</span>
 								</div>
 							}
@@ -251,7 +251,7 @@ templ ProductContent(props ProductDetailProps) {
 									>
 										<span class="block font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.2em; text-transform:uppercase;">Subscribe</span>
 										<span class="block font-oswald text-rust text-xs font-semibold mt-1">
-											Save up to { fmt.Sprintf("%d%%", maxDiscount(props.SubscriptionPlans)) }
+											{ subscribeSaveLabel(props.SubscriptionPlans) }
 										</span>
 									</button>
 								</div>
@@ -462,9 +462,9 @@ templ ProductContent(props ProductDetailProps) {
 							<path d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" fill-rule="evenodd"></path>
 						</svg>
 						if props.Coffee != nil || props.DealersChoice {
-							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Roasted daily &middot; ships within 48 hours</p>
+							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Roasted to order. Out the door in 1 to 3 business days.</p>
 						} else {
-							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Ships within 48 hours</p>
+							<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Out the door in 1 to 3 business days.</p>
 						}
 					</div>
 				</div>
@@ -888,14 +888,27 @@ func pillActive(val domain.ProductOptionValue, values []domain.ProductOptionValu
 	return i == 0
 }
 
-func maxDiscount(plans []domain.SubscriptionPlan) int {
-	max := 0
+// subscribeSaveLabel is the line under the Subscribe tab. Every plan takes the
+// same 10% today, and the marketing spec says "Save 10%", once: "up to" would
+// promise more on some cadence than any gives. If the plans ever differ again
+// the line goes back to the top rate, with "up to" in front of it.
+func subscribeSaveLabel(plans []domain.SubscriptionPlan) string {
+	if len(plans) == 0 {
+		return ""
+	}
+	lo, hi := -1, 0
 	for _, p := range plans {
-		if p.DiscountPct > max {
-			max = p.DiscountPct
+		if lo < 0 || p.DiscountPct < lo {
+			lo = p.DiscountPct
+		}
+		if p.DiscountPct > hi {
+			hi = p.DiscountPct
 		}
 	}
-	return max
+	if lo == hi {
+		return fmt.Sprintf("Save %d%%", hi)
+	}
+	return fmt.Sprintf("Save up to %d%%", hi)
 }
 
 func variantMapJSON(m map[string]VariantOptionEntry) string {

@@ -47,7 +47,7 @@ On the product page, choose:
 - **Grind** -- whole bean, or ground for drip, French press or espresso. Nothing is picked for you, so the button reads **Pick a grind** until you choose. Espresso-only coffees have just the one grind, already picked.
 - **How often** -- every week up to every 3 months. It starts on the schedule most members use.
 
-The price shows your member price beside the regular one. For example, if a bag normally costs $18.00 and members save 10%, you will see $16.20 a bag. With a code, it also shows what your first bag costs.
+The price shows your member price beside the regular one. For example, if a bag normally costs $18.00 and members save 10%, you will see $16.20 a bag. With a code that takes money off, it also shows what your first bag costs; a code that only covers shipping says "First bag ships free." instead.
 
 The product page starts you on one bag per delivery. For more bags, or a second coffee, use **+ Add another item** on the Subscribe page.
 

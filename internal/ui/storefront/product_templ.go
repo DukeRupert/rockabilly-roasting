@@ -182,7 +182,7 @@ func ProductContent(props ProductDetailProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if props.Coffee != nil {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<!-- \"Fresh Weekly\" stamp sticker — coffee only; a mug isn't roasted weekly --> <div class=\"absolute top-4 left-4 pointer-events-none\"><span class=\"inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust\" style=\"letter-spacing:0.18em; text-transform:uppercase; transform:rotate(-4deg); outline:2px solid var(--color-rust); outline-offset:2px;\">Fresh Weekly</span></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<!-- \"Roasted to order\" stamp sticker — coffee only; a mug isn't roasted --> <div class=\"absolute top-4 left-4 pointer-events-none\"><span class=\"inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust\" style=\"letter-spacing:0.18em; text-transform:uppercase; transform:rotate(-4deg); outline:2px solid var(--color-rust); outline-offset:2px;\">Roasted to order</span></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -508,14 +508,14 @@ func ProductContent(props ProductDetailProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(props.SubscriptionPlans) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<!-- Mode toggle tabs --> <div class=\"grid grid-cols-2 gap-3\" id=\"purchase-mode-toggle\" role=\"tablist\" aria-label=\"Purchase type\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" aria-controls=\"onetime-form\" data-mode=\"onetime\" class=\"purchase-mode-btn border-2 border-ink bg-paper-warm p-4 text-left transition-all\" style=\"box-shadow: var(--shadow-stamp-sm);\"><span class=\"block font-oswald font-bold text-ink text-[11px]\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">One-time</span> <span class=\"block font-oswald text-chrome-deep text-xs mt-1\">Single bag, one-off</span></button> <button type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"subscribe-form\" data-mode=\"subscribe\" class=\"purchase-mode-btn border-2 border-ink bg-cream-hi p-4 text-left transition-all\"><span class=\"block font-oswald font-bold text-ink text-[11px]\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subscribe</span> <span class=\"block font-oswald text-rust text-xs font-semibold mt-1\">Save up to ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<!-- Mode toggle tabs --> <div class=\"grid grid-cols-2 gap-3\" id=\"purchase-mode-toggle\" role=\"tablist\" aria-label=\"Purchase type\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" aria-controls=\"onetime-form\" data-mode=\"onetime\" class=\"purchase-mode-btn border-2 border-ink bg-paper-warm p-4 text-left transition-all\" style=\"box-shadow: var(--shadow-stamp-sm);\"><span class=\"block font-oswald font-bold text-ink text-[11px]\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">One-time</span> <span class=\"block font-oswald text-chrome-deep text-xs mt-1\">Single bag, one-off</span></button> <button type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"subscribe-form\" data-mode=\"subscribe\" class=\"purchase-mode-btn border-2 border-ink bg-cream-hi p-4 text-left transition-all\"><span class=\"block font-oswald font-bold text-ink text-[11px]\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subscribe</span> <span class=\"block font-oswald text-rust text-xs font-semibold mt-1\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var20 string
-				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d%%", maxDiscount(props.SubscriptionPlans)))
+				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(subscribeSaveLabel(props.SubscriptionPlans))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 262, Col: 81}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 262, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 				if templ_7745c5c3_Err != nil {
@@ -684,12 +684,12 @@ func ProductContent(props ProductDetailProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if props.Coffee != nil || props.DealersChoice {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Roasted daily &middot; ships within 48 hours</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Roasted to order. Out the door in 1 to 3 business days.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Ships within 48 hours</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "<p class=\"font-oswald text-ink-soft text-sm\" style=\"letter-spacing:0.04em;\">Out the door in 1 to 3 business days.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1758,14 +1758,27 @@ func pillActive(val domain.ProductOptionValue, values []domain.ProductOptionValu
 	return i == 0
 }
 
-func maxDiscount(plans []domain.SubscriptionPlan) int {
-	max := 0
+// subscribeSaveLabel is the line under the Subscribe tab. Every plan takes the
+// same 10% today, and the marketing spec says "Save 10%", once: "up to" would
+// promise more on some cadence than any gives. If the plans ever differ again
+// the line goes back to the top rate, with "up to" in front of it.
+func subscribeSaveLabel(plans []domain.SubscriptionPlan) string {
+	if len(plans) == 0 {
+		return ""
+	}
+	lo, hi := -1, 0
 	for _, p := range plans {
-		if p.DiscountPct > max {
-			max = p.DiscountPct
+		if lo < 0 || p.DiscountPct < lo {
+			lo = p.DiscountPct
+		}
+		if p.DiscountPct > hi {
+			hi = p.DiscountPct
 		}
 	}
-	return max
+	if lo == hi {
+		return fmt.Sprintf("Save %d%%", hi)
+	}
+	return fmt.Sprintf("Save up to %d%%", hi)
 }
 
 func variantMapJSON(m map[string]VariantOptionEntry) string {
@@ -1829,7 +1842,7 @@ func optionSelectionScript(variantMap map[string]VariantOptionEntry) templ.Compo
 		var templ_7745c5c3_Var70 string
 		templ_7745c5c3_Var70, templ_7745c5c3_Err = templ.ResolveAttributeValue(variantMapJSON(variantMap))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 1194, Col: 54}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 1207, Col: 54}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var70)
 		if templ_7745c5c3_Err != nil {

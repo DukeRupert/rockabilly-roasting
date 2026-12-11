@@ -22,31 +22,32 @@ import (
 // Seeded on 2026-12-01 from the last commit to each page's source, then
 // moved to 2026-12-04 with #91, which rewrote each page's <title> and many
 // descriptions. Later copy changes moved single pages on from there (#98:
-// /privacy and /help/checkout, for the checkout email box).
+// /privacy and /help/checkout, for the checkout email box; 2026-12-11:
+// "roasted to order", the ship-time line, and the help guides' numbers).
 //
 // TestSitemapEveryPageHasLastMod fails if a sitemap page has no entry.
 var pageLastMod = map[string]string{
-	"/":              "2026-12-04", // home.templ
-	"/catalog":       "2026-12-04", // catalog.templ
-	"/subscriptions": "2026-12-04", // subscriptions.templ
+	"/":              "2026-12-11", // home.templ
+	"/catalog":       "2026-12-11", // catalog.templ
+	"/subscriptions": "2026-12-11", // subscriptions.templ
 	"/quiz":          "2026-12-04", // quiz.templ
 	"/wholesale":     "2026-12-04", // wholesale.templ
 	"/about":         "2026-12-04", // about.templ
 	"/help":          "2026-12-04", // help.templ
-	"/shipping":      "2026-12-04", // shipping.templ
+	"/shipping":      "2026-12-11", // shipping.templ
 	"/privacy":       "2026-12-06", // privacy.templ
-	"/terms":         "2026-12-04", // terms.templ
+	"/terms":         "2026-12-11", // terms.templ
 
-	"/help/shopping":      "2026-12-04", // docs/guide/storefront/shopping.md
+	"/help/shopping":      "2026-12-11", // docs/guide/storefront/shopping.md
 	"/help/checkout":      "2026-12-06", // docs/guide/storefront/checkout.md
-	"/help/subscriptions": "2026-12-04", // docs/guide/storefront/subscriptions.md
+	"/help/subscriptions": "2026-12-11", // docs/guide/storefront/subscriptions.md
 	"/help/account":       "2026-12-04", // docs/guide/storefront/account.md
 }
 
 // productPageLastMod is the date product.templ's shared copy last changed.
 // A product page's lastmod is the later of this and the product's own
 // UpdatedAt, since either one changes what the page says.
-const productPageLastMod = "2026-12-04" // #91: product titles and descriptions
+const productPageLastMod = "2026-12-11" // the trust line, the stamp and "Save 10%"
 
 // sitemapStaticPaths lists the static pages in the sitemap, in order.
 // Cart, checkout, account and code URLs are deliberately absent.

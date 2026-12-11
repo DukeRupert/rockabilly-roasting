@@ -243,8 +243,8 @@ templ buyBoxScript() {
 				if (state.added) return 'Added. Checkout (' + state.count + ')';
 				if (!r.variant || r.base === null) return 'Pick a ' + (r.missing || 'grind');
 				if (m !== 'grind') return 'Add to cart · ' + fmt(r.base);
-				var mem = member(r.base, pct);
-				return offer ? 'Start my Daily Grind · ' + fmt(mem - amountOff(mem)) + ' today' : 'Start my Daily Grind · ' + fmt(mem);
+				var mem = member(r.base, pct), off = amountOff(mem);
+				return off > 0 ? 'Start my Daily Grind · ' + fmt(mem - off) + ' today' : 'Start my Daily Grind · ' + fmt(mem);
 			}
 			function render() {
 				refreshChips();
@@ -262,9 +262,11 @@ templ buyBoxScript() {
 				if (one) one.textContent = fmt(r.base);
 				var line = box.querySelector('[data-grind-line]');
 				if (line) {
-					line.textContent = offer
-						? 'First bag ' + fmt(mem - amountOff(mem)) + ', then ' + fmt(mem) + ' a bag. Cancel anytime.'
-						: fmt(mem) + ' a bag.' + (pct > 0 ? ' Save ' + pct + '%.' : '') + ' Cancel anytime.';
+					// Same words as dailyGrindChoiceLine.
+					var takeOff = amountOff(mem);
+					line.textContent = takeOff > 0
+						? 'First bag ' + fmt(mem - takeOff) + ', then ' + fmt(mem) + ' a bag. Cancel anytime.'
+						: fmt(mem) + ' a bag.' + (pct > 0 ? ' Save ' + pct + '%.' : '') + (offer && offer.ship ? ' First bag ships free.' : '') + ' Cancel anytime.';
 				}
 				var tag = document.getElementById('price-display');
 				if (tag) {
@@ -308,25 +310,29 @@ templ buyBoxScript() {
 					state.count = m ? parseInt(m[1], 10) : state.count + 1;
 					state.added = true;
 					render();
-					var badge = document.getElementById('cart-badge');
-					if (badge && evt.detail.xhr) badge.outerHTML = evt.detail.xhr.responseText;
+					// The badge itself is swapped by htmx (hx-swap-oob).
 				});
 			}
 
-			// The bar steps aside once the footer is on screen.
-			if (!window.__rrBuyBarFooter && 'IntersectionObserver' in window) {
+			// The bar steps aside once the footer is on screen. On a direct
+			// load this script runs before the footer is parsed (it comes
+			// after #main-content), so wait for the document when it isn't
+			// there yet; after an hx-boost swap it already is.
+			function watchFooter() {
+				if (window.__rrBuyBarFooter || !('IntersectionObserver' in window)) return;
 				var footer = document.querySelector('footer');
-				if (footer) {
-					window.__rrBuyBarFooter = new IntersectionObserver(function(entries) {
-						var bar = document.getElementById('mobile-buy-bar');
-						if (!bar) return;
-						var showing = entries[0] && entries[0].isIntersecting;
-						bar.classList.toggle('translate-y-full', showing);
-						bar.toggleAttribute('inert', showing);
-					});
-					window.__rrBuyBarFooter.observe(footer);
-				}
+				if (!footer) return;
+				window.__rrBuyBarFooter = new IntersectionObserver(function(entries) {
+					var bar = document.getElementById('mobile-buy-bar');
+					if (!bar) return;
+					var showing = entries[0] && entries[0].isIntersecting;
+					bar.classList.toggle('translate-y-full', showing);
+					bar.toggleAttribute('inert', showing);
+				});
+				window.__rrBuyBarFooter.observe(footer);
 			}
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchFooter, { once: true });
+			else watchFooter();
 			render();
 		})();
 	</script>

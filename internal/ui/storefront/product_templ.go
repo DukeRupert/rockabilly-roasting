@@ -497,14 +497,14 @@ func ProductContent(props ProductDetailProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if props.Product.Description != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<p class=\"mt-6 font-oswald text-ink-soft text-base leading-relaxed max-w-lg\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<p class=\"mt-6 font-oswald text-ink-soft text-base leading-relaxed max-w-lg whitespace-pre-line\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var19 string
 			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(props.Product.Description)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 240, Col: 110}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product.templ`, Line: 240, Col: 130}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 			if templ_7745c5c3_Err != nil {
@@ -1329,9 +1329,10 @@ func defaultVariantID(variants []VariantWithPrice) string {
 }
 
 // defaultOptionValueIDSet returns the option-value IDs of the default variant.
-// Used to mark the initially-active option pill so the visual selection always
-// matches the variant_id the form submits (otherwise the customer can see "drip"
-// highlighted while the form posts the whole-bean variant — orders ship wrong).
+// buyRows uses it to pre-pick the default size chip, so the chip shown picked
+// always matches the variant_id the form submits (otherwise the customer could
+// see one size picked while the form posts another — orders ship wrong). Grind
+// is never pre-picked from it; see preselected.
 func defaultOptionValueIDSet(variants []VariantWithPrice, variantMap map[string]VariantOptionEntry) map[string]bool {
 	defaultID := defaultVariantID(variants)
 	if defaultID == "" {

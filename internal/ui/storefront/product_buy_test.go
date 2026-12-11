@@ -40,23 +40,31 @@ func newCoffeeFixture(slug, title string, sizes []string, prices map[string]int)
 	}
 	vmap := map[string]VariantOptionEntry{}
 	var variants []VariantWithPrice
+	// The default is the cheapest size, wherever it is stored.
+	defSize := sizes[0]
+	for _, s := range sizes {
+		if prices[s] < prices[defSize] {
+			defSize = s
+		}
+	}
 	for _, s := range sizes {
 		for g, gid := range f.grindID {
 			id := uuid.New()
 			price := prices[s]
-			variants = append(variants, VariantWithPrice{Variant: domain.Variant{ID: id, IsDefault: s == sizes[0] && g == "drip"}, BasePrice: &price})
+			variants = append(variants, VariantWithPrice{Variant: domain.Variant{ID: id, IsDefault: s == defSize && g == "drip"}, BasePrice: &price})
 			vmap[id.String()] = VariantOptionEntry{OptionValueIDs: []string{f.sizeIDs[s], gid}, Price: &price}
 			f.variant[s+"/"+g] = id.String()
 		}
 	}
 	var plans []domain.SubscriptionPlan
-	// Query order (by name), as ListActivePlans returns them.
-	for _, iv := range []domain.SubscriptionInterval{domain.SubscriptionIntervalEvery14Days, domain.SubscriptionIntervalEvery30Days, domain.SubscriptionIntervalEvery7Days} {
+	// Not in cadence order, and every 2 weeks not first, so "start on every
+	// 2 weeks" can't pass by taking the first plan.
+	for _, iv := range []domain.SubscriptionInterval{domain.SubscriptionIntervalEvery30Days, domain.SubscriptionIntervalEvery14Days, domain.SubscriptionIntervalEvery7Days} {
 		p := domain.SubscriptionPlan{ID: uuid.New(), Interval: iv, IntervalCount: 1, DiscountPct: 10}
 		f.plans[iv] = p
 		plans = append(plans, p)
 	}
-	def := prices[sizes[0]]
+	def := prices[defSize]
 	f.props = ProductDetailProps{
 		Product:  &domain.Product{ID: productID, Title: title, Slug: slug, Subscribable: true},
 		Variants: variants,
@@ -74,7 +82,7 @@ func newCoffeeFixture(slug, title string, sizes []string, prices map[string]int)
 
 // chopTop's sizes are stored 3lb, 12oz, 5lb, as in production.
 func chopTop() coffeeFixture {
-	return newCoffeeFixture("chop-top", "Chop Top", []string{"12oz", "3lb", "5lb"}, map[string]int{"12oz": 1800, "3lb": 6480, "5lb": 9600})
+	return newCoffeeFixture("chop-top", "Chop Top", []string{"3lb", "12oz", "5lb"}, map[string]int{"12oz": 1800, "3lb": 6480, "5lb": 9600})
 }
 
 func chipLabels(html, rowHeading string) []string {
@@ -213,7 +221,7 @@ func TestFirstBagPriceWithACode(t *testing.T) {
 	for _, b := range buyButtons(page) {
 		assert.Equal(t, "Start my Daily Grind · $8.10 today", b)
 	}
-	assert.Contains(t, page, `data-offer="{&#34;cap&#34;:3000,&#34;type&#34;:&#34;percentage&#34;,&#34;value&#34;:50}"`, "the script gets the code's terms, for other sizes")
+	assert.Contains(t, page, `data-offer="{&#34;cap&#34;:3000,&#34;ship&#34;:true,&#34;type&#34;:&#34;percentage&#34;,&#34;value&#34;:50}"`, "the script gets the code's terms, for other sizes")
 
 	// Without a code: the member price.
 	f.props.Offer = nil
@@ -274,4 +282,29 @@ func TestSizeHelpers(t *testing.T) {
 	assert.Equal(t, 80.0, sizeOunces("5 lb"))
 	assert.Equal(t, 16.0, sizeOunces("1lbs"))
 	assert.Equal(t, 0.0, sizeOunces("mug"))
+}
+
+// A code that only ships free takes nothing off the bag: no "First bag
+// $16.20, then $16.20", no "today" on the button.
+func TestFreeShippingOnlyCode(t *testing.T) {
+	f := chopTop()
+	f.props.StartInDailyGrind = true
+	f.props.Coffee = &CoffeeAttrs{IsEspressoOnly: true}
+	f.props.Offer = &GrindOffer{Discount: &domain.Discount{Type: domain.DiscountTypePercentage, Value: 0, FreeShipping: true}}
+	page := renderProduct(t, f.props)
+
+	assert.Contains(t, page, "$16.20 a bag. Save 10%. First bag ships free. Cancel anytime.")
+	assert.NotContains(t, page, "First bag $")
+	for _, b := range buyButtons(page) {
+		assert.Equal(t, "Start my Daily Grind · $16.20", b)
+	}
+}
+
+// Descriptions are typed in admin as paragraphs split by blank lines; the
+// page keeps the breaks.
+func TestDescriptionKeepsItsParagraphs(t *testing.T) {
+	f := chopTop()
+	f.props.Product.Description = "Custom built.\n\nThree origins."
+	page := renderProduct(t, f.props)
+	assert.Regexp(t, regexp.MustCompile(`<p class="[^"]*whitespace-pre-line">Custom built.\n\nThree origins.</p>`), page)
 }

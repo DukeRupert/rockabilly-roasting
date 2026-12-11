@@ -165,9 +165,7 @@ templ HomeContent(props HomePageProps) {
 								{ props.FeaturedProduct.Product.Title }
 							</h3>
 							if props.FeaturedProduct.Product.Description != "" {
-								<p class="font-oswald text-ink-soft text-base leading-relaxed mt-5">
-									{ props.FeaturedProduct.Product.Description }
-								</p>
+								<p class="font-oswald text-ink-soft text-base leading-relaxed mt-5 whitespace-pre-line">{ props.FeaturedProduct.Product.Description }</p>
 							}
 							if props.FeaturedProduct.Coffee != nil && len(props.FeaturedProduct.Coffee.TastingNotes) > 0 {
 								<ul class="flex flex-wrap gap-2 mt-6">

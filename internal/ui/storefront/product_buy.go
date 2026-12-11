@@ -192,17 +192,33 @@ func cadenceLabel(p domain.SubscriptionPlan) string {
 	return l[:1] + strings.ToLower(l[1:])
 }
 
-// dailyGrindChoiceLine is the line beside "The Daily Grind": with a code,
-// the first bag's price; without, the member price and the saving, said once.
+// dailyGrindChoiceLine is the line beside "The Daily Grind": with a code
+// that takes money off, the first bag's price; otherwise the member price and
+// the saving, said once, and "First bag ships free." for a code that only
+// waives shipping.
 func dailyGrindChoiceLine(base, pct int, offer *GrindOffer) string {
 	member := discountedPrice(base, pct)
-	if offer != nil && offer.Discount != nil {
-		return fmt.Sprintf("First bag %s, then %s a bag. Cancel anytime.", formatCents(offer.firstBag(member)), formatCents(member))
+	if first, ok := offerFirstBag(offer, member); ok {
+		return fmt.Sprintf("First bag %s, then %s a bag. Cancel anytime.", formatCents(first), formatCents(member))
 	}
+	line := formatCents(member) + " a bag."
 	if pct > 0 {
-		return fmt.Sprintf("%s a bag. Save %d%%. Cancel anytime.", formatCents(member), pct)
+		line += fmt.Sprintf(" Save %d%%.", pct)
 	}
-	return fmt.Sprintf("%s a bag. Cancel anytime.", formatCents(member))
+	if offer != nil && offer.Discount != nil && offer.Discount.FreeShipping {
+		line += " First bag ships free."
+	}
+	return line + " Cancel anytime."
+}
+
+// offerFirstBag is the first bag's price with the code, and whether the code
+// takes anything off it at all (a free-shipping-only code doesn't).
+func offerFirstBag(offer *GrindOffer, member int) (int, bool) {
+	if offer == nil || offer.Discount == nil {
+		return member, false
+	}
+	first := offer.firstBag(member)
+	return first, first < member
 }
 
 // buyButtonLabel is the one button's words for a state. variantChosen is
@@ -218,8 +234,8 @@ func buyButtonLabel(grindMode, variantChosen bool, missing string, base, pct int
 		return "Add to cart · " + formatCents(base)
 	}
 	member := discountedPrice(base, pct)
-	if offer != nil && offer.Discount != nil {
-		return "Start my Daily Grind · " + formatCents(offer.firstBag(member)) + " today"
+	if first, ok := offerFirstBag(offer, member); ok {
+		return "Start my Daily Grind · " + formatCents(first) + " today"
 	}
 	return "Start my Daily Grind · " + formatCents(member)
 }
@@ -252,6 +268,7 @@ func buyOfferJSON(offer *GrindOffer) string {
 		"type":  string(d.Type),
 		"value": d.Value,
 		"cap":   d.MaxDiscountCents,
+		"ship":  d.FreeShipping,
 	})
 	return string(b)
 }

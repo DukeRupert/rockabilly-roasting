@@ -113,3 +113,14 @@ func TestCartMobileBarOnlyWithItems(t *testing.T) {
 	empty := renderCart(t, CartPageProps{CartID: uuid.New()})
 	assert.NotContains(t, empty, `id="cart-mobile-bar"`)
 }
+
+func TestMobileBuyBarAbsentWithoutVariants(t *testing.T) {
+	props := productFixture()
+	props.Variants = nil
+	props.VariantMap = nil
+	props.Options = nil
+
+	html := renderProduct(t, props)
+
+	assert.NotContains(t, html, `id="mobile-buy-bar"`)
+}

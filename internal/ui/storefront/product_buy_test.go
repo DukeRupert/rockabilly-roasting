@@ -299,3 +299,12 @@ func TestFreeShippingOnlyCode(t *testing.T) {
 		assert.Equal(t, "Start my Daily Grind · $16.20", b)
 	}
 }
+
+// Descriptions are typed in admin as paragraphs split by blank lines; the
+// page keeps the breaks.
+func TestDescriptionKeepsItsParagraphs(t *testing.T) {
+	f := chopTop()
+	f.props.Product.Description = "Custom built.\n\nThree origins."
+	page := renderProduct(t, f.props)
+	assert.Regexp(t, regexp.MustCompile(`<p class="[^"]*whitespace-pre-line">Custom built.\n\nThree origins.</p>`), page)
+}

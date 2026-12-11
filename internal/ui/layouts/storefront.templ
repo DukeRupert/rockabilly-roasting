@@ -332,9 +332,16 @@ templ Storefront(props StorefrontProps) {
 				Skip to main content
 			</a>
 			@holidayCutoffBar()
-			if !props.HidePromoStrip {
+			<!--
+				Rendered on every page, hidden on pages that hide it. The strip sits
+				outside #main-content, so an hx-boost navigation keeps whatever the
+				first page loaded: promoStripSync re-reads the page's choice after
+				each swap and history restore.
+			-->
+			<div id="promo-strip" class={ templ.KV("hidden", props.HidePromoStrip) }>
 				@promoStrip(promoBanners(ctx))
-			}
+			</div>
+			@promoStripSync()
 			<!-- Header -->
 			<header class="sticky top-0 z-40 bg-ink border-b-2 border-ink-soft">
 				<nav class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
@@ -791,6 +798,28 @@ templ holidayCutoffBar() {
 // scrolls away and the header keeps its height. Outside #main-content too, so
 // boosted navigation leaves it as the page first rendered it, like the account
 // menu beside it.
+// HidePromoStripMarker goes in a page's content when that page hides the
+// offer strip; promoStripSync looks for it after every boosted swap.
+templ HidePromoStripMarker() {
+	<div data-hide-promo-strip hidden></div>
+}
+
+templ promoStripSync() {
+	<script>
+		(function() {
+			if (window.__rrPromoStripSync) return;
+			window.__rrPromoStripSync = true;
+			function sync() {
+				var strip = document.getElementById('promo-strip');
+				if (!strip) return;
+				strip.classList.toggle('hidden', !!document.querySelector('#main-content [data-hide-promo-strip]'));
+			}
+			document.addEventListener('htmx:afterSettle', sync);
+			document.addEventListener('htmx:historyRestore', sync);
+		})();
+	</script>
+}
+
 templ promoStrip(banners []domain.PromoBanner) {
 	if len(banners) > 0 {
 		<aside aria-label="Current offers" class="bg-candle text-ink border-b-2 border-ink">

@@ -149,7 +149,7 @@ func TestGrindPageWithoutACode(t *testing.T) {
 	assert.Contains(t, page, `<div class="grind-hero-box">`)
 
 	// Every FAQ answer is in the HTML.
-	for _, qa := range grindFAQ() {
+	for _, qa := range grindFAQ(10, nil) {
 		assert.Contains(t, page, qa.Q)
 	}
 }
@@ -192,7 +192,17 @@ func TestGrindPageLayout(t *testing.T) {
 			return []domain.PromoBanner{{Text: "Strip offer XYZ", Href: "/catalog"}}
 		}), &buf))
 	page := buf.String()
-	assert.NotContains(t, page, "Strip offer XYZ", "the offer strip is off on this page")
+	// The strip is in the page (so a boosted navigation away can show it)
+	// but hidden, and the content carries the marker the swap hook reads.
+	assert.Regexp(t, regexp.MustCompile(`<div id="promo-strip" class="hidden">\s*<aside aria-label="Current offers"`), page, "the offer strip is off on this page")
+	assert.Contains(t, page, "<div data-hide-promo-strip hidden>")
+	assert.Contains(t, page, "htmx:afterSettle")
+	assert.Contains(t, page, "htmx:historyRestore")
+
+	// The content alone (what a boosted navigation swaps in) carries the
+	// marker too.
+	content := renderGrind(t, SubscriptionsPageProps{Costs: grindCostsFixture()})
+	assert.Contains(t, content, "<div data-hide-promo-strip hidden>")
 	assert.Contains(t, page, `href="/static/daily-grind/daily-grind-hero-A-the-drop-phone-1170x1600.webp" type="image/webp" media="(max-width: 767px)"`)
 	assert.Contains(t, page, `media="(min-width: 768px)"`)
 }
@@ -201,4 +211,32 @@ func TestJoinNotes(t *testing.T) {
 	assert.Equal(t, "Berry, citrus", joinNotes([]string{"berry", " citrus "}))
 	assert.Equal(t, "", joinNotes([]string{"", " "}))
 	assert.Equal(t, "", joinNotes(nil))
+}
+
+func TestOtherPagesKeepTheStrip(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, ShippingPage(ShippingProps{}).Render(
+		layouts.WithPromoBanners(context.Background(), func() []domain.PromoBanner {
+			return []domain.PromoBanner{{Text: "Strip offer XYZ", Href: "/catalog"}}
+		}), &buf))
+	page := buf.String()
+	assert.Regexp(t, regexp.MustCompile(`<div id="promo-strip" class="">\s*<aside aria-label="Current offers"`), page)
+	assert.Contains(t, page, "Strip offer XYZ")
+	assert.NotContains(t, page, "<div data-hide-promo-strip", "no marker, so a swap onto this page shows the strip")
+}
+
+func TestGrindAnswersReadThePlans(t *testing.T) {
+	plans := []domain.SubscriptionPlan{
+		{Interval: domain.SubscriptionIntervalEvery14Days, DiscountPct: 15},
+		{Interval: domain.SubscriptionIntervalEvery7Days, DiscountPct: 15},
+		{Interval: domain.SubscriptionIntervalEvery30Days, DiscountPct: 15},
+	}
+	page := renderGrind(t, SubscriptionsPageProps{Plans: plans, Costs: GrindCosts{BagCents: 1800, DiscountPct: 15}})
+	assert.Contains(t, page, "Members get 15% off every bag.")
+	assert.Contains(t, page, "You choose: every 2 weeks, every week or every month.")
+	assert.NotContains(t, page, "10%")
+
+	assert.Equal(t, "Right now, every 2 weeks. Change it whenever you want.", grindCadenceAnswer(plans[:1]))
+	assert.Contains(t, grindMetaDescription(15), "15% off every bag")
+	assert.NotContains(t, grindMetaDescription(0), "%")
 }

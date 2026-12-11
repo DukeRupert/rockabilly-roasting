@@ -102,7 +102,7 @@ Coupon entry is rate-limited by IP address to prevent abuse.
 
 ## Promoting a Discount in the Site Banner
 
-A discount can be promoted in a strip of offers above the header on every storefront page. Open the discount and use the **Site banner** card on the right:
+A discount can be promoted in a strip of offers above the header on every storefront page except The Daily Grind page, which shows a visitor's code in its own opening line instead. Open the discount and use the **Site banner** card on the right:
 
 1. Write one short line, at most 120 characters, and **include the code**. For example: *Holiday gift: 20% off any bag with code GIFT20*. The referral offer is the exception: leave the code out, because each member has their own. For example: *Share your Daily Grind code: friends get 50% off, you get a free bag*.
 2. Click **Save banner**.

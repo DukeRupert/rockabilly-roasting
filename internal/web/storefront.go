@@ -520,6 +520,9 @@ func (d *Deps) handleSubscriptionsPage(w http.ResponseWriter, r *http.Request) {
 		CanonicalURL: d.BaseURL + r.URL.Path,
 	}
 
+	// The response differs with HX-Request (content alone vs the whole page).
+	w.Header().Add("Vary", "HX-Request")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if IsHTMX(r) {
 		storefront.SubscriptionsContent(props).Render(ctx, w) //nolint:errcheck
 		return

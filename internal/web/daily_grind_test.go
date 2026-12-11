@@ -124,3 +124,19 @@ func TestBagSizeHelpers(t *testing.T) {
 	assert.Equal(t, "12oz", normalizeBagSize("12oz"))
 	assert.Equal(t, 1620, discountedPrice(1800, 10))
 }
+
+func TestSubscriptionsPageVariesOnHXRequest(t *testing.T) {
+	d := newSubscribeDeps(t)
+	for _, hx := range []bool{false, true} {
+		r := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
+		if hx {
+			r.Header.Set("HX-Request", "true")
+		}
+		w := httptest.NewRecorder()
+		d.handleSubscriptionsPage(w, r)
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Contains(t, w.Header().Values("Vary"), "HX-Request", "hx=%v", hx)
+		assert.Equal(t, "text/html; charset=utf-8", w.Header().Get("Content-Type"), "hx=%v", hx)
+		assert.Contains(t, w.Body.String(), "<div data-hide-promo-strip hidden>", "hx=%v", hx)
+	}
+}

@@ -185,22 +185,59 @@ func grindHeroPreloads() []layouts.Preload {
 type grindQA struct{ Q, A string }
 
 // grindFAQ is "Questions people ask first". Every claim is one the shop
-// does today: six skips is domain.SubscriptionMaxSkipIntervals, and the six
-// cadences are the live plans. Two of the spec's lines wait: "We email you a
-// few days before each one" (no such email yet) and "What if I don't like
-// it?" (the promise isn't approved).
-func grindFAQ() []grindQA {
-	return []grindQA{
-		{"What is The Daily Grind?", "The Daily Grind is the coffee club from Rockabilly Roasting Co. It's a coffee subscription: you pick a coffee and how often you want it, and we roast it to order in Kennewick, Washington and send it on that schedule. Members get 10% off every bag."},
+// does today: six skips is domain.SubscriptionMaxSkipIntervals, and the
+// discount and the cadences are read from the live plans, so a plan change
+// in admin can't leave the answers saying something else. Two of the spec's
+// lines wait: "We email you a few days before each one" (no such email yet)
+// and "What if I don't like it?" (the promise isn't approved).
+func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
+	members := "Members save on every bag."
+	if pct > 0 {
+		members = fmt.Sprintf("Members get %d%% off every bag.", pct)
+	}
+	qas := []grindQA{
+		{"What is The Daily Grind?", "The Daily Grind is the coffee club from Rockabilly Roasting Co. It's a coffee subscription: you pick a coffee and how often you want it, and we roast it to order in Kennewick, Washington and send it on that schedule. " + members},
 		{"Can I cancel?", "Yes, anytime, from your account. Two clicks. No phone call. There's no minimum, so you can cancel after one bag."},
 		{"Can I skip a delivery or take a break?", "Yes. Skip up to six shipments or pause the whole thing from your account. You're only charged for coffee we send."},
-		{"How often does it ship?", "You choose: every week, every 2 weeks, every 3 weeks, every month, every 2 months or every 3 months. Change it whenever you want."},
+		{"How often does it ship?", grindCadenceAnswer(plans)},
 		{"Can I switch coffees?", "Yes. Add a different coffee to your next shipment from your account, and drop the old one if you like."},
 		{"How fresh is it?", "Every bag is roasted to order. We roast and ship within 1 to 3 business days, and delivery usually takes 2 to 5 business days after that."},
 		{"When am I charged?", "When you sign up, for your first bag. After that, on each delivery date. Your account always shows the next date and the amount."},
 		{"Do you grind it?", "If you want. Choose whole bean if you have a grinder, or have us grind it for drip, French press or espresso."},
 		{"Can I send it to someone else?", "Yes. Put their address in as the shipping address."},
 	}
+	return qas
+}
+
+// grindCadenceAnswer lists the plans' cadences in words: "You choose: every
+// week, every 2 weeks or every month."
+func grindCadenceAnswer(plans []domain.SubscriptionPlan) string {
+	var names []string
+	seen := map[string]bool{}
+	for _, p := range plans {
+		n := strings.ToLower(subscriptionIntervalLabel(p.Interval, p.IntervalCount))
+		if n == "" || seen[n] {
+			continue
+		}
+		seen[n] = true
+		names = append(names, n)
+	}
+	switch len(names) {
+	case 0:
+		return "You choose how often, and change it whenever you want."
+	case 1:
+		return "Right now, " + names[0] + ". Change it whenever you want."
+	}
+	return "You choose: " + strings.Join(names[:len(names)-1], ", ") + " or " + names[len(names)-1] + ". Change it whenever you want."
+}
+
+// grindMetaDescription is the search snippet, with the live discount.
+func grindMetaDescription(pct int) string {
+	save := "member pricing"
+	if pct > 0 {
+		save = fmt.Sprintf("%d%% off every bag", pct)
+	}
+	return "The Daily Grind coffee club from Rockabilly Roasting Co. in Kennewick, WA. Roasted to order, " + save + ", no fee. Pause, skip or cancel anytime."
 }
 
 // joinNotes lists tasting notes as a sentence fragment: "Berry, citrus, floral".

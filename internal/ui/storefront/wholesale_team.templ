@@ -74,13 +74,30 @@ templ WholesaleTeamContent(props WholesaleTeamProps) {
 					<div class="grid sm:grid-cols-2 gap-4">
 						<div>
 							<label for="invite_email" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Email</label>
-							<input type="email" id="invite_email" name="email" value={ props.InviteEmail } required autocomplete="off" placeholder="manager@cafe.com"
-								class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em;"/>
+							<input
+								type="email"
+								id="invite_email"
+								name="email"
+								value={ props.InviteEmail }
+								required
+								autocomplete="off"
+								placeholder="manager@cafe.com"
+								class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+								style="letter-spacing:0.04em;"
+							/>
 						</div>
 						<div>
 							<label for="invite_name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Name (optional)</label>
-							<input type="text" id="invite_name" name="name" value={ props.InviteName } autocomplete="off" placeholder="Sam Rivera"
-								class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em;"/>
+							<input
+								type="text"
+								id="invite_name"
+								name="name"
+								value={ props.InviteName }
+								autocomplete="off"
+								placeholder="Sam Rivera"
+								class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+								style="letter-spacing:0.04em;"
+							/>
 						</div>
 					</div>
 					<!-- Marks the checkbox as present in the submission. An unchecked
@@ -130,8 +147,12 @@ templ teamMemberRow(m domain.CustomerUser, actingUserID string) {
 		<!-- Email preference — posts on change, no separate save button -->
 		<form method="POST" action={ templ.SafeURL("/wholesale/account/team/" + m.ID.String() + "/notifications") } class="shrink-0">
 			<input type="hidden" name="enabled" value={ toggleTarget(m.ReceivesNotifications) }/>
-			<button type="submit" class={ teamToggleClass(m.ReceivesNotifications) } style="letter-spacing:0.14em; text-transform:uppercase;"
-				title="Order confirmations and the weekly reminder">
+			<button
+				type="submit"
+				class={ teamToggleClass(m.ReceivesNotifications) }
+				style="letter-spacing:0.14em; text-transform:uppercase;"
+				title="Order confirmations and the weekly reminder"
+			>
 				if m.ReceivesNotifications {
 					Email on
 				} else {
@@ -150,9 +171,12 @@ templ teamMemberRow(m domain.CustomerUser, actingUserID string) {
 				</button>
 			</form>
 			<span class="text-ink/30" aria-hidden="true">·</span>
-			<form method="POST" action={ templ.SafeURL("/wholesale/account/team/" + m.ID.String() + "/revoke") }
+			<form
+				method="POST"
+				action={ templ.SafeURL("/wholesale/account/team/" + m.ID.String() + "/revoke") }
 				x-data
-				x-on:submit={ teamRevokeConfirm(m, actingUserID) }>
+				x-on:submit={ teamRevokeConfirm(m, actingUserID) }
+			>
 				<button type="submit" class="font-oswald font-bold text-[10px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">
 					Remove
 				</button>

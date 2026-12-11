@@ -3,10 +3,10 @@ package storefront
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/media"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
+	"strings"
 )
 
 type OptionWithValues struct {
@@ -49,13 +49,13 @@ type ProductDetailProps struct {
 	DealersChoiceSizes       []int
 	DealersChoiceDecafChoice bool
 	DealersChoiceGrind       bool
-	PrevProduct       *ProductNav  // nil when catalog has ≤1 active product
-	NextProduct       *ProductNav
-	RoastBased        bool // true when PrevProduct/NextProduct were picked on the lighter/darker roast axis
-	Category          string // taxon name, used as item_category on GA4 events
-	CanonicalURL      string
-	OGImage           string
-	BaseURL           string // e.g. "https://rockabillyroasting.com" — for JSON-LD absolute URLs
+	PrevProduct              *ProductNav // nil when catalog has ≤1 active product
+	NextProduct              *ProductNav
+	RoastBased               bool   // true when PrevProduct/NextProduct were picked on the lighter/darker roast axis
+	Category                 string // taxon name, used as item_category on GA4 events
+	CanonicalURL             string
+	OGImage                  string
+	BaseURL                  string // e.g. "https://rockabillyroasting.com" — for JSON-LD absolute URLs
 }
 
 // productAnalyticsScript builds the GA4 payload for view_item / add_to_cart
@@ -127,8 +127,11 @@ templ ProductContent(props ProductDetailProps) {
 						<div class="relative aspect-square w-full overflow-hidden bg-paper-warm border-2 border-ink shadow-stamp">
 							<img
 								id="main-product-image"
-								src={ props.MediaConfig.ProductImageURL(props.Media[0].R2Key, media.VariantHero) }
-								alt={ props.Media[0].AltText }
+								src={ productMainImageURL(props) }
+								alt={ productImageAlt(props) }
+								width="800"
+								height="800"
+								fetchpriority="high"
 								class="absolute inset-0 h-full w-full object-cover object-center"
 							/>
 							if props.Coffee != nil {
@@ -152,10 +155,10 @@ templ ProductContent(props ProductDetailProps) {
 										class={ "product-thumb aspect-square overflow-hidden bg-paper-warm border-2 cursor-pointer transition-all",
 											templ.KV("border-ink shadow-stamp-sm", i == 0),
 											templ.KV("border-chrome-deep/40 hover:border-ink", i != 0) }
-										aria-label={ "View " + m.AltText }
+										aria-label={ fmt.Sprintf("View image %d of %d", i+1, len(props.Media)) }
 										aria-pressed={ fmt.Sprintf("%t", i == 0) }
 										data-hero-src={ props.MediaConfig.ProductImageURL(m.R2Key, media.VariantHero) }
-										data-alt={ m.AltText }
+										data-alt={ productMediaAlt(props, i) }
 									>
 										<img
 											src={ props.MediaConfig.ProductImageURL(m.R2Key, media.VariantThumbnail) }
@@ -387,7 +390,7 @@ templ ProductContent(props ProductDetailProps) {
 										<span x-show="state === 'idle' || state === 'pending'" class="inline-flex items-center justify-center gap-2">
 											Add to cart
 											<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-												<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+												<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 											</svg>
 										</span>
 										<span
@@ -1026,7 +1029,7 @@ templ productNavCard(nav *ProductNav, forward bool, roastBased bool) {
 			<p class={ "inline-flex items-center gap-1.5 font-oswald font-bold text-rust text-[11px]", templ.KV("sm:flex-row-reverse", forward) } style="letter-spacing:0.2em; text-transform:uppercase;">
 				if !forward {
 					<svg class="size-3 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"></path>
 					</svg>
 					if roastBased {
 						<span>Lighter</span>
@@ -1040,7 +1043,7 @@ templ productNavCard(nav *ProductNav, forward bool, roastBased bool) {
 						<span>Try this</span>
 					}
 					<svg class="size-3 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				}
 			</p>
@@ -1505,19 +1508,17 @@ func productJSONLDScript(props ProductDetailProps) string {
 		product["image"] = props.MediaConfig.ProductImageURL(props.Media[0].R2Key, media.VariantPublic)
 	}
 
-	if props.DefaultPrice != nil {
-		offer := map[string]any{
-			"@type":         "Offer",
-			"price":         fmt.Sprintf("%.2f", float64(*props.DefaultPrice)/100),
-			"priceCurrency": props.CurrencyCode,
-			"availability":  "https://schema.org/InStock",
-			"url":           productURL,
-		}
-		if props.DefaultSKU != "" {
-			offer["sku"] = props.DefaultSKU
-			product["sku"] = props.DefaultSKU
-		}
-		product["offers"] = offer
+	if props.Category != "" {
+		product["category"] = props.Category
+	}
+	if extra := coffeeLDProperties(props.Coffee); len(extra) > 0 {
+		product["additionalProperty"] = extra
+	}
+	if props.DefaultSKU != "" {
+		product["sku"] = props.DefaultSKU
+	}
+	if offers := productLDOffers(props, productURL); len(offers) > 0 {
+		product["offers"] = offers
 	}
 
 	breadcrumb := map[string]any{
@@ -1543,6 +1544,7 @@ templ ProductPage(props ProductDetailProps) {
 		CanonicalURL: props.CanonicalURL,
 		OGImage:      props.OGImage,
 		OGType:       "product",
+		PreloadImage: productMainImageURL(props),
 	}) {
 		@ProductContent(props)
 		@templ.Raw(productJSONLDScript(props))

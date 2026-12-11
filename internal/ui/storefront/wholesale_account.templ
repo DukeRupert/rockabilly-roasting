@@ -23,7 +23,6 @@ import (
 // with. The set is put there by withModules, which wraps the portal mount — an
 // unwrapped route reports every module off, which hides the row rather than
 // linking to a 404.
-
 templ wholesaleAccountNav(activePath string) {
 	<nav class="w-48 shrink-0" aria-label="Account sections">
 		<p class="font-oswald font-bold text-candle text-[11px] mb-3 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">The Crew</p>
@@ -55,7 +54,7 @@ templ wholesaleAccountNav(activePath string) {
 				Team
 			</a>
 			<a href="/wholesale/account/security" class={ accountNavClass("/wholesale/account/security", activePath) } style="letter-spacing:0.04em;">
-				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"></path></svg>
 				Security
 			</a>
 		</div>
@@ -131,7 +130,7 @@ templ WholesaleAccountOrdersContent(props WholesaleAccountOrdersProps) {
 				<a href="/wholesale/portal" class="btn-stamp inline-flex items-center gap-2 mt-6 bg-rust text-paper border-2 border-ink px-6 py-3 font-oswald font-bold text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">
 					Start an order
 					<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</a>
 			</div>
@@ -195,7 +194,7 @@ templ WholesaleAccountOrderShowContent(props WholesaleAccountOrderShowProps) {
 			<div class="mb-6">
 				<a href="/wholesale/account/orders" class="inline-flex items-center gap-1.5 font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.2em; text-transform:uppercase;">
 					<svg class="size-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"></path>
 					</svg>
 					Back to orders
 				</a>
@@ -273,13 +272,17 @@ templ WholesaleAccountOrderShowContent(props WholesaleAccountOrderShowProps) {
 					<div class="border-2 border-ink bg-cream-hi p-5">
 						<p class="font-oswald font-bold text-candle text-[11px] mb-3 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">Shipped to</p>
 						<p class="font-oswald text-ink-soft text-sm leading-relaxed" style="letter-spacing:0.04em;">
-							{ props.Address.FirstName } { props.Address.LastName }<br/>
+							{ props.Address.FirstName } { props.Address.LastName }
+							<br/>
 							if props.Address.Company != nil {
-								{ *props.Address.Company }<br/>
+								{ *props.Address.Company }
+								<br/>
 							}
-							{ props.Address.Line1 }<br/>
+							{ props.Address.Line1 }
+							<br/>
 							if props.Address.Line2 != nil {
-								{ *props.Address.Line2 }<br/>
+								{ *props.Address.Line2 }
+								<br/>
 							}
 							{ props.Address.City }, { props.Address.State } { props.Address.PostalCode }
 						</p>
@@ -338,19 +341,41 @@ templ WholesaleAccountSettingsContent(props WholesaleAccountSettingsProps) {
 				<div class="grid grid-cols-2 gap-4">
 					<div>
 						<label for="first_name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">First name</label>
-						<input type="text" id="first_name" name="first_name" value={ props.Customer.FirstName } required
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="text"
+							id="first_name"
+							name="first_name"
+							value={ props.Customer.FirstName }
+							required
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 					</div>
 					<div>
 						<label for="last_name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Last name</label>
-						<input type="text" id="last_name" name="last_name" value={ props.Customer.LastName } required
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="text"
+							id="last_name"
+							name="last_name"
+							value={ props.Customer.LastName }
+							required
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 					</div>
 				</div>
 				<div>
 					<label for="phone" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Phone (optional)</label>
-					<input type="tel" id="phone" name="phone" value={ phoneValue(props.Customer.Phone) } autocomplete="tel" placeholder="(509) 555-0123"
-						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em;"/>
+					<input
+						type="tel"
+						id="phone"
+						name="phone"
+						value={ phoneValue(props.Customer.Phone) }
+						autocomplete="tel"
+						placeholder="(509) 555-0123"
+						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+						style="letter-spacing:0.04em;"
+					/>
 					<p class="mt-2 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">We'll only use this for order updates. Leave blank to remove.</p>
 				</div>
 				<div class="pt-2">
@@ -408,11 +433,15 @@ templ WholesaleAccountAddressesContent(props WholesaleAccountAddressesProps) {
 					Your addresses
 				</h1>
 			</div>
-			<button type="button" x-data x-on:click="$dispatch('toggle-add-address')"
+			<button
+				type="button"
+				x-data
+				x-on:click="$dispatch('toggle-add-address')"
 				class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px] self-start sm:self-auto"
-				style="letter-spacing:0.16em; text-transform:uppercase;">
+				style="letter-spacing:0.16em; text-transform:uppercase;"
+			>
 				<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" aria-hidden="true">
-					<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+					<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
 				</svg>
 				Add address
 			</button>
@@ -444,11 +473,14 @@ templ WholesaleAccountAddressesContent(props WholesaleAccountAddressesProps) {
 							</div>
 							<p class="font-oswald text-ink-soft text-sm leading-relaxed" style="letter-spacing:0.04em;">
 								if addr.Company != nil {
-									{ *addr.Company }<br/>
+									{ *addr.Company }
+									<br/>
 								}
-								{ addr.Line1 }<br/>
+								{ addr.Line1 }
+								<br/>
 								if addr.Line2 != nil {
-									{ *addr.Line2 }<br/>
+									{ *addr.Line2 }
+									<br/>
 								}
 								{ addr.City }, { addr.State } { addr.PostalCode }
 							</p>
@@ -458,8 +490,12 @@ templ WholesaleAccountAddressesContent(props WholesaleAccountAddressesProps) {
 									<form method="POST" action={ templ.SafeURL("/wholesale/account/addresses/" + addr.ID.String() + "/default") }>
 										<button type="submit" class="font-oswald font-bold text-[11px] text-ink hover:text-rust transition-colors" style="letter-spacing:0.18em; text-transform:uppercase;">Set default</button>
 									</form>
-									<form method="POST" action={ templ.SafeURL("/wholesale/account/addresses/" + addr.ID.String() + "/delete") }
-										x-data x-on:submit="if (!confirm('Delete this address?')) $event.preventDefault()">
+									<form
+										method="POST"
+										action={ templ.SafeURL("/wholesale/account/addresses/" + addr.ID.String() + "/delete") }
+										x-data
+										x-on:submit="if (!confirm('Delete this address?')) $event.preventDefault()"
+									>
 										<button type="submit" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.18em; text-transform:uppercase;">Delete</button>
 									</form>
 								}
@@ -516,8 +552,16 @@ templ WholesaleAccountSecurityContent(props WholesaleAccountSecurityProps) {
 				<form method="POST" action="/wholesale/account/security/set" class="space-y-5">
 					<div>
 						<label for="new_password" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">New password</label>
-						<input type="password" id="new_password" name="new_password" required minlength="10" autocomplete="new-password"
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="password"
+							id="new_password"
+							name="new_password"
+							required
+							minlength="10"
+							autocomplete="new-password"
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 						<p class="mt-2 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">Minimum 10 characters.</p>
 					</div>
 					<div class="pt-2">
@@ -534,13 +578,28 @@ templ WholesaleAccountSecurityContent(props WholesaleAccountSecurityProps) {
 				<form method="POST" action="/wholesale/account/security/change" class="space-y-5">
 					<div>
 						<label for="current_password" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Current password</label>
-						<input type="password" id="current_password" name="current_password" required autocomplete="current-password"
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="password"
+							id="current_password"
+							name="current_password"
+							required
+							autocomplete="current-password"
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 					</div>
 					<div>
 						<label for="new_password" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">New password</label>
-						<input type="password" id="new_password" name="new_password" required minlength="10" autocomplete="new-password"
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="password"
+							id="new_password"
+							name="new_password"
+							required
+							minlength="10"
+							autocomplete="new-password"
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 						<p class="mt-2 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">Minimum 10 characters.</p>
 					</div>
 					<div class="pt-2">

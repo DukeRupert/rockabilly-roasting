@@ -9,9 +9,9 @@ import (
 )
 
 type InvoiceShowProps struct {
-	Invoice    *domain.Invoice
-	Lines      []domain.InvoiceLine
-	Payments   []domain.InvoicePayment
+	Invoice  *domain.Invoice
+	Lines    []domain.InvoiceLine
+	Payments []domain.InvoicePayment
 	// Activity is the invoice's audit history — created, emailed, part-paid,
 	// voided. Newest first.
 	Activity   []domain.AuditEntry

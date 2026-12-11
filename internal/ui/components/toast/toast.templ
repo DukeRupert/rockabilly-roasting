@@ -41,24 +41,24 @@ templ Toast(variant Variant, message string) {
 				role="alert"
 				data-toast
 			>
-			<div class="flex items-start">
-				<svg class="size-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-					<path stroke-linecap="round" stroke-linejoin="round" d={ variantIcon(variant) }></path>
-				</svg>
-				<p class="ml-3 flex-1 text-sm font-medium">{ message }</p>
-				<div class="ml-4 flex shrink-0">
-					<button
-						type="button"
-						data-toast-close
-						class="inline-flex rounded-md hover:opacity-70 focus:outline-2 focus:outline-offset-2"
-					>
-						<span class="sr-only">Close</span>
-						<svg class="size-5" viewBox="0 0 20 20" fill="currentColor">
-							<path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"></path>
-						</svg>
-					</button>
+				<div class="flex items-start">
+					<svg class="size-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+						<path stroke-linecap="round" stroke-linejoin="round" d={ variantIcon(variant) }></path>
+					</svg>
+					<p class="ml-3 flex-1 text-sm font-medium">{ message }</p>
+					<div class="ml-4 flex shrink-0">
+						<button
+							type="button"
+							data-toast-close
+							class="inline-flex rounded-md hover:opacity-70 focus:outline-2 focus:outline-offset-2"
+						>
+							<span class="sr-only">Close</span>
+							<svg class="size-5" viewBox="0 0 20 20" fill="currentColor">
+								<path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"></path>
+							</svg>
+						</button>
+					</div>
 				</div>
-			</div>
 			</div>
 		</div>
 	</div>

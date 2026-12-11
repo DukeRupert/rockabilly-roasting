@@ -156,9 +156,6 @@ func (d *Deps) handleStorefrontHome(w http.ResponseWriter, r *http.Request) {
 		grid = append(grid, cards[:heroIdx]...)
 		grid = append(grid, cards[heroIdx+1:]...)
 		props.FeaturedProducts = grid
-		if featuredHeroURL != "" {
-			props.OGImage = featuredHeroURL
-		}
 	}
 
 	if IsHTMX(r) {

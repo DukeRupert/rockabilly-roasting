@@ -13,10 +13,10 @@ import (
 type AnnouncementShowProps struct {
 	Announcement domain.Announcement
 	// Activity is the notice's audit history, newest first.
-	Activity     []domain.AuditEntry
-	MerchantTZ   *time.Location
-	StaffName    string
-	StaffRole    string
+	Activity   []domain.AuditEntry
+	MerchantTZ *time.Location
+	StaffName  string
+	StaffRole  string
 }
 
 // announcementBodyParagraphs re-runs the same parser the email uses, so what

@@ -258,8 +258,8 @@ templ jobRow(j domain.DeadJob, loc *time.Location) {
 // that before clicking, not after.
 func retryConfirm(j domain.DeadJob) ActionConfirm {
 	return ActionConfirm{
-		Title:   "Run this job again?",
-		Lead:    fmt.Sprintf("%s will go back on the queue and run as soon as a worker is free.", jobKindDisplay(j.Kind)),
+		Title: "Run this job again?",
+		Lead:  fmt.Sprintf("%s will go back on the queue and run as soon as a worker is free.", jobKindDisplay(j.Kind)),
 		Points: []string{
 			"If the job sends email, the email goes out now",
 			"Whatever made it fail before will fail it again unless that is fixed",

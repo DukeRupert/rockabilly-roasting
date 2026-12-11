@@ -45,7 +45,7 @@ type CustomerShowProps struct {
 	// populated when the equipment service module is switched on — the card
 	// does not render at all otherwise, so a shop that does not service
 	// machines never sees the word.
-	Equipment       []domain.Equipment
+	Equipment []domain.Equipment
 	// ServiceCost is what this account has taken in parts and hours, including
 	// the call-outs that never named a machine.
 	ServiceCost []domain.ServiceCostWindow
@@ -55,8 +55,8 @@ type CustomerShowProps struct {
 	// and anyone who can open the customer sees them; what servicing them cost
 	// is service data, and follows service:view like the dashboard chip does.
 	CanViewServiceCost bool
-	ServiceEnabled  bool
-	CanWriteService bool
+	ServiceEnabled     bool
+	CanWriteService    bool
 	// CanEditEmail gates the inline email editor. The route is gated
 	// independently on customers:write; this only keeps the form from showing
 	// to staff whose submit would bounce.
@@ -243,7 +243,8 @@ func safeWebsiteURL(raw string) string {
 templ wholesaleApplicationRow(label string) {
 	<div>
 		<dt class="text-xs text-rr-muted">{ label }</dt>
-		<dd class="mt-0.5 text-sm text-rr-heading">{ children... }</dd>
+		<dd class="mt-0.5 text-sm text-rr-heading">{ children... }
+</dd>
 	</div>
 }
 

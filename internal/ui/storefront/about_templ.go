@@ -120,10 +120,12 @@ func AboutPage(props AboutProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:        "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
-			Description:  "Rockabilly Roasting Co. is a coffee roaster and cafe in Kennewick, WA, roasting to order on a drum roaster since 2014. Here's who we are and how we do it.",
-			CartCount:    props.CartCount,
-			CanonicalURL: props.CanonicalURL,
+			LocalBusiness: true,
+			OGImage:       layouts.ShareImageAbout,
+			Title:         "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
+			Description:   "Rockabilly Roasting Co. is a coffee roaster and cafe in Kennewick, WA, roasting to order on a drum roaster since 2014. Here's who we are and how we do it.",
+			CartCount:     props.CartCount,
+			CanonicalURL:  props.CanonicalURL,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

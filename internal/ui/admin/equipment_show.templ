@@ -37,11 +37,11 @@ type EquipmentShowProps struct {
 	// anything on this page — each hour carries its own — but a shop that has
 	// set one should see the money column before it has logged an hour at it.
 	LaborRates domain.ServiceLaborRates
-	MerchantTZ   *time.Location
-	StaffName    string
-	StaffRole    string
-	CanWrite     bool
-	Flash        Flash
+	MerchantTZ *time.Location
+	StaffName  string
+	StaffRole  string
+	CanWrite   bool
+	Flash      Flash
 }
 
 // ShowCost decides whether the cost card carries a money column: as soon as

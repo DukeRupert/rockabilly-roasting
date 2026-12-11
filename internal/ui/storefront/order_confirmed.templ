@@ -16,11 +16,11 @@ type OrderConfirmedItem struct {
 }
 
 type OrderConfirmedAnalytics struct {
-	TransactionID string               `json:"transaction_id"`
-	Currency      string               `json:"currency"`
-	ValueCents    int                  `json:"value_cents"`
-	TaxCents      int                  `json:"tax_cents"`
-	ShippingCents int                  `json:"shipping_cents"`
+	TransactionID string `json:"transaction_id"`
+	Currency      string `json:"currency"`
+	ValueCents    int    `json:"value_cents"`
+	TaxCents      int    `json:"tax_cents"`
+	ShippingCents int    `json:"shipping_cents"`
 	// Coupon is the code the order was placed with, for GA4's purchase-level
 	// coupon parameter. Empty when the order carried none.
 	Coupon string               `json:"coupon,omitempty"`
@@ -65,7 +65,7 @@ templ OrderConfirmedContent(props OrderConfirmedProps) {
 					style="box-shadow: var(--shadow-stamp); transform: rotate(-4deg);"
 				>
 					<svg class="size-10 sm:size-12 text-ink" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path>
 					</svg>
 					<span
 						class="absolute -bottom-2 -right-3 inline-block font-oswald font-bold text-[10px] text-rust bg-paper px-2 py-0.5 border-2 border-rust"
@@ -103,7 +103,7 @@ templ OrderConfirmedContent(props OrderConfirmedProps) {
 				>
 					Keep shopping
 					<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</a>
 				<a

@@ -140,12 +140,22 @@ templ machineCard(m WholesaleMachineView, props WholesaleEquipmentProps) {
 		}
 		<!-- Report a problem. Closed by default: the common visit is a look, not a fault. -->
 		<div class="px-5 py-4">
-			<button type="button" x-show="!open" x-on:click="open = true"
-				class="font-oswald font-bold text-[11px] text-rust hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">
+			<button
+				type="button"
+				x-show="!open"
+				x-on:click="open = true"
+				class="font-oswald font-bold text-[11px] text-rust hover:text-ink transition-colors"
+				style="letter-spacing:0.16em; text-transform:uppercase;"
+			>
 				Report a problem
 			</button>
-			<form method="POST" action={ templ.SafeURL("/wholesale/account/equipment/" + m.Equipment.ID.String() + "/report") }
-				x-show="open" x-cloak class="space-y-5">
+			<form
+				method="POST"
+				action={ templ.SafeURL("/wholesale/account/equipment/" + m.Equipment.ID.String() + "/report") }
+				x-show="open"
+				x-cloak
+				class="space-y-5"
+			>
 				<p class="font-oswald font-bold text-candle text-[11px] pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">What's it doing?</p>
 				<label class="flex items-start gap-3 cursor-pointer">
 					<input type="checkbox" name="down" value="1" checked?={ props.ReportingID == m.Equipment.ID.String() && props.ReportDown } class="mt-0.5 size-4 shrink-0 border-2 border-ink accent-rust"/>
@@ -156,14 +166,28 @@ templ machineCard(m WholesaleMachineView, props WholesaleEquipmentProps) {
 				</label>
 				<div>
 					<label for={ "report_description_" + m.Equipment.ID.String() } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">What's happening</label>
-					<textarea id={ "report_description_" + m.Equipment.ID.String() } name="description" rows="4" required
+					<textarea
+						id={ "report_description_" + m.Equipment.ID.String() }
+						name="description"
+						rows="4"
+						required
 						placeholder="Group head is dripping between shots and the pressure gauge is sitting low."
-						class="paper-input w-full border-2 border-ink bg-paper px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em; line-height:1.6;"></textarea>
+						class="paper-input w-full border-2 border-ink bg-paper px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+						style="letter-spacing:0.04em; line-height:1.6;"
+					></textarea>
 				</div>
 				<div>
 					<label for={ "report_time_" + m.Equipment.ID.String() } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Best time to reach you (optional)</label>
-					<input type="text" id={ "report_time_" + m.Equipment.ID.String() } name="best_time" value={ reportTimeValue(m, props) } autocomplete="off" placeholder="Before 10am, or after the lunch rush"
-						class="paper-input w-full border-2 border-ink bg-paper px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em;"/>
+					<input
+						type="text"
+						id={ "report_time_" + m.Equipment.ID.String() }
+						name="best_time"
+						value={ reportTimeValue(m, props) }
+						autocomplete="off"
+						placeholder="Before 10am, or after the lunch rush"
+						class="paper-input w-full border-2 border-ink bg-paper px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+						style="letter-spacing:0.04em;"
+					/>
 				</div>
 				<div class="flex flex-wrap items-center gap-4 pt-1">
 					<button type="submit" class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-6 py-3 font-oswald font-bold text-sm" style="letter-spacing:0.16em; text-transform:uppercase;">

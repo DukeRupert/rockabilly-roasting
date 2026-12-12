@@ -655,18 +655,43 @@ func (d *Deps) handleTermsPage(w http.ResponseWriter, r *http.Request) {
 	storefront.TermsPage(props).Render(r.Context(), w) //nolint:errcheck
 }
 
-// handleAboutPage renders the about page with optional contact form success.
-func (d *Deps) handleAboutPage(w http.ResponseWriter, r *http.Request) {
+// aboutProps is what every render of the About page needs. Local delivery
+// is read from the same settings checkout offers it by; a failed load just
+// leaves the "deliver locally" clause out.
+func (d *Deps) aboutProps(r *http.Request) storefront.AboutProps {
 	props := storefront.AboutProps{
-		CartCount:      d.cartItemCountFromCookie(r),
-		ContactSuccess: r.URL.Query().Get("sent") == "1",
-		CanonicalURL:   d.BaseURL + r.URL.Path,
+		CartCount:    d.cartItemCountFromCookie(r),
+		CanonicalURL: d.BaseURL + "/about",
 	}
+	err := store.Tx(r.Context(), d.Pool, func(tx pgx.Tx) error {
+		cfg, err := d.CheckoutService.GetShippingConfig(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		// Mirror EligibleLocalMethods: delivery is only offered to a local zip.
+		props.LocalDelivery = len(cfg.LocalZipCodes) > 0 && cfg.LocalDeliveryEnabled
+		return nil
+	})
+	if err != nil {
+		logging.FromContext(r.Context()).ErrorContext(r.Context(), "about page: load shipping config", "error", err)
+	}
+	return props
+}
+
+// renderAbout writes the About page, or just its content for htmx.
+func renderAbout(w http.ResponseWriter, r *http.Request, props storefront.AboutProps) {
 	if IsHTMX(r) {
 		storefront.AboutContent(props).Render(r.Context(), w) //nolint:errcheck
 		return
 	}
 	storefront.AboutPage(props).Render(r.Context(), w) //nolint:errcheck
+}
+
+// handleAboutPage renders the about page with optional contact form success.
+func (d *Deps) handleAboutPage(w http.ResponseWriter, r *http.Request) {
+	props := d.aboutProps(r)
+	props.ContactSuccess = r.URL.Query().Get("sent") == "1"
+	renderAbout(w, r, props)
 }
 
 // handleContactSubmit processes the contact form submission and sends the email via Postmark.
@@ -679,27 +704,21 @@ func (d *Deps) handleContactSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Honeypot — if the hidden "website" field is filled, silently accept (bot).
-	if r.FormValue("website") != "" {
-		http.Redirect(w, r, "/about?sent=1", http.StatusSeeOther)
+	if r.PostFormValue("website") != "" {
+		http.Redirect(w, r, "/about?sent=1#contact", http.StatusSeeOther)
 		return
 	}
 
-	name := strings.TrimSpace(r.FormValue("name"))
-	fromEmail := strings.TrimSpace(r.FormValue("email"))
-	subject := strings.TrimSpace(r.FormValue("subject"))
-	message := strings.TrimSpace(r.FormValue("message"))
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	fromEmail := strings.TrimSpace(r.PostFormValue("email"))
+	subject := strings.TrimSpace(r.PostFormValue("subject"))
+	message := strings.TrimSpace(r.PostFormValue("message"))
 
 	// Basic validation
 	if name == "" || fromEmail == "" || subject == "" || message == "" {
-		props := storefront.AboutProps{
-			CartCount:    d.cartItemCountFromCookie(r),
-			ContactError: "Please fill in all fields.",
-		}
-		if IsHTMX(r) {
-			storefront.AboutContent(props).Render(ctx, w) //nolint:errcheck
-			return
-		}
-		storefront.AboutPage(props).Render(ctx, w) //nolint:errcheck
+		props := d.aboutProps(r)
+		props.ContactError = "Please fill in all fields."
+		renderAbout(w, r, props)
 		return
 	}
 
@@ -730,21 +749,15 @@ func (d *Deps) handleContactSubmit(w http.ResponseWriter, r *http.Request) {
 		Tag:     "contact-form",
 	})
 	if err != nil {
-		d.Logger.Error("contact form email failed", "error", err)
-		props := storefront.AboutProps{
-			CartCount:    d.cartItemCountFromCookie(r),
-			ContactError: "Something went wrong sending your message. Please try again.",
-		}
-		if IsHTMX(r) {
-			storefront.AboutContent(props).Render(ctx, w) //nolint:errcheck
-			return
-		}
-		storefront.AboutPage(props).Render(ctx, w) //nolint:errcheck
+		logging.FromContext(ctx).ErrorContext(ctx, "contact form email failed", "error", err)
+		props := d.aboutProps(r)
+		props.ContactError = "Something went wrong sending your message. Please try again."
+		renderAbout(w, r, props)
 		return
 	}
 
 	// Redirect to avoid form resubmission on refresh
-	http.Redirect(w, r, "/about?sent=1", http.StatusSeeOther)
+	http.Redirect(w, r, "/about?sent=1#contact", http.StatusSeeOther)
 }
 
 // handleWholesaleLandingPage renders the wholesale & white label info page.

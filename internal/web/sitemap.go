@@ -33,7 +33,7 @@ var pageLastMod = map[string]string{
 	"/subscriptions": "2026-12-11", // subscriptions.templ
 	"/quiz":          "2026-12-04", // quiz.templ
 	"/wholesale":     "2026-12-04", // wholesale.templ
-	"/about":         "2026-12-04", // about.templ
+	"/about":         "2026-12-11", // about.templ
 	"/help":          "2026-12-04", // help.templ
 	"/shipping":      "2026-12-11", // shipping.templ
 	"/privacy":       "2026-12-11", // privacy.templ

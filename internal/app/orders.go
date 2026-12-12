@@ -46,6 +46,12 @@ type OrderService struct {
 	// routes answers whether an order is waiting on an open delivery route,
 	// which blocks changing its address. Stateless, so NewOrderService builds it.
 	routes *store.RouteStore
+	// attributes reads a coffee's brew methods for the first-delivery email.
+	// Stateless, so NewOrderService builds it.
+	attributes *store.AttributeStore
+	// referrals mints a new member's referral code for the confirmation
+	// email. Populated via WithReferrals; optional.
+	referrals *DiscountService
 	// settings answers whether QuickBooks billing is live, and which items
 	// invoices bill against. Populated via WithQBPreviews alongside the
 	// previews, because the digest is what first needed both.
@@ -89,6 +95,8 @@ func NewOrderService(orders *store.OrderStore, audit *audit.AuditWriter, metrics
 		metrics: metrics,
 		picks:   store.NewPickStore(nil),
 		routes:  store.NewRouteStore(nil),
+
+		attributes: store.NewAttributeStore(),
 	}
 }
 
@@ -755,6 +763,13 @@ func (s *OrderService) ShipOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, a
 		}
 	}
 
+	// No carrier reports delivery for some parcels, so the first-delivery
+	// email also goes FirstDeliveryFallback after shipping. A delivery
+	// reported first sends it then; the job sends only once.
+	if err := s.queueFirstDelivery(ctx, tx, order, FirstDeliveryFallback); err != nil {
+		return nil, err
+	}
+
 	return order, nil
 }
 
@@ -1096,6 +1111,10 @@ func (s *OrderService) MarkPickedUp(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		return nil, fmt.Errorf("audit picked-up: %w", err)
 	}
 
+	if err := s.queueFirstDelivery(ctx, tx, order, 0); err != nil {
+		return nil, err
+	}
+
 	return order, nil
 }
 
@@ -1162,6 +1181,10 @@ func (s *OrderService) MarkLocallyDelivered(ctx context.Context, tx pgx.Tx, id u
 		return nil, fmt.Errorf("audit local delivery: %w", err)
 	}
 
+	if err := s.queueFirstDelivery(ctx, tx, order, 0); err != nil {
+		return nil, err
+	}
+
 	return order, nil
 }
 
@@ -1213,6 +1236,10 @@ func (s *OrderService) MarkOrderDelivered(ctx context.Context, tx pgx.Tx, id uui
 		},
 	}); err != nil {
 		return nil, fmt.Errorf("audit auto-deliver: %w", err)
+	}
+
+	if err := s.queueFirstDelivery(ctx, tx, order, 0); err != nil {
+		return nil, err
 	}
 
 	return order, nil
@@ -1290,6 +1317,10 @@ func (s *OrderService) ReconcileDelivery(ctx context.Context, tx pgx.Tx, orderID
 		},
 	}); err != nil {
 		return nil, fmt.Errorf("audit delivery reconcile: %w", err)
+	}
+
+	if err := s.queueFirstDelivery(ctx, tx, order, 0); err != nil {
+		return nil, err
 	}
 
 	return order, nil

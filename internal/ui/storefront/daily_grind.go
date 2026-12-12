@@ -189,8 +189,9 @@ type grindQA struct{ Q, A string }
 // does today: six skips is domain.SubscriptionMaxSkipIntervals, and the
 // discount and the cadences are read from the live plans, so a plan change
 // in admin can't leave the answers saying something else. Two of the spec's
-// lines wait: "We email you a few days before each one" (no such email yet)
-// and "What if I don't like it?" (the promise isn't approved).
+// lines wait: "We email you a few days before each one" (the renewal
+// heads-up exists now, but the line hasn't been switched on) and "What if I
+// don't like it?" (the promise isn't approved).
 func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
 	members := ""
 	if pct > 0 {

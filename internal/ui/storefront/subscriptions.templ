@@ -332,8 +332,8 @@ templ grindMathRow(label, value string, member bool) {
 }
 
 // grindQuestions: tap to open, every answer in the HTML. "We email you a few
-// days before each one" and "What if I don't like it?" wait until the
-// renewal heads-up email and the promise exist.
+// days before each one" waits to be switched on (the renewal heads-up email
+// exists); "What if I don't like it?" waits for the promise.
 templ grindQuestions(pct int, plans []domain.SubscriptionPlan) {
 	<section class="-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper-warm border-y-2 border-ink" aria-labelledby="grind-faq">
 		<div class="relative mx-auto max-w-3xl px-6 sm:px-10 py-14 sm:py-20">

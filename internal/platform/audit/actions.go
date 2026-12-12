@@ -246,6 +246,9 @@ const (
 	AuditEmailOrderShipped        = "email.order_shipped"
 	AuditEmailOrderReadyForPickup = "email.order_ready_for_pickup"
 	AuditEmailOrderOutForDelivery = "email.order_out_for_delivery"
+	// The ads-launch member emails.
+	AuditEmailFirstDelivery  = "email.first_delivery"
+	AuditEmailRenewalHeadsUp = "email.renewal_heads_up"
 
 	// Discount actions
 	AuditDiscountCreated     = "discount.created"

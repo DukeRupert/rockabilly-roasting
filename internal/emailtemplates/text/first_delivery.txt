@@ -1,0 +1,18 @@
+{{define "first_delivery.txt"}}Your coffee's here.
+
+Smell that? That's what fresh does.
+
+A few things that help:
+- Use it. Fresh coffee is best in the first few weeks.
+- Keep the bag sealed, out of the sun, not in the fridge.
+{{range .Brews}}- {{.}}
+{{end}}
+Not quite your roast? Swap it before your next bag: {{.AccountURL}}
+Takes ten seconds.
+
+One favor. Hit reply and tell us what you think. We read every one.
+
+Kagen
+{{.StoreName}}
+{{.StoreURL}}
+{{end}}

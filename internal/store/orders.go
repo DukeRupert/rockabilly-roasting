@@ -230,6 +230,29 @@ func (s *OrderStore) GetOrderHeardAbout(ctx context.Context, tx pgx.Tx, id uuid.
 	return domain.HeardAbout(*v), nil
 }
 
+// ClaimFirstDeliveryEmail marks the order's first-delivery email as sent,
+// reporting whether this caller won the mark (migration 105). Two jobs can
+// send it; only the claimant does.
+func (s *OrderStore) ClaimFirstDeliveryEmail(ctx context.Context, tx pgx.Tx, id uuid.UUID) (_ bool, err error) {
+	defer trackQuery(s.metrics, "orders.claim_first_delivery_email", time.Now(), &err)
+	tag, err := tx.Exec(ctx, `UPDATE orders SET first_delivery_emailed_at = now()
+		WHERE id = $1 AND first_delivery_emailed_at IS NULL`, id)
+	if err != nil {
+		return false, fmt.Errorf("claim first delivery email: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// ReleaseFirstDeliveryEmail undoes a claim whose send failed, so a retry can
+// claim it again.
+func (s *OrderStore) ReleaseFirstDeliveryEmail(ctx context.Context, tx pgx.Tx, id uuid.UUID) (err error) {
+	defer trackQuery(s.metrics, "orders.release_first_delivery_email", time.Now(), &err)
+	if _, err := tx.Exec(ctx, `UPDATE orders SET first_delivery_emailed_at = NULL WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("release first delivery email: %w", err)
+	}
+	return nil
+}
+
 // UpdateOrderShippingMethod sets the shipping method on an order and returns it.
 func (s *OrderStore) UpdateOrderShippingMethod(ctx context.Context, tx pgx.Tx, id uuid.UUID, method domain.ShippingMethod) (_ *domain.Order, err error) {
 	defer trackQuery(s.metrics, "orders.update_shipping_method", time.Now(), &err)

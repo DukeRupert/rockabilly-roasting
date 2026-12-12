@@ -1,9 +1,14 @@
-{{define "order_confirm.txt"}}Order Confirmed — {{.OrderNumber}}
+{{define "order_confirm.txt"}}{{if .Retail}}You're in. Order {{.OrderNumber}}
+
+Thanks for the order. Here's what happens next.
+
+{{if .Pickup}}We roast your {{.Coffees}}, and we'll email you when it's waiting at the shop.{{else if .DeliveryDate}}We roast your {{.Coffees}}. It rides the van on {{.DeliveryDate}}.{{else}}We roast your {{.Coffees}}. It ships within 1 to 3 business days, and you'll get a tracking email the moment it leaves.{{end}}
+{{else}}Order Confirmed — {{.OrderNumber}}
 
 Hi {{.CustomerName}},
 
 Thanks for your order. Here's what we've got:
-
+{{end}}
 Order #: {{.OrderNumber}}
 Date: {{date .OrderDate}}
 
@@ -26,7 +31,17 @@ Don't want to wait? We can have it packed and waiting at the shop instead.
 {{else}}Just reply to this email and we'll switch it over.
 {{end}}{{if .PickupInstructions}}
 Pickup: {{.PickupInstructions}}
-{{end}}{{end}}
+{{end}}{{end}}{{if .Retail}}{{if .NextBags}}
+{{range .NextBags}}Your next bag is set for {{date .On}} at {{cents .Amount}} plus shipping.
+{{end}}Skip, swap or pause anytime from your account: {{.AccountURL}}
+{{end}}{{if .ReferralLink}}
+Know somebody who'd like this? Send them your link: {{.ReferralLink}}
+They get {{.ReferralOffer}} on their first order. You get a free bag when they join.
+{{end}}
+Kagen
 {{.StoreName}}
 {{.StoreURL}}
-{{end}}
+{{else}}
+{{.StoreName}}
+{{.StoreURL}}
+{{end}}{{end}}

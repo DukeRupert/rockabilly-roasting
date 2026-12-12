@@ -63,6 +63,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		items        []emailtemplates.OrderLineItemData
 		shippingAddr string
 		delivery     deliveryOffer
+		extras       emailtemplates.OrderConfirmData
 	)
 
 	if err := store.Tx(ctx, pool, func(tx pgx.Tx) error {
@@ -92,6 +93,9 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		}
 
 		items = s.emailLineItems(ctx, tx, lineItems)
+		if err := s.memberConfirmationExtras(ctx, tx, o, c, lineItems, &extras); err != nil {
+			return err
+		}
 
 		if addr, err := s.customers.GetAddressByIDAsStaff(ctx, tx, order.ShippingAddressID); err == nil {
 			shippingAddr = emailtemplates.FormatRecipientAddress(addr.FirstName, addr.LastName, addr.Line1, addr.Line2, addr.City, addr.State, addr.PostalCode)
@@ -103,7 +107,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		return err
 	}
 
-	html, text, err := s.email.Renderer.Render("order_confirm", emailtemplates.OrderConfirmData{
+	html, text, err := s.email.Renderer.Render("order_confirm", mergeConfirmData(extras, emailtemplates.OrderConfirmData{
 		CustomerName:       customer.FirstName,
 		OrderNumber:        order.Number,
 		OrderDate:          order.PlacedAt,
@@ -120,7 +124,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		DeliveryCutoff:     delivery.Cutoff,
 		SwitchToPickupURL:  delivery.SwitchURL,
 		PickupInstructions: delivery.PickupInstructions,
-	})
+	}))
 	if err != nil {
 		s.metrics.EmailsSent.WithLabelValues("order_confirm", "failed").Inc()
 		return fmt.Errorf("render order confirm template: %w", err)
@@ -134,7 +138,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		// no unsubscribe control, so there is no per-recipient token to get
 		// wrong.
 		To:      strings.Join(recipientEmails(recipients), ", "),
-		Subject: fmt.Sprintf("Order confirmed — %s", order.Number),
+		Subject: confirmSubject(extras.Retail, order.Number),
 		HTML:    html,
 		Text:    text,
 		Tag:     "order-confirm",

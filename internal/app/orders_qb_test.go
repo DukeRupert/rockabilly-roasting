@@ -24,6 +24,18 @@ import (
 type fakeEnqueuer struct {
 	paid    []uuid.UUID
 	pastDue []pastDueCall
+	// firstDelivery records each first-delivery email asked for.
+	firstDelivery []firstDeliveryCall
+}
+
+type firstDeliveryCall struct {
+	OrderID uuid.UUID
+	At      time.Time
+}
+
+func (f *fakeEnqueuer) EnqueueFirstDelivery(_ context.Context, _ pgx.Tx, orderID, _ uuid.UUID, at time.Time) error {
+	f.firstDelivery = append(f.firstDelivery, firstDeliveryCall{OrderID: orderID, At: at})
+	return nil
 }
 
 type pastDueCall struct {

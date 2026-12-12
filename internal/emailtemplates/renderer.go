@@ -122,6 +122,62 @@ type OrderConfirmData struct {
 	// offer so the customer can judge whether collecting is actually easier
 	// before they click.
 	PickupInstructions string
+
+	// --- Retail wording (ads-launch spec) ---
+	//
+	// Retail is false for a wholesale order, which keeps the older wording:
+	// the spec's copy is written for coffee drinkers, not cafes.
+	Retail bool
+	// Pickup is an order collected at the shop: it neither ships nor rides
+	// the van.
+	Pickup bool
+	// Coffees names what's in the box: "Chop Top" or "Chop Top and Ethiopia".
+	Coffees string
+	// NextBags is a new member's renewal schedule, one entry per renewal
+	// date. Empty for any order that didn't start a subscription.
+	NextBags []NextBagData
+	// ReferralLink and ReferralOffer are a new member's share link and what a
+	// friend gets ("50% off (up to $30) and free shipping", as the
+	// confirmation page says it). Empty when no referral offer is live.
+	ReferralLink  string
+	ReferralOffer string
+	// AccountURL is where skip, swap and pause live.
+	AccountURL string
+}
+
+// NextBagData is one upcoming renewal: when, and what the coffee costs then.
+// Amount leaves out shipping and tax, which are worked out on the day.
+type NextBagData struct {
+	On     time.Time
+	Amount int
+}
+
+// FirstDeliveryData holds data for the "Your coffee's here" email, sent once
+// after a new member's first order arrives.
+type FirstDeliveryData struct {
+	CustomerName string
+	// Brews is one line per coffee: "Chop Top is best as drip or French press."
+	// A coffee with no brew methods set gets no line.
+	Brews      []string
+	AccountURL string
+	StoreName  string
+	StoreURL   string
+}
+
+// RenewalHeadsUpData holds data for the heads-up three days before a renewal.
+type RenewalHeadsUpData struct {
+	CustomerName string
+	// Day is the renewal's weekday, for the subject: "Your next bag roasts Friday".
+	Day string
+	// On is the renewal date.
+	On time.Time
+	// Lines are the bags on that renewal: "Chop Top, 12oz, whole bean".
+	Lines []string
+	// Amount is the coffee's price on that renewal, before shipping and tax.
+	Amount     int
+	AccountURL string
+	StoreName  string
+	StoreURL   string
 }
 
 // OrderLineItemData is a line item for email rendering.

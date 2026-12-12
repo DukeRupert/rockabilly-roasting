@@ -717,6 +717,24 @@ type OrderOutForDeliveryEmailArgs struct {
 // Kind returns the job kind identifier.
 func (OrderOutForDeliveryEmailArgs) Kind() string { return "email:order_out_for_delivery" }
 
+// FirstDeliveryEmailArgs sends a new member's "Your coffee's here" email.
+// Queued twice per signup order (on delivery, and five days after shipping);
+// app.OrderService.SendFirstDeliveryEmail claims the send, so one goes.
+type FirstDeliveryEmailArgs struct {
+	OrderID    uuid.UUID `json:"order_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+}
+
+// Kind returns the job kind identifier.
+func (FirstDeliveryEmailArgs) Kind() string { return "email:first_delivery" }
+
+// RenewalHeadsUpArgs is the daily sweep that sends the heads-up three days
+// before each renewal.
+type RenewalHeadsUpArgs struct{}
+
+// Kind returns the job kind identifier.
+func (RenewalHeadsUpArgs) Kind() string { return "renewal_heads_up_sweep" }
+
 // RefundConfirmationArgs sends a refund-issued confirmation. The amount is the
 // refunded total in cents (may be partial).
 type RefundConfirmationArgs struct {

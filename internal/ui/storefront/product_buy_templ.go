@@ -399,7 +399,10 @@ func buyBox(props ProductDetailProps) templ.Component {
 }
 
 // buyBar is the phone's only buy button, fixed to the bottom from page load
-// and out of the way once the footer comes into view.
+// and out of the way once the footer comes into view. It's an ink dock, the
+// header's twin at the other end of the screen, so it reads as part of the
+// frame rather than a strip of page floating over the form: the rust button
+// sits on it with a paper border and the paper stamp shadow.
 func buyBar(props ProductDetailProps) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -425,30 +428,66 @@ func buyBar(props ProductDetailProps) templ.Component {
 		plan := defaultPlan(props)
 		vid := startingVariant(props, rows)
 		grindMode := plan != nil && props.Product.Subscribable && props.StartInDailyGrind
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div id=\"mobile-buy-bar\" class=\"sm:hidden fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper motion-safe:transition-transform motion-safe:duration-200\" style=\"padding:0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));\"><button type=\"button\" id=\"mobile-buy-action\" data-buy-action class=\"w-full min-h-12 btn-stamp bg-rust text-paper border-2 border-ink px-4 py-3 font-oswald font-bold text-xs disabled:opacity-60\" style=\"letter-spacing:0.14em; text-transform:uppercase;\"")
+		summary := buySummary(rows, grindMode, plan)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div id=\"mobile-buy-bar\" class=\"sm:hidden fixed inset-x-0 bottom-0 z-40 bg-ink motion-safe:transition-transform motion-safe:duration-200\" style=\"padding:0.5rem 1.25rem calc(0.875rem + env(safe-area-inset-bottom)) 1rem;\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var21 = []any{"font-special text-candle-soft text-xs leading-tight truncate mb-2", templ.KV("hidden", summary == "")}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var21...)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<p data-buy-summary class=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var22 string
+		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var21).String())
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 1, Col: 0}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var23 string
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(summary)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 126, Col: 12}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</p><button type=\"button\" id=\"mobile-buy-action\" data-buy-action class=\"w-full min-h-12 btn-stamp-paper bg-rust text-paper border-2 border-paper px-4 py-3 font-oswald font-bold text-xs disabled:opacity-60\" style=\"letter-spacing:0.14em; text-transform:uppercase;\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if vid == "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, " disabled")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, " disabled")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var21 string
-		templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(buyButtonLabel(grindMode, vid != "", missingRow(rows), startingPrice(props, rows), planPct(plan), props.Offer))
+		var templ_7745c5c3_Var24 string
+		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(buyButtonLabel(grindMode, vid != "", missingRow(rows), startingPrice(props, rows), planPct(plan), props.Offer))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 127, Col: 115}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 135, Col: 115}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</button></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "</button></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -474,9 +513,9 @@ func priceTag(props ProductDetailProps) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var22 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var22 == nil {
-			templ_7745c5c3_Var22 = templ.NopComponent
+		templ_7745c5c3_Var25 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var25 == nil {
+			templ_7745c5c3_Var25 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		rows := buyRows(props)
@@ -484,61 +523,61 @@ func priceTag(props ProductDetailProps) templ.Component {
 		pct := planPct(plan)
 		base := startingPrice(props, rows)
 		grindMode := plan != nil && props.Product.Subscribable && props.StartInDailyGrind
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<div class=\"mt-6 inline-flex items-center gap-3 border-2 border-ink bg-paper-warm px-5 py-3\" id=\"price-display\" aria-live=\"polite\" aria-atomic=\"true\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "<div class=\"mt-6 inline-flex items-center gap-3 border-2 border-ink bg-paper-warm px-5 py-3\" id=\"price-display\" aria-live=\"polite\" aria-atomic=\"true\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if grindMode && pct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<span class=\"font-special text-chrome-deep text-lg line-through\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<span class=\"font-special text-chrome-deep text-lg line-through\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(base))
+			var templ_7745c5c3_Var26 string
+			templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(base))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 147, Col: 87}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 155, Col: 87}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "</span> <span class=\"font-special text-rust text-2xl sm:text-3xl leading-none\">")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var24 string
-			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(discountedPrice(base, pct)))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 148, Col: 115}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "</span> <span class=\"font-special text-rust text-2xl sm:text-3xl leading-none\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "</span>")
+			var templ_7745c5c3_Var27 string
+			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(discountedPrice(base, pct)))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 156, Col: 115}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<span class=\"font-special text-ink text-2xl sm:text-3xl leading-none\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<span class=\"font-special text-ink text-2xl sm:text-3xl leading-none\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var25 string
-			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(base))
+			var templ_7745c5c3_Var28 string
+			templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(formatCents(base))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 150, Col: 92}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 158, Col: 92}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -563,39 +602,39 @@ func productQuestion(slug string) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var26 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var26 == nil {
-			templ_7745c5c3_Var26 = templ.NopComponent
+		templ_7745c5c3_Var29 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var29 == nil {
+			templ_7745c5c3_Var29 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		if c := copyFor(slug); c.Q != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<section class=\"mt-16 pt-10 border-t-2 border-ink max-w-2xl\" aria-labelledby=\"product-question\"><h2 id=\"product-question\" class=\"font-slab text-ink uppercase leading-[0.95]\" style=\"font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing:-0.005em;\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<section class=\"mt-16 pt-10 border-t-2 border-ink max-w-2xl\" aria-labelledby=\"product-question\"><h2 id=\"product-question\" class=\"font-slab text-ink uppercase leading-[0.95]\" style=\"font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing:-0.005em;\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var27 string
-			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(c.Q)
+			var templ_7745c5c3_Var30 string
+			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(c.Q)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 159, Col: 156}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 167, Col: 156}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</h2><p class=\"mt-4 font-oswald text-ink-soft text-base sm:text-lg leading-relaxed\">")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var28 string
-			templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(c.A)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 160, Col: 87}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "</h2><p class=\"mt-4 font-oswald text-ink-soft text-base sm:text-lg leading-relaxed\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</p></section>")
+			var templ_7745c5c3_Var31 string
+			templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(c.A)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/product_buy.templ`, Line: 168, Col: 87}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "</p></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -624,12 +663,12 @@ func buyBoxScript() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var29 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var29 == nil {
-			templ_7745c5c3_Var29 = templ.NopComponent
+		templ_7745c5c3_Var32 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var32 == nil {
+			templ_7745c5c3_Var32 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<script>\n\t\t(function() {\n\t\t\tvar box = document.getElementById('purchase-section');\n\t\t\tif (!box || box.__rrBound) return;\n\t\t\tbox.__rrBound = true;\n\t\t\tvar map = {};\n\t\t\ttry { map = JSON.parse(box.dataset.variantMap || '{}'); } catch (e) {}\n\t\t\tvar offer = null;\n\t\t\tif (box.dataset.offer) { try { offer = JSON.parse(box.dataset.offer); } catch (e) {} }\n\t\t\tvar state = { added: false, count: 0 };\n\n\t\t\tfunction fmt(c) { return '$' + Math.floor(c / 100) + '.' + String(c % 100).padStart(2, '0'); }\n\t\t\tfunction member(base, pct) { return base - Math.floor(base * pct / 100); }\n\t\t\t// Same arithmetic as domain.Discount.AmountOff.\n\t\t\tfunction amountOff(sub) {\n\t\t\t\tif (!offer) return 0;\n\t\t\t\tvar off = 0;\n\t\t\t\tif (offer.type === 'percentage') off = Math.floor(sub * offer.value / 100);\n\t\t\t\telse if (offer.type === 'fixed_amount') off = offer.value;\n\t\t\t\tif (offer.cap !== null && offer.cap !== undefined) off = Math.min(off, offer.cap);\n\t\t\t\treturn Math.max(Math.min(off, sub), 0);\n\t\t\t}\n\t\t\tfunction rows() { return Array.prototype.slice.call(box.querySelectorAll('[data-buy-row]')); }\n\t\t\tfunction picked(row) {\n\t\t\t\tvar c = row.querySelector('.buy-chip[aria-pressed=\"true\"]');\n\t\t\t\treturn c ? c.dataset.valueId : null;\n\t\t\t}\n\t\t\tfunction mode() {\n\t\t\t\tvar r = box.querySelector('input[name=\"buy-mode\"]:checked');\n\t\t\t\treturn r ? r.value : 'onetime';\n\t\t\t}\n\t\t\tfunction plan() {\n\t\t\t\tvar s = document.getElementById('buy-plan');\n\t\t\t\tif (!s || s.selectedIndex < 0) return null;\n\t\t\t\treturn { id: s.value, pct: parseInt(s.options[s.selectedIndex].dataset.discount, 10) || 0 };\n\t\t\t}\n\t\t\t// A chip is open when some variant has it plus every other row's pick.\n\t\t\tfunction refreshChips() {\n\t\t\t\tvar rs = rows();\n\t\t\t\trs.forEach(function(row) {\n\t\t\t\t\trow.querySelectorAll('.buy-chip').forEach(function(chip) {\n\t\t\t\t\t\tvar ok = false;\n\t\t\t\t\t\tfor (var vid in map) {\n\t\t\t\t\t\t\tvar ids = map[vid].optionValueIDs || [];\n\t\t\t\t\t\t\tif (ids.indexOf(chip.dataset.valueId) === -1) continue;\n\t\t\t\t\t\t\tif (rs.every(function(other) { var p = other === row ? null : picked(other); return !p || ids.indexOf(p) !== -1; })) { ok = true; break; }\n\t\t\t\t\t\t}\n\t\t\t\t\t\tchip.disabled = !ok;\n\t\t\t\t\t\tif (!ok) chip.setAttribute('aria-pressed', 'false');\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t}\n\t\t\tfunction resolve() {\n\t\t\t\tvar rs = rows(), chosen = [], missing = null;\n\t\t\t\trs.forEach(function(row) {\n\t\t\t\t\tvar p = picked(row);\n\t\t\t\t\tif (p) chosen.push(p);\n\t\t\t\t\telse if (!missing) missing = (row.dataset.heading || 'option').toLowerCase();\n\t\t\t\t});\n\t\t\t\tif (rs.length === 0) {\n\t\t\t\t\tvar d = box.dataset.defaultVariant;\n\t\t\t\t\treturn { variant: d, base: map[d] ? map[d].price : null, missing: null };\n\t\t\t\t}\n\t\t\t\tvar variant = null, base = null;\n\t\t\t\tfor (var vid in map) {\n\t\t\t\t\tvar e = map[vid], ids = e.optionValueIDs || [];\n\t\t\t\t\tif (!chosen.every(function(p) { return ids.indexOf(p) !== -1; })) continue;\n\t\t\t\t\tif (!missing && ids.length === chosen.length) { variant = vid; base = e.price; break; }\n\t\t\t\t\tif (e.price !== null && (base === null || e.price < base)) base = e.price;\n\t\t\t\t}\n\t\t\t\treturn { variant: variant, base: base, missing: missing };\n\t\t\t}\n\t\t\tfunction label(r, m, pct) {\n\t\t\t\tif (state.added) return 'Added. Checkout (' + state.count + ')';\n\t\t\t\tif (!r.variant || r.base === null) return 'Pick a ' + (r.missing || 'grind');\n\t\t\t\tif (m !== 'grind') return 'Add to cart · ' + fmt(r.base);\n\t\t\t\tvar mem = member(r.base, pct), off = amountOff(mem);\n\t\t\t\treturn off > 0 ? 'Start my Daily Grind · ' + fmt(mem - off) + ' today' : 'Start my Daily Grind · ' + fmt(mem);\n\t\t\t}\n\t\t\tfunction render() {\n\t\t\t\trefreshChips();\n\t\t\t\tvar r = resolve(), m = mode(), p = plan(), pct = p ? p.pct : 0;\n\t\t\t\tvar input = document.getElementById('selected-variant-id');\n\t\t\t\tif (input) input.value = r.variant || '';\n\t\t\t\tvar text = label(r, m, pct);\n\t\t\t\tvar off = !state.added && (!r.variant || r.base === null);\n\t\t\t\tdocument.querySelectorAll('[data-buy-action]').forEach(function(b) { b.textContent = text; b.disabled = off; });\n\t\t\t\tvar cadence = document.getElementById('buy-cadence');\n\t\t\t\tif (cadence) cadence.classList.toggle('hidden', m !== 'grind');\n\t\t\t\tif (r.base === null) return;\n\t\t\t\tvar mem = member(r.base, pct);\n\t\t\t\tvar one = box.querySelector('[data-onetime-price]');\n\t\t\t\tif (one) one.textContent = fmt(r.base);\n\t\t\t\tvar line = box.querySelector('[data-grind-line]');\n\t\t\t\tif (line) {\n\t\t\t\t\t// Same words as dailyGrindChoiceLine.\n\t\t\t\t\tvar takeOff = amountOff(mem);\n\t\t\t\t\tline.textContent = takeOff > 0\n\t\t\t\t\t\t? 'First bag ' + fmt(mem - takeOff) + ', then ' + fmt(mem) + ' a bag. Cancel anytime.'\n\t\t\t\t\t\t: fmt(mem) + ' a bag.' + (pct > 0 ? ' Save ' + pct + '%.' : '') + (offer && offer.ship ? ' First bag ships free.' : '') + ' Cancel anytime.';\n\t\t\t\t}\n\t\t\t\tvar tag = document.getElementById('price-display');\n\t\t\t\tif (tag) {\n\t\t\t\t\ttag.innerHTML = m === 'grind' && pct > 0\n\t\t\t\t\t\t? '<span class=\"font-special text-chrome-deep text-lg line-through\">' + fmt(r.base) + '</span> <span class=\"font-special text-rust text-2xl sm:text-3xl leading-none\">' + fmt(mem) + '</span>'\n\t\t\t\t\t\t: '<span class=\"font-special text-ink text-2xl sm:text-3xl leading-none\">' + fmt(r.base) + '</span>';\n\t\t\t\t}\n\t\t\t}\n\t\t\tfunction changed() { state.added = false; render(); }\n\n\t\t\tbox.addEventListener('click', function(evt) {\n\t\t\t\tvar chip = evt.target.closest ? evt.target.closest('.buy-chip') : null;\n\t\t\t\tif (!chip || chip.disabled) return;\n\t\t\t\tvar row = chip.closest('[data-buy-row]');\n\t\t\t\trow.querySelectorAll('.buy-chip').forEach(function(c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });\n\t\t\t\tchanged();\n\t\t\t});\n\t\t\tbox.addEventListener('change', changed);\n\n\t\t\t// begin_checkout for the product page to subscribe page step (the\n\t\t\t// cart's checkout page sends its own). Value is the member price.\n\t\t\tfunction beginSubscribe(r, p) {\n\t\t\t\tvar node = document.getElementById('ga-product-data');\n\t\t\t\tif (!node || !window.rrTrack) return;\n\t\t\t\tvar data;\n\t\t\t\ttry { data = JSON.parse(node.textContent); } catch (e) { return; }\n\t\t\t\tvar v = (data.variants || {})[r.variant] || {};\n\t\t\t\tvar price = member(r.base, p.pct) / 100;\n\t\t\t\twindow.rrTrack('begin_checkout', {\n\t\t\t\t\tcurrency: data.currency || 'USD',\n\t\t\t\t\tvalue: price,\n\t\t\t\t\torder_type: 'subscription',\n\t\t\t\t\titems: [{\n\t\t\t\t\t\titem_id: data.item_id,\n\t\t\t\t\t\titem_name: data.item_name,\n\t\t\t\t\t\titem_variant: v.sku || undefined,\n\t\t\t\t\t\titem_category: data.item_category || undefined,\n\t\t\t\t\t\tprice: price,\n\t\t\t\t\t\tquantity: 1\n\t\t\t\t\t}]\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tvar form = box.querySelector('#onetime-form form');\n\t\t\tdocument.querySelectorAll('[data-buy-action]').forEach(function(btn) {\n\t\t\t\tbtn.addEventListener('click', function(evt) {\n\t\t\t\t\tif (btn.disabled) { evt.preventDefault(); return; }\n\t\t\t\t\tif (state.added) { evt.preventDefault(); window.location.href = '/checkout'; return; }\n\t\t\t\t\tif (mode() === 'grind') {\n\t\t\t\t\t\tevt.preventDefault();\n\t\t\t\t\t\tvar r = resolve(), p = plan();\n\t\t\t\t\t\tif (r.variant && p) {\n\t\t\t\t\t\t\tbeginSubscribe(r, p);\n\t\t\t\t\t\t\twindow.location.href = '/subscribe?line=' + encodeURIComponent(p.id + ':' + r.variant + ':1');\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\t// The in-page button submits its own form; the bar's drives it.\n\t\t\t\t\tif (btn.type !== 'submit' && form) {\n\t\t\t\t\t\tif (form.requestSubmit) form.requestSubmit(); else form.submit();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t});\n\t\t\tif (form) {\n\t\t\t\tform.addEventListener('htmx:afterRequest', function(evt) {\n\t\t\t\t\tif (!evt.detail || !evt.detail.successful) return;\n\t\t\t\t\tvar m = ((evt.detail.xhr && evt.detail.xhr.responseText) || '').match(/(\\d+)/);\n\t\t\t\t\tstate.count = m ? parseInt(m[1], 10) : state.count + 1;\n\t\t\t\t\tstate.added = true;\n\t\t\t\t\trender();\n\t\t\t\t\t// The badge itself is swapped by htmx (hx-swap-oob).\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// The bar steps aside once the footer is on screen. On a direct\n\t\t\t// load this script runs before the footer is parsed (it comes\n\t\t\t// after #main-content), so wait for the document when it isn't\n\t\t\t// there yet; after an hx-boost swap it already is.\n\t\t\tfunction watchFooter() {\n\t\t\t\tif (window.__rrBuyBarFooter || !('IntersectionObserver' in window)) return;\n\t\t\t\tvar footer = document.querySelector('footer');\n\t\t\t\tif (!footer) return;\n\t\t\t\twindow.__rrBuyBarFooter = new IntersectionObserver(function(entries) {\n\t\t\t\t\tvar bar = document.getElementById('mobile-buy-bar');\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tvar showing = entries[0] && entries[0].isIntersecting;\n\t\t\t\t\tbar.classList.toggle('translate-y-full', showing);\n\t\t\t\t\tbar.toggleAttribute('inert', showing);\n\t\t\t\t});\n\t\t\t\twindow.__rrBuyBarFooter.observe(footer);\n\t\t\t}\n\t\t\tif (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchFooter, { once: true });\n\t\t\telse watchFooter();\n\t\t\trender();\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "<script>\n\t\t(function() {\n\t\t\tvar box = document.getElementById('purchase-section');\n\t\t\tif (!box || box.__rrBound) return;\n\t\t\tbox.__rrBound = true;\n\t\t\tvar map = {};\n\t\t\ttry { map = JSON.parse(box.dataset.variantMap || '{}'); } catch (e) {}\n\t\t\tvar offer = null;\n\t\t\tif (box.dataset.offer) { try { offer = JSON.parse(box.dataset.offer); } catch (e) {} }\n\t\t\tvar state = { added: false, count: 0 };\n\n\t\t\tfunction fmt(c) { return '$' + Math.floor(c / 100) + '.' + String(c % 100).padStart(2, '0'); }\n\t\t\tfunction member(base, pct) { return base - Math.floor(base * pct / 100); }\n\t\t\t// Same arithmetic as domain.Discount.AmountOff.\n\t\t\tfunction amountOff(sub) {\n\t\t\t\tif (!offer) return 0;\n\t\t\t\tvar off = 0;\n\t\t\t\tif (offer.type === 'percentage') off = Math.floor(sub * offer.value / 100);\n\t\t\t\telse if (offer.type === 'fixed_amount') off = offer.value;\n\t\t\t\tif (offer.cap !== null && offer.cap !== undefined) off = Math.min(off, offer.cap);\n\t\t\t\treturn Math.max(Math.min(off, sub), 0);\n\t\t\t}\n\t\t\tfunction rows() { return Array.prototype.slice.call(box.querySelectorAll('[data-buy-row]')); }\n\t\t\tfunction picked(row) {\n\t\t\t\tvar c = row.querySelector('.buy-chip[aria-pressed=\"true\"]');\n\t\t\t\treturn c ? c.dataset.valueId : null;\n\t\t\t}\n\t\t\tfunction mode() {\n\t\t\t\tvar r = box.querySelector('input[name=\"buy-mode\"]:checked');\n\t\t\t\treturn r ? r.value : 'onetime';\n\t\t\t}\n\t\t\tfunction plan() {\n\t\t\t\tvar s = document.getElementById('buy-plan');\n\t\t\t\tif (!s || s.selectedIndex < 0) return null;\n\t\t\t\treturn { id: s.value, pct: parseInt(s.options[s.selectedIndex].dataset.discount, 10) || 0 };\n\t\t\t}\n\t\t\t// A chip is open when some variant has it plus every other row's pick.\n\t\t\tfunction refreshChips() {\n\t\t\t\tvar rs = rows();\n\t\t\t\trs.forEach(function(row) {\n\t\t\t\t\trow.querySelectorAll('.buy-chip').forEach(function(chip) {\n\t\t\t\t\t\tvar ok = false;\n\t\t\t\t\t\tfor (var vid in map) {\n\t\t\t\t\t\t\tvar ids = map[vid].optionValueIDs || [];\n\t\t\t\t\t\t\tif (ids.indexOf(chip.dataset.valueId) === -1) continue;\n\t\t\t\t\t\t\tif (rs.every(function(other) { var p = other === row ? null : picked(other); return !p || ids.indexOf(p) !== -1; })) { ok = true; break; }\n\t\t\t\t\t\t}\n\t\t\t\t\t\tchip.disabled = !ok;\n\t\t\t\t\t\tif (!ok) chip.setAttribute('aria-pressed', 'false');\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t}\n\t\t\tfunction resolve() {\n\t\t\t\tvar rs = rows(), chosen = [], missing = null;\n\t\t\t\trs.forEach(function(row) {\n\t\t\t\t\tvar p = picked(row);\n\t\t\t\t\tif (p) chosen.push(p);\n\t\t\t\t\telse if (!missing) missing = (row.dataset.heading || 'option').toLowerCase();\n\t\t\t\t});\n\t\t\t\tif (rs.length === 0) {\n\t\t\t\t\tvar d = box.dataset.defaultVariant;\n\t\t\t\t\treturn { variant: d, base: map[d] ? map[d].price : null, missing: null };\n\t\t\t\t}\n\t\t\t\tvar variant = null, base = null;\n\t\t\t\tfor (var vid in map) {\n\t\t\t\t\tvar e = map[vid], ids = e.optionValueIDs || [];\n\t\t\t\t\tif (!chosen.every(function(p) { return ids.indexOf(p) !== -1; })) continue;\n\t\t\t\t\tif (!missing && ids.length === chosen.length) { variant = vid; base = e.price; break; }\n\t\t\t\t\tif (e.price !== null && (base === null || e.price < base)) base = e.price;\n\t\t\t\t}\n\t\t\t\treturn { variant: variant, base: base, missing: missing };\n\t\t\t}\n\t\t\tfunction label(r, m, pct) {\n\t\t\t\tif (state.added) return 'Added. Checkout (' + state.count + ')';\n\t\t\t\tif (!r.variant || r.base === null) return 'Pick a ' + (r.missing || 'grind');\n\t\t\t\tif (m !== 'grind') return 'Add to cart · ' + fmt(r.base);\n\t\t\t\tvar mem = member(r.base, pct), off = amountOff(mem);\n\t\t\t\treturn off > 0 ? 'Start my Daily Grind · ' + fmt(mem - off) + ' today' : 'Start my Daily Grind · ' + fmt(mem);\n\t\t\t}\n\t\t\tfunction render() {\n\t\t\t\trefreshChips();\n\t\t\t\tvar r = resolve(), m = mode(), p = plan(), pct = p ? p.pct : 0;\n\t\t\t\tvar input = document.getElementById('selected-variant-id');\n\t\t\t\tif (input) input.value = r.variant || '';\n\t\t\t\tvar text = label(r, m, pct);\n\t\t\t\tvar off = !state.added && (!r.variant || r.base === null);\n\t\t\t\tdocument.querySelectorAll('[data-buy-action]').forEach(function(b) { b.textContent = text; b.disabled = off; });\n\t\t\t// Same words as buySummary.\n\t\t\tvar sum = document.querySelector('[data-buy-summary]');\n\t\t\tif (sum) {\n\t\t\t\tvar parts = [];\n\t\t\t\trows().forEach(function(row) {\n\t\t\t\t\tvar c = row.querySelector('.buy-chip[aria-pressed=\"true\"]');\n\t\t\t\t\tif (c) parts.push(c.textContent.trim());\n\t\t\t\t});\n\t\t\t\tvar sel = document.getElementById('buy-plan');\n\t\t\t\tif (m === 'grind' && sel && sel.selectedIndex >= 0) parts.push(sel.options[sel.selectedIndex].textContent.trim().toLowerCase());\n\t\t\t\tsum.textContent = parts.join(' · ');\n\t\t\t\tsum.classList.toggle('hidden', parts.length === 0);\n\t\t\t}\n\t\t\t\tvar cadence = document.getElementById('buy-cadence');\n\t\t\t\tif (cadence) cadence.classList.toggle('hidden', m !== 'grind');\n\t\t\t\tif (r.base === null) return;\n\t\t\t\tvar mem = member(r.base, pct);\n\t\t\t\tvar one = box.querySelector('[data-onetime-price]');\n\t\t\t\tif (one) one.textContent = fmt(r.base);\n\t\t\t\tvar line = box.querySelector('[data-grind-line]');\n\t\t\t\tif (line) {\n\t\t\t\t\t// Same words as dailyGrindChoiceLine.\n\t\t\t\t\tvar takeOff = amountOff(mem);\n\t\t\t\t\tline.textContent = takeOff > 0\n\t\t\t\t\t\t? 'First bag ' + fmt(mem - takeOff) + ', then ' + fmt(mem) + ' a bag. Cancel anytime.'\n\t\t\t\t\t\t: fmt(mem) + ' a bag.' + (pct > 0 ? ' Save ' + pct + '%.' : '') + (offer && offer.ship ? ' First bag ships free.' : '') + ' Cancel anytime.';\n\t\t\t\t}\n\t\t\t\tvar tag = document.getElementById('price-display');\n\t\t\t\tif (tag) {\n\t\t\t\t\ttag.innerHTML = m === 'grind' && pct > 0\n\t\t\t\t\t\t? '<span class=\"font-special text-chrome-deep text-lg line-through\">' + fmt(r.base) + '</span> <span class=\"font-special text-rust text-2xl sm:text-3xl leading-none\">' + fmt(mem) + '</span>'\n\t\t\t\t\t\t: '<span class=\"font-special text-ink text-2xl sm:text-3xl leading-none\">' + fmt(r.base) + '</span>';\n\t\t\t\t}\n\t\t\t}\n\t\t\tfunction changed() { state.added = false; render(); }\n\n\t\t\tbox.addEventListener('click', function(evt) {\n\t\t\t\tvar chip = evt.target.closest ? evt.target.closest('.buy-chip') : null;\n\t\t\t\tif (!chip || chip.disabled) return;\n\t\t\t\tvar row = chip.closest('[data-buy-row]');\n\t\t\t\trow.querySelectorAll('.buy-chip').forEach(function(c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });\n\t\t\t\tchanged();\n\t\t\t});\n\t\t\tbox.addEventListener('change', changed);\n\n\t\t\t// begin_checkout for the product page to subscribe page step (the\n\t\t\t// cart's checkout page sends its own). Value is the member price.\n\t\t\tfunction beginSubscribe(r, p) {\n\t\t\t\tvar node = document.getElementById('ga-product-data');\n\t\t\t\tif (!node || !window.rrTrack) return;\n\t\t\t\tvar data;\n\t\t\t\ttry { data = JSON.parse(node.textContent); } catch (e) { return; }\n\t\t\t\tvar v = (data.variants || {})[r.variant] || {};\n\t\t\t\tvar price = member(r.base, p.pct) / 100;\n\t\t\t\twindow.rrTrack('begin_checkout', {\n\t\t\t\t\tcurrency: data.currency || 'USD',\n\t\t\t\t\tvalue: price,\n\t\t\t\t\torder_type: 'subscription',\n\t\t\t\t\titems: [{\n\t\t\t\t\t\titem_id: data.item_id,\n\t\t\t\t\t\titem_name: data.item_name,\n\t\t\t\t\t\titem_variant: v.sku || undefined,\n\t\t\t\t\t\titem_category: data.item_category || undefined,\n\t\t\t\t\t\tprice: price,\n\t\t\t\t\t\tquantity: 1\n\t\t\t\t\t}]\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tvar form = box.querySelector('#onetime-form form');\n\t\t\tdocument.querySelectorAll('[data-buy-action]').forEach(function(btn) {\n\t\t\t\tbtn.addEventListener('click', function(evt) {\n\t\t\t\t\tif (btn.disabled) { evt.preventDefault(); return; }\n\t\t\t\t\tif (state.added) { evt.preventDefault(); window.location.href = '/checkout'; return; }\n\t\t\t\t\tif (mode() === 'grind') {\n\t\t\t\t\t\tevt.preventDefault();\n\t\t\t\t\t\tvar r = resolve(), p = plan();\n\t\t\t\t\t\tif (r.variant && p) {\n\t\t\t\t\t\t\tbeginSubscribe(r, p);\n\t\t\t\t\t\t\twindow.location.href = '/subscribe?line=' + encodeURIComponent(p.id + ':' + r.variant + ':1');\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\t// The in-page button submits its own form; the bar's drives it.\n\t\t\t\t\tif (btn.type !== 'submit' && form) {\n\t\t\t\t\t\tif (form.requestSubmit) form.requestSubmit(); else form.submit();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t});\n\t\t\tif (form) {\n\t\t\t\tform.addEventListener('htmx:afterRequest', function(evt) {\n\t\t\t\t\tif (!evt.detail || !evt.detail.successful) return;\n\t\t\t\t\tvar m = ((evt.detail.xhr && evt.detail.xhr.responseText) || '').match(/(\\d+)/);\n\t\t\t\t\tstate.count = m ? parseInt(m[1], 10) : state.count + 1;\n\t\t\t\t\tstate.added = true;\n\t\t\t\t\trender();\n\t\t\t\t\t// The badge itself is swapped by htmx (hx-swap-oob).\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// The bar steps aside once the footer is on screen. On a direct\n\t\t\t// load this script runs before the footer is parsed (it comes\n\t\t\t// after #main-content), so wait for the document when it isn't\n\t\t\t// there yet; after an hx-boost swap it already is.\n\t\t\tfunction watchFooter() {\n\t\t\t\tif (window.__rrBuyBarFooter || !('IntersectionObserver' in window)) return;\n\t\t\t\tvar footer = document.querySelector('footer');\n\t\t\t\tif (!footer) return;\n\t\t\t\twindow.__rrBuyBarFooter = new IntersectionObserver(function(entries) {\n\t\t\t\t\tvar bar = document.getElementById('mobile-buy-bar');\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tvar showing = entries[0] && entries[0].isIntersecting;\n\t\t\t\t\tbar.classList.toggle('translate-y-full', showing);\n\t\t\t\t\tbar.toggleAttribute('inert', showing);\n\t\t\t\t});\n\t\t\t\twindow.__rrBuyBarFooter.observe(footer);\n\t\t\t}\n\t\t\tif (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchFooter, { once: true });\n\t\t\telse watchFooter();\n\t\t\trender();\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

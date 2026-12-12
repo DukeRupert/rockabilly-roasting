@@ -308,3 +308,17 @@ func TestDescriptionKeepsItsParagraphs(t *testing.T) {
 	page := renderProduct(t, f.props)
 	assert.Regexp(t, regexp.MustCompile(`<p class="[^"]*whitespace-pre-line">Custom built.\n\nThree origins.</p>`), page)
 }
+
+func TestBuySummary(t *testing.T) {
+	rows := []buyRow{
+		{Heading: "Size", Chips: []buyChip{{Label: "12oz", Selected: true}, {Label: "3 lb"}}},
+		{Heading: "Grind", Grind: true, Chips: []buyChip{{Label: "Whole bean"}, {Label: "Ground for drip", Selected: true}}},
+	}
+	plan := &domain.SubscriptionPlan{Interval: domain.SubscriptionIntervalEvery14Days, IntervalCount: 1}
+
+	assert.Equal(t, "12oz · Ground for drip", buySummary(rows, false, plan), "one bag leaves the cadence off")
+	assert.Equal(t, "12oz · Ground for drip · "+strings.ToLower(cadenceLabel(*plan)), buySummary(rows, true, plan))
+
+	rows[1].Chips[1].Selected = false
+	assert.Equal(t, "12oz", buySummary(rows, false, nil), "an unpicked row says nothing")
+}

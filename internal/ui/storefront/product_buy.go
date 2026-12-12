@@ -192,6 +192,28 @@ func cadenceLabel(p domain.SubscriptionPlan) string {
 	return l[:1] + strings.ToLower(l[1:])
 }
 
+// buySummary is the phone bar's line above its button: what's picked, and in
+// Daily Grind mode how often ("12oz · Ground for drip · every 2 weeks"). On
+// a phone the chips are usually scrolled away by the time the thumb reaches
+// the button, so the bar says what it's about to buy. buyBoxScript builds
+// the same string as picks change.
+func buySummary(rows []buyRow, grindMode bool, plan *domain.SubscriptionPlan) string {
+	var parts []string
+	for _, row := range rows {
+		for _, c := range row.Chips {
+			if c.Selected {
+				parts = append(parts, c.Label)
+			}
+		}
+	}
+	if grindMode && plan != nil {
+		if l := cadenceLabel(*plan); l != "" {
+			parts = append(parts, strings.ToLower(l))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
 // dailyGrindChoiceLine is the line beside "The Daily Grind": with a code
 // that takes money off, the first bag's price; otherwise the member price and
 // the saving, said once, and "First bag ships free." for a code that only

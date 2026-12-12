@@ -57,13 +57,13 @@ type SubscribePageProps struct {
 	// MultiPlan is true when the box's lines are not all on the same plan,
 	// which is when they ship together only the first time and separately —
 	// each with its own shipping charge — after that. Drives the notice.
-	MultiPlan  bool
+	MultiPlan bool
 	// PendingCoupon is a code a promo link left; the form starts with it
 	// filled in.
 	PendingCoupon string
-	MerchantTZ *time.Location
-	StripeKey  string
-	CartCount  int
+	MerchantTZ    *time.Location
+	StripeKey     string
+	CartCount     int
 }
 
 // separateShipmentsNotice is shown when a box's lines are on more than one

@@ -79,6 +79,29 @@ func (s *SubscriptionStore) ListPlans(ctx context.Context, tx pgx.Tx) (_ []domai
 	return plans, nil
 }
 
+// CountActiveMembersByPlan counts, for each plan, the customers with an
+// active subscription on it: members, not subscriptions, since the product
+// page says "Most members pick …". A customer with two coffees on one plan
+// counts once.
+func (s *SubscriptionStore) CountActiveMembersByPlan(ctx context.Context, tx pgx.Tx) (_ map[uuid.UUID]int, err error) {
+	defer trackQuery(s.metrics, "subscriptions.count_active_members_by_plan", time.Now(), &err)
+	rows, err := tx.Query(ctx, `SELECT plan_id, count(DISTINCT customer_id) FROM subscriptions WHERE status = $1 GROUP BY plan_id`, string(domain.SubscriptionStatusActive))
+	if err != nil {
+		return nil, fmt.Errorf("count active subscriptions by plan: %w", err)
+	}
+	defer rows.Close()
+	counts := map[uuid.UUID]int{}
+	for rows.Next() {
+		var id uuid.UUID
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("scan active subscriptions by plan: %w", err)
+		}
+		counts[id] = n
+	}
+	return counts, rows.Err()
+}
+
 // UpdatePlanActive sets the active status of a subscription plan.
 func (s *SubscriptionStore) UpdatePlanActive(ctx context.Context, tx pgx.Tx, id uuid.UUID, isActive bool) (err error) {
 	defer trackQuery(s.metrics, "subscription_plans.update_active", time.Now(), &err)

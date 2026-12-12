@@ -114,8 +114,8 @@ templ ShippingContent(props ShippingProps) {
 			</header>
 			<!-- Legal body -->
 			<article class="space-y-10">
-				@legalSection("Roasted daily") {
-					<p>We roast small batches every day, and every bag is stamped with its roast date. We typically ship within 1 to 3 business days, so your coffee arrives fresh.</p>
+				@legalSection("Roasted to order") {
+					<p>We don't roast your coffee until you order it. We roast and ship within 1 to 3 business days, and every bag is stamped with its roast date.</p>
 				}
 				@legalSection("Where we ship") {
 					// The van sentence shows only while checkout would offer delivery
@@ -128,7 +128,7 @@ templ ShippingContent(props ShippingProps) {
 						}
 					</p>
 				}
-				@legalSection("Shipping rates") {
+				@legalSection("What shipping costs") {
 					<p>{ shippingRatesCopy(props) }</p>
 				}
 				@legalSection("Delivery times") {

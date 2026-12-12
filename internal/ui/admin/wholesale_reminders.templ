@@ -11,8 +11,8 @@ import (
 type WholesaleRemindersProps struct {
 	// Recipients is exactly who the next scheduled run would email — the same
 	// query the scheduler uses, so this page is a true dry run.
-	Recipients  []domain.OrderReminderRecipient
-	WindowDays  int
+	Recipients []domain.OrderReminderRecipient
+	WindowDays int
 	// SuppressDays is the "already ordered this cycle" cutoff — recipients
 	// whose latest order is newer than this are left off the list.
 	SuppressDays int

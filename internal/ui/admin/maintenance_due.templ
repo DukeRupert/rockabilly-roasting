@@ -224,7 +224,7 @@ templ maintenanceRow(row domain.MaintenanceDueRow, props MaintenanceDueProps) {
 					<a href={ templ.SafeURL("/admin/service/equipment/" + row.EquipmentID.String()) } class="font-medium text-rr-heading underline">
 						{ row.MachineDescription() }
 					</a>
-					<span class="text-rr-muted"> · </span>
+					<span class="text-rr-muted">· </span>
 					<a href={ templ.SafeURL("/admin/customers/" + row.CustomerID.String()) } class="underline">
 						{ row.CustomerName }
 					</a>

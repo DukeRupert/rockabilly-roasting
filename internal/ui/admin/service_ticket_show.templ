@@ -46,12 +46,12 @@ type ServiceTicketShowProps struct {
 	// picker. A manager writing up the van crew can change it; the tech logging
 	// their own stint should not have to.
 	CurrentStaffID *uuid.UUID
-	Stale      bool
-	MerchantTZ *time.Location
-	StaffName  string
-	StaffRole  string
-	CanWrite   bool
-	Flash      Flash
+	Stale          bool
+	MerchantTZ     *time.Location
+	StaffName      string
+	StaffRole      string
+	CanWrite       bool
+	Flash          Flash
 }
 
 func (p ServiceTicketShowProps) machineLabel() string {

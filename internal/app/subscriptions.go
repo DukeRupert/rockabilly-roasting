@@ -282,6 +282,26 @@ func (s *SubscriptionService) ListActivePlans(ctx context.Context, tx pgx.Tx) ([
 	return plans, nil
 }
 
+// PopularPlan returns the plan, among plans, that the most active members
+// are on, and whether that is more than half of the members counted across
+// plans ("Most members pick …" is only said when it is true). A member on
+// two plans counts on each. uuid.Nil when nobody is subscribed.
+func (s *SubscriptionService) PopularPlan(ctx context.Context, tx pgx.Tx, plans []domain.SubscriptionPlan) (uuid.UUID, bool, error) {
+	counts, err := s.subscriptions.CountActiveMembersByPlan(ctx, tx)
+	if err != nil {
+		return uuid.Nil, false, fmt.Errorf("popular plan: %w", err)
+	}
+	best, bestN, total := uuid.Nil, 0, 0
+	for _, p := range plans {
+		n := counts[p.ID]
+		total += n
+		if n > bestN {
+			best, bestN = p.ID, n
+		}
+	}
+	return best, total > 0 && bestN*2 > total, nil
+}
+
 // ListSubscriptionsByCustomer returns all subscriptions for a customer.
 func (s *SubscriptionService) ListSubscriptionsByCustomer(ctx context.Context, tx pgx.Tx, customerID uuid.UUID) ([]domain.Subscription, error) {
 	subs, err := s.subscriptions.ListByCustomer(ctx, tx, customerID)

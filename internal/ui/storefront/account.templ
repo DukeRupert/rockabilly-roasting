@@ -46,7 +46,7 @@ templ accountNav(activePath string) {
 				Addresses
 			</a>
 			<a href="/account/security" class={ accountNavClass("/account/security", activePath) } style="letter-spacing:0.04em;">
-				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"></path></svg>
 				Security
 			</a>
 		</div>
@@ -79,7 +79,7 @@ templ emailVerificationBanner(customer *domain.Customer) {
 				>
 					Send verification link
 					<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"></path>
 					</svg>
 				</button>
 			</form>
@@ -209,25 +209,54 @@ templ AccountSettingsContent(props AccountSettingsProps) {
 				<div class="grid grid-cols-2 gap-4">
 					<div>
 						<label for="first_name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">First name</label>
-						<input type="text" id="first_name" name="first_name" value={ props.Customer.FirstName } required
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="text"
+							id="first_name"
+							name="first_name"
+							value={ props.Customer.FirstName }
+							required
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 					</div>
 					<div>
 						<label for="last_name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Last name</label>
-						<input type="text" id="last_name" name="last_name" value={ props.Customer.LastName } required
-							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+						<input
+							type="text"
+							id="last_name"
+							name="last_name"
+							value={ props.Customer.LastName }
+							required
+							class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+							style="letter-spacing:0.04em;"
+						/>
 					</div>
 				</div>
 				<div>
 					<label for="email" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Email</label>
-					<input type="email" id="email" name="email" value={ props.Customer.Email } required
-						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+					<input
+						type="email"
+						id="email"
+						name="email"
+						value={ props.Customer.Email }
+						required
+						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink focus:outline-none"
+						style="letter-spacing:0.04em;"
+					/>
 					<p class="mt-2 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">Your sign-in link will be sent to this address.</p>
 				</div>
 				<div>
 					<label for="phone" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Phone (optional)</label>
-					<input type="tel" id="phone" name="phone" value={ phoneValue(props.Customer.Phone) } autocomplete="tel" placeholder="(509) 555-0123"
-						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none" style="letter-spacing:0.04em;"/>
+					<input
+						type="tel"
+						id="phone"
+						name="phone"
+						value={ phoneValue(props.Customer.Phone) }
+						autocomplete="tel"
+						placeholder="(509) 555-0123"
+						class="paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none"
+						style="letter-spacing:0.04em;"
+					/>
 					<p class="mt-2 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">We'll only use this for order updates. Leave blank to remove.</p>
 				</div>
 				if props.ShowLocalFulfillment {
@@ -306,15 +335,17 @@ templ AccountOrdersContent(props AccountOrdersProps) {
 				<a href="/catalog" class="btn-stamp inline-flex items-center gap-2 mt-6 bg-rust text-paper border-2 border-ink px-6 py-3 font-oswald font-bold text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">
 					Browse coffee
 					<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</a>
 			</div>
 		} else {
 			<div class="space-y-3">
 				for _, order := range props.Orders {
-					<a href={ templ.SafeURL("/account/orders/" + order.ID.String()) }
-						class="btn-stamp group block border-2 border-ink bg-cream-hi p-4 sm:p-5">
+					<a
+						href={ templ.SafeURL("/account/orders/" + order.ID.String()) }
+						class="btn-stamp group block border-2 border-ink bg-cream-hi p-4 sm:p-5"
+					>
 						<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 							<div class="flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-4 min-w-0">
 								<span class="font-slab text-ink uppercase text-base sm:text-lg group-hover:text-rust transition-colors" style="letter-spacing:-0.005em;">{ order.Number }</span>
@@ -411,7 +442,7 @@ templ AccountOrderShowContent(props AccountOrderShowProps) {
 			<div class="mb-6">
 				<a href="/account/orders" class="inline-flex items-center gap-1.5 font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.2em; text-transform:uppercase;">
 					<svg class="size-3" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"></path>
 					</svg>
 					Back to orders
 				</a>
@@ -481,10 +512,13 @@ templ AccountOrderShowContent(props AccountOrderShowProps) {
 					<div class="border-2 border-ink bg-cream-hi p-5">
 						<p class="font-oswald font-bold text-candle text-[11px] mb-3 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">Shipped to</p>
 						<p class="font-oswald text-ink-soft text-sm leading-relaxed" style="letter-spacing:0.04em;">
-							{ props.Address.FirstName } { props.Address.LastName }<br/>
-							{ props.Address.Line1 }<br/>
+							{ props.Address.FirstName } { props.Address.LastName }
+							<br/>
+							{ props.Address.Line1 }
+							<br/>
 							if props.Address.Line2 != nil {
-								{ *props.Address.Line2 }<br/>
+								{ *props.Address.Line2 }
+								<br/>
 							}
 							{ props.Address.City }, { props.Address.State } { props.Address.PostalCode }
 						</p>
@@ -662,22 +696,22 @@ func subscriptionStatusLabel(status domain.SubscriptionStatus) string {
 
 templ subscriptionStatusBadge(status domain.SubscriptionStatus) {
 	switch status {
-	case domain.SubscriptionStatusActive:
-		<span class="inline-flex items-center font-oswald font-bold text-[10px] text-ink bg-candle border-2 border-ink px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
-			{ subscriptionStatusLabel(status) }
-		</span>
-	case domain.SubscriptionStatusPaused:
-		<span class="inline-flex items-center font-oswald font-bold text-[10px] text-ink bg-paper-warm border-2 border-ink px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
-			{ subscriptionStatusLabel(status) }
-		</span>
-	case domain.SubscriptionStatusPastDue:
-		<span class="inline-flex items-center font-oswald font-bold text-[10px] text-rust bg-paper border-2 border-rust px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
-			{ subscriptionStatusLabel(status) }
-		</span>
-	default:
-		<span class="inline-flex items-center font-oswald font-bold text-[10px] text-chrome-deep bg-paper border-2 border-chrome-deep px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
-			{ subscriptionStatusLabel(status) }
-		</span>
+		case domain.SubscriptionStatusActive:
+			<span class="inline-flex items-center font-oswald font-bold text-[10px] text-ink bg-candle border-2 border-ink px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
+				{ subscriptionStatusLabel(status) }
+			</span>
+		case domain.SubscriptionStatusPaused:
+			<span class="inline-flex items-center font-oswald font-bold text-[10px] text-ink bg-paper-warm border-2 border-ink px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
+				{ subscriptionStatusLabel(status) }
+			</span>
+		case domain.SubscriptionStatusPastDue:
+			<span class="inline-flex items-center font-oswald font-bold text-[10px] text-rust bg-paper border-2 border-rust px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
+				{ subscriptionStatusLabel(status) }
+			</span>
+		default:
+			<span class="inline-flex items-center font-oswald font-bold text-[10px] text-chrome-deep bg-paper border-2 border-chrome-deep px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
+				{ subscriptionStatusLabel(status) }
+			</span>
 	}
 }
 
@@ -714,7 +748,7 @@ templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 				<a href="/subscriptions" class="btn-stamp inline-flex items-center gap-2 mt-6 bg-rust text-paper border-2 border-ink px-6 py-3 font-oswald font-bold text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">
 					View plans
 					<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</a>
 			</div>
@@ -727,7 +761,7 @@ templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 					<form method="POST" action="/account/billing-portal" hx-boost="false">
 						<button type="submit" class="btn-stamp inline-flex items-center gap-2 border-2 border-ink bg-paper text-ink px-4 py-2 font-oswald font-bold text-[11px]" style="letter-spacing:0.16em; text-transform:uppercase;">
 							<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"></path>
 							</svg>
 							Update payment method
 						</button>
@@ -927,15 +961,21 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 		if sub.Status == domain.SubscriptionStatusActive {
 			<div class="flex flex-wrap gap-2" x-data="{ confirming: '' }">
 				if canChange(sub) {
-					<button x-show="confirming !== 'change'" x-on:click="confirming = 'change'"
+					<button
+						x-show="confirming !== 'change'"
+						x-on:click="confirming = 'change'"
 						class="font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-						style="letter-spacing:0.16em; text-transform:uppercase;">
+						style="letter-spacing:0.16em; text-transform:uppercase;"
+					>
 						Change
 					</button>
 				}
-				<button x-show="confirming !== 'pause'" x-on:click="confirming = 'pause'"
+				<button
+					x-show="confirming !== 'pause'"
+					x-on:click="confirming = 'pause'"
 					class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;">
+					style="letter-spacing:0.16em; text-transform:uppercase;"
+				>
 					Pause
 				</button>
 				<div x-show="confirming === 'pause'" x-cloak class="flex flex-wrap items-center gap-2">
@@ -956,14 +996,20 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 						</button>
 					</form>
 				}
-				<button x-show="confirming !== 'skip'" x-on:click="confirming = 'skip'"
+				<button
+					x-show="confirming !== 'skip'"
+					x-on:click="confirming = 'skip'"
 					class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;">
+					style="letter-spacing:0.16em; text-transform:uppercase;"
+				>
 					Skip a shipment
 				</button>
-				<button x-show="confirming !== 'cancel'" x-on:click="confirming = 'cancel'"
+				<button
+					x-show="confirming !== 'cancel'"
+					x-on:click="confirming = 'cancel'"
 					class="font-oswald font-bold text-[11px] border-2 border-rust bg-paper text-rust px-4 py-2 hover:bg-rust hover:text-paper transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;">
+					style="letter-spacing:0.16em; text-transform:uppercase;"
+				>
 					Cancel
 				</button>
 				<div x-show="confirming === 'cancel'" x-cloak class="flex flex-wrap items-center gap-2">
@@ -1036,12 +1082,15 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 			     and cancel do, and the confirmation names the date rather than
 			     asking the customer to trust a generic "are you sure". -->
 			<div class="flex flex-wrap items-center gap-2" x-data="{ confirming: '' }">
-				<button x-show="confirming === ''" x-on:click="confirming = 'resume'"
+				<button
+					x-show="confirming === ''"
+					x-on:click="confirming = 'resume'"
 					class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]"
-					style="letter-spacing:0.16em; text-transform:uppercase;">
+					style="letter-spacing:0.16em; text-transform:uppercase;"
+				>
 					Resume
 					<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</button>
 				<div x-show="confirming === 'resume'" x-cloak class="flex flex-wrap items-center gap-2">
@@ -1082,7 +1131,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 					<button type="submit" class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]" style="letter-spacing:0.16em; text-transform:uppercase;">
 						Update payment method
 						<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"></path>
 						</svg>
 					</button>
 				</form>
@@ -1220,11 +1269,15 @@ templ AccountAddressesContent(props AccountAddressesProps) {
 					Your addresses
 				</h1>
 			</div>
-			<button type="button" x-data x-on:click="$dispatch('toggle-add-address')"
+			<button
+				type="button"
+				x-data
+				x-on:click="$dispatch('toggle-add-address')"
 				class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px] self-start sm:self-auto"
-				style="letter-spacing:0.16em; text-transform:uppercase;">
+				style="letter-spacing:0.16em; text-transform:uppercase;"
+			>
 				<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" aria-hidden="true">
-					<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+					<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
 				</svg>
 				Add address
 			</button>
@@ -1255,9 +1308,11 @@ templ AccountAddressesContent(props AccountAddressesProps) {
 								}
 							</div>
 							<p class="font-oswald text-ink-soft text-sm leading-relaxed" style="letter-spacing:0.04em;">
-								{ addr.Line1 }<br/>
+								{ addr.Line1 }
+								<br/>
 								if addr.Line2 != nil {
-									{ *addr.Line2 }<br/>
+									{ *addr.Line2 }
+									<br/>
 								}
 								{ addr.City }, { addr.State } { addr.PostalCode }
 							</p>
@@ -1267,8 +1322,12 @@ templ AccountAddressesContent(props AccountAddressesProps) {
 									<form method="POST" action={ templ.SafeURL("/account/addresses/" + addr.ID.String() + "/default") }>
 										<button type="submit" class="font-oswald font-bold text-[11px] text-ink hover:text-rust transition-colors" style="letter-spacing:0.18em; text-transform:uppercase;">Set default</button>
 									</form>
-									<form method="POST" action={ templ.SafeURL("/account/addresses/" + addr.ID.String() + "/delete") }
-										x-data x-on:submit="if (!confirm('Delete this address?')) $event.preventDefault()">
+									<form
+										method="POST"
+										action={ templ.SafeURL("/account/addresses/" + addr.ID.String() + "/delete") }
+										x-data
+										x-on:submit="if (!confirm('Delete this address?')) $event.preventDefault()"
+									>
 										<button type="submit" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.18em; text-transform:uppercase;">Delete</button>
 									</form>
 								}
@@ -1291,45 +1350,99 @@ templ addressForm(action string, addr *domain.Address) {
 		<div class="grid grid-cols-2 gap-3">
 			<div>
 				<label for={ addrInputID(addr, "first_name") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">First name</label>
-				<input type="text" id={ addrInputID(addr, "first_name") } name="first_name" value={ addrField(addr, "first_name") } required
-					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+				<input
+					type="text"
+					id={ addrInputID(addr, "first_name") }
+					name="first_name"
+					value={ addrField(addr, "first_name") }
+					required
+					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+					style="letter-spacing:0.04em;"
+				/>
 			</div>
 			<div>
 				<label for={ addrInputID(addr, "last_name") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Last name</label>
-				<input type="text" id={ addrInputID(addr, "last_name") } name="last_name" value={ addrField(addr, "last_name") } required
-					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+				<input
+					type="text"
+					id={ addrInputID(addr, "last_name") }
+					name="last_name"
+					value={ addrField(addr, "last_name") }
+					required
+					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+					style="letter-spacing:0.04em;"
+				/>
 			</div>
 		</div>
 		<div>
 			<label for={ addrInputID(addr, "company") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Company (optional)</label>
-			<input type="text" id={ addrInputID(addr, "company") } name="company" value={ addrField(addr, "company") }
-				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+			<input
+				type="text"
+				id={ addrInputID(addr, "company") }
+				name="company"
+				value={ addrField(addr, "company") }
+				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+				style="letter-spacing:0.04em;"
+			/>
 		</div>
 		<div>
 			<label for={ addrInputID(addr, "line1") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Address</label>
-			<input type="text" id={ addrInputID(addr, "line1") } name="line1" value={ addrField(addr, "line1") } required
-				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+			<input
+				type="text"
+				id={ addrInputID(addr, "line1") }
+				name="line1"
+				value={ addrField(addr, "line1") }
+				required
+				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+				style="letter-spacing:0.04em;"
+			/>
 		</div>
 		<div>
 			<label for={ addrInputID(addr, "line2") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Apt, suite, etc. (optional)</label>
-			<input type="text" id={ addrInputID(addr, "line2") } name="line2" value={ addrField(addr, "line2") }
-				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+			<input
+				type="text"
+				id={ addrInputID(addr, "line2") }
+				name="line2"
+				value={ addrField(addr, "line2") }
+				class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+				style="letter-spacing:0.04em;"
+			/>
 		</div>
 		<div class="grid grid-cols-3 gap-3">
 			<div>
 				<label for={ addrInputID(addr, "city") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">City</label>
-				<input type="text" id={ addrInputID(addr, "city") } name="city" value={ addrField(addr, "city") } required
-					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+				<input
+					type="text"
+					id={ addrInputID(addr, "city") }
+					name="city"
+					value={ addrField(addr, "city") }
+					required
+					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+					style="letter-spacing:0.04em;"
+				/>
 			</div>
 			<div>
 				<label for={ addrInputID(addr, "state") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">State</label>
-				<input type="text" id={ addrInputID(addr, "state") } name="state" value={ addrField(addr, "state") } required
-					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+				<input
+					type="text"
+					id={ addrInputID(addr, "state") }
+					name="state"
+					value={ addrField(addr, "state") }
+					required
+					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+					style="letter-spacing:0.04em;"
+				/>
 			</div>
 			<div>
 				<label for={ addrInputID(addr, "postal_code") } class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">ZIP</label>
-				<input type="text" id={ addrInputID(addr, "postal_code") } name="postal_code" value={ addrField(addr, "postal_code") } required
-					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none" style="letter-spacing:0.04em;"/>
+				<input
+					type="text"
+					id={ addrInputID(addr, "postal_code") }
+					name="postal_code"
+					value={ addrField(addr, "postal_code") }
+					required
+					class="paper-input w-full border-2 border-ink bg-paper px-3 py-2 font-oswald text-sm text-ink focus:outline-none"
+					style="letter-spacing:0.04em;"
+				/>
 			</div>
 		</div>
 		if addr != nil {

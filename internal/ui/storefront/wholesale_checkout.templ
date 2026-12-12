@@ -3,10 +3,10 @@ package storefront
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
-	"github.com/google/uuid"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
+	"github.com/google/uuid"
+	"strings"
 )
 
 type WholesaleCheckoutItem struct {
@@ -30,10 +30,10 @@ type WholesaleCheckoutItem struct {
 }
 
 type WholesaleCheckoutProps struct {
-	CompanyName       string
-	Items             []WholesaleCheckoutItem
-	Subtotal          int
-	Error             string
+	CompanyName string
+	Items       []WholesaleCheckoutItem
+	Subtotal    int
+	Error       string
 	// Notice is an informational (non-error) banner, e.g. the reorder summary
 	// telling the buyer how many items were loaded and how many were skipped.
 	Notice            string
@@ -42,7 +42,7 @@ type WholesaleCheckoutProps struct {
 	// MOQProblems lists cart lines that would fail wholesale minimum/multiple
 	// validation at Place Order, pre-formatted one per line.
 	MOQProblems []string
-	Addresses         []domain.Address
+	Addresses   []domain.Address
 	// DefaultAddressID preselects a saved address for shipping; empty means
 	// the "new address" form is shown by default (e.g. customer has none).
 	DefaultAddressID string
@@ -262,7 +262,8 @@ templ WholesaleCheckoutContent(props WholesaleCheckoutProps) {
 								<td class="flex justify-end pt-1 sm:table-cell sm:px-4 sm:py-3 sm:text-center sm:pt-3">
 									<button
 										type="button"
-										class="inline-flex items-center gap-1.5 font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors sm:gap-0" style="letter-spacing:0.12em; text-transform:uppercase;"
+										class="inline-flex items-center gap-1.5 font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors sm:gap-0"
+										style="letter-spacing:0.12em; text-transform:uppercase;"
 										aria-label={ "Remove " + item.ProductName }
 										hx-post={ fmt.Sprintf("/wholesale/cart/remove?item_id=%s", item.ItemID.String()) }
 										hx-target="#wholesale-checkout"

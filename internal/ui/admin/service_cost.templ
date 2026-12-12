@@ -148,9 +148,9 @@ templ serviceCostRailCard(windows []domain.ServiceCostWindow, showCost bool) {
 							<dd class="text-sm text-rr-body">
 								if w.Summary.Any() {
 									<span class="tabular-nums text-rr-heading">{ formatCents(w.Summary.PartsCostCents) }</span>
-									<span class="text-rr-muted"> · </span>
+									<span class="text-rr-muted">· </span>
 									<span class="tabular-nums">{ formatMinutes(w.Summary.TotalMinutes()) }</span>
-									<span class="text-rr-muted"> · { serviceCostVisits(w.Summary.Visits) }</span>
+									<span class="text-rr-muted">· { serviceCostVisits(w.Summary.Visits) }</span>
 									if showCost {
 										<span class="block font-semibold text-rr-heading">
 											{ formatCents(w.Summary.TotalCostCents()) }

@@ -12,7 +12,6 @@ type HomePageProps struct {
 	FeaturedProducts []ProductCard
 	CartCount        int
 	CanonicalURL     string
-	OGImage          string
 }
 
 templ HomeContent(props HomePageProps) {
@@ -41,12 +40,15 @@ templ HomeContent(props HomePageProps) {
 		<div class="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 py-24 sm:py-32 lg:py-40 min-h-[78vh] flex items-center">
 			<div class="max-w-2xl">
 				<p class="font-oswald font-semibold text-candle text-xs sm:text-sm mb-5" style="letter-spacing:0.28em; text-transform:uppercase;">
-					Kennewick, WA · Fresh Daily
+					Roasted to order · Kennewick, Washington · Est. 2014
 				</p>
 				<h1 class="font-slab text-paper uppercase leading-[0.9] tracking-tight" style="font-size: clamp(3rem, 8vw, 6rem); letter-spacing:-0.005em;">
-					Serious coffee<br/>
-					{ "for" } seriously<br/>
-					<span class="text-candle candle-flicker">unserious</span><br/>
+					Serious coffee
+					<br/>
+					{ "for" } seriously
+					<br/>
+					<span class="text-candle candle-flicker">unserious</span>
+					<br/>
 					people.
 				</h1>
 				<p class="font-oswald text-paper-warm text-base sm:text-lg leading-relaxed mt-6 max-w-lg">
@@ -60,7 +62,7 @@ templ HomeContent(props HomePageProps) {
 					>
 						Shop this week's roast
 						<svg class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 						</svg>
 					</a>
 					<a
@@ -140,13 +142,13 @@ templ HomeContent(props HomePageProps) {
 								/>
 							}
 							if props.FeaturedProduct.Coffee != nil {
-								<!-- "FRESH WEEKLY" stamp, tilted, top-left corner — coffee only -->
+								<!-- "ROASTED TO ORDER" stamp, tilted, top-left corner — coffee only -->
 								<div class="absolute top-4 left-4 pointer-events-none">
 									<span
 										class="inline-block font-oswald font-bold text-[11px] text-rust bg-paper px-3 py-1.5 border-2 border-rust"
 										style="letter-spacing:0.18em; text-transform:uppercase; transform:rotate(-6deg); outline:2px solid var(--color-rust); outline-offset:2px;"
 									>
-										Fresh Weekly
+										Roasted to order
 									</span>
 								</div>
 							}
@@ -163,9 +165,7 @@ templ HomeContent(props HomePageProps) {
 								{ props.FeaturedProduct.Product.Title }
 							</h3>
 							if props.FeaturedProduct.Product.Description != "" {
-								<p class="font-oswald text-ink-soft text-base leading-relaxed mt-5">
-									{ props.FeaturedProduct.Product.Description }
-								</p>
+								<p class="font-oswald text-ink-soft text-base leading-relaxed mt-5 whitespace-pre-line">{ props.FeaturedProduct.Product.Description }</p>
 							}
 							if props.FeaturedProduct.Coffee != nil && len(props.FeaturedProduct.Coffee.TastingNotes) > 0 {
 								<ul class="flex flex-wrap gap-2 mt-6">
@@ -180,7 +180,7 @@ templ HomeContent(props HomePageProps) {
 							<span class="inline-flex items-center gap-2 mt-8 font-oswald font-bold text-sm text-rust group-hover:text-rust-deep transition-colors" style="letter-spacing:0.14em; text-transform:uppercase;">
 								Shop this roast
 								<svg class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-									<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+									<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 								</svg>
 							</span>
 						</div>
@@ -217,15 +217,15 @@ templ HomeContent(props HomePageProps) {
 				<span class="font-script text-candle candle-flicker normal-case inline-block align-baseline" style="font-size:1.05em; letter-spacing:0;">grind.</span>
 			</h2>
 			<p class="font-oswald text-paper-warm text-base sm:text-lg leading-relaxed mt-6 max-w-xl mx-auto">
-				Pick the roast. Pick the cadence. We roast it, let it rest, and ship it at its peak — the way good coffee is meant to be enjoyed.
+				Pick a roast. Pick how often. We roast it and send it.
 			</p>
 			<!-- Three numbered value props, stamped like a menu -->
 			<ul class="grid sm:grid-cols-3 gap-10 sm:gap-8 mt-14 text-left">
 				<li class="flex items-start gap-4">
 					<span class="font-slab text-candle leading-none flex-shrink-0" style="font-size: 2.5rem;">01</span>
 					<div>
-						<p class="font-oswald font-bold text-paper text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">Roasted daily</p>
-						<p class="font-oswald text-paper-warm text-sm mt-1 leading-snug">Never pulled from a shelf. Never more than a week old.</p>
+						<p class="font-oswald font-bold text-paper text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">Roasted to order</p>
+						<p class="font-oswald text-paper-warm text-sm mt-1 leading-snug">On the drum, in house. No warehouse. No shelf.</p>
 					</div>
 				</li>
 				<li class="flex items-start gap-4">
@@ -252,7 +252,7 @@ templ HomeContent(props HomePageProps) {
 				>
 					Join the daily grind
 					<svg class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</a>
 				<p class="font-oswald text-chrome-deep text-xs" style="letter-spacing:0.18em; text-transform:uppercase;">
@@ -261,7 +261,8 @@ templ HomeContent(props HomePageProps) {
 				<p class="font-oswald text-paper-warm text-sm mt-4">
 					Can't pick a roast?
 					<a href="/quiz" class="font-bold text-candle hover:text-paper transition-colors underline underline-offset-4">
-						Take the quiz</a> — six questions and we'll call it.
+						Take the quiz
+					</a> — six questions and we'll call it.
 				</p>
 			</div>
 		</div>
@@ -286,7 +287,7 @@ templ HomeContent(props HomePageProps) {
 						</h2>
 					</div>
 					<p class="font-oswald text-ink-soft text-sm leading-relaxed max-w-xs">
-						Small batches, roasted daily. Pick your grind, pick your size, pick your day.
+						Small batches, roasted to order. Pick your grind, pick your size, pick your day.
 					</p>
 				</div>
 				<!-- Product grid -->
@@ -304,7 +305,7 @@ templ HomeContent(props HomePageProps) {
 					>
 						Browse all coffee
 						<svg class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 						</svg>
 					</a>
 				</div>
@@ -368,7 +369,7 @@ templ HomeContent(props HomePageProps) {
 						>
 							Visit the cafe
 							<svg class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 							</svg>
 						</a>
 						<a
@@ -387,12 +388,13 @@ templ HomeContent(props HomePageProps) {
 
 templ HomePage(props HomePageProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
-		Title:        "Rockabilly Roasting Co. | Coffee Roasted to Order in Kennewick, WA",
-		Description:  "Coffee roasted to order in Kennewick, WA since 2014. Whole bean or ground, sent to your door. Join The Daily Grind coffee club and save 10% on every bag.",
-		CartCount:    props.CartCount,
-		CanonicalURL: props.CanonicalURL,
-		OGImage:      props.OGImage,
-		PreloadImage: "/static/roaster.jpg",
+		LocalBusiness: true,
+		Title:         "Rockabilly Roasting Co. | Coffee Roasted to Order in Kennewick, WA",
+		Description:   "Coffee roasted to order in Kennewick, WA since 2014. Whole bean or ground, sent to your door. Join The Daily Grind coffee club and save 10% on every bag.",
+		CartCount:     props.CartCount,
+		CanonicalURL:  props.CanonicalURL,
+		OGImage:       layouts.ShareImageHome,
+		PreloadImage:  "/static/roaster.jpg",
 	}) {
 		@HomeContent(props)
 	}

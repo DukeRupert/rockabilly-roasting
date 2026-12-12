@@ -24,10 +24,10 @@ type QBPreviewProps struct {
 	Truncated bool
 	// Count is every preview, which is what the totals describe. len(Rows) may
 	// be smaller.
-	Count int
-	Flash      Flash
-	StaffName  string
-	StaffRole  string
+	Count     int
+	Flash     Flash
+	StaffName string
+	StaffRole string
 }
 
 // QBPreviewRow is one would-be invoice as this page needs it. The handler maps
@@ -80,7 +80,6 @@ templ QBPreviewContent(props QBPreviewProps) {
 	@settingsSection(props.Nav, settingsTabIntegrations)
 	<h1 class="admin-page-title">{ qbPreviewTitle(props.Mode) }</h1>
 	@adminFlash(props.Flash)
-
 	<div class="mt-2 max-w-3xl">
 		if props.Mode.IsLive() {
 			<p class="text-sm text-rr-body">
@@ -98,7 +97,6 @@ templ QBPreviewContent(props QBPreviewProps) {
 			</p>
 		}
 	</div>
-
 	if props.AwaitingManual > 0 {
 		<p class="mt-2 max-w-3xl text-sm text-rr-muted">
 			Orders marked <span class="badge badge-slate">Manual</span> are on accounts with no
@@ -137,7 +135,6 @@ templ QBPreviewContent(props QBPreviewProps) {
 				}
 			</div>
 		</div>
-
 		<div class="mt-4 overflow-hidden rounded border border-rr-border bg-rr-surface">
 			<table class="min-w-full divide-y divide-rr-border">
 				<thead>

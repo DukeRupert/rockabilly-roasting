@@ -258,7 +258,7 @@ templ CatalogContent(props CatalogPageProps) {
 			<!-- Page heading -->
 			<div class="mb-8 sm:mb-10">
 				<p class="font-oswald text-chrome-deep text-xs font-semibold" style="letter-spacing:0.24em; text-transform:uppercase;">
-					Every bag roasted daily
+					Every bag roasted to order
 				</p>
 				<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mt-3">
 					<h1 class="font-slab text-ink uppercase leading-[0.92]" style="font-size: clamp(2.25rem, 5vw, 3.75rem); letter-spacing:-0.005em;">
@@ -383,7 +383,7 @@ templ CatalogResults(props CatalogPageProps) {
 						<a href="/catalog" class="btn-stamp inline-flex items-center gap-2 mt-6 bg-rust text-paper border-2 border-ink px-6 py-3 font-oswald font-bold text-sm" style="letter-spacing:0.14em; text-transform:uppercase;">
 							Browse all coffee
 							<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 							</svg>
 						</a>
 					}
@@ -591,7 +591,7 @@ templ productCardPaper(card ProductCard) {
 				<span class="inline-flex items-center gap-1 font-oswald font-bold text-[10px] sm:text-[11px] text-rust group-hover:text-rust-deep transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">
 					Shop
 					<svg class="size-3 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
 					</svg>
 				</span>
 			</div>
@@ -1071,7 +1071,7 @@ func catalogItemListJSONLD(props CatalogPageProps) string {
 templ CatalogPage(props CatalogPageProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
 		Title:        "Fresh Roasted Coffee Beans, Whole Bean or Ground | Rockabilly Roasting Co.",
-		Description:  "Browse our collection of products",
+		Description:  "Eight coffees roasted to order in Kennewick, WA. Light to dark, plus a decaf and an espresso-only roast. Whole bean or ground. 12oz bags are $18.",
 		CartCount:    props.CartCount,
 		CanonicalURL: props.CanonicalURL,
 	}) {

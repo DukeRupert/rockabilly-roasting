@@ -1469,6 +1469,7 @@ func SubscriptionsPage(props SubscriptionsPageProps) templ.Component {
 			CanonicalURL:   props.CanonicalURL,
 			Preloads:       grindHeroPreloads(),
 			HidePromoStrip: true,
+			OGImage:        layouts.ShareImageDailyGrind,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var61), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

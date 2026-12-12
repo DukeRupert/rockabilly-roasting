@@ -12,8 +12,8 @@ import (
 )
 
 type DiscountListProps struct {
-	Discounts    []domain.Discount
-	Codes        map[uuid.UUID][]domain.CouponCode
+	Discounts []domain.Discount
+	Codes     map[uuid.UUID][]domain.CouponCode
 	// Redemptions counts paid orders per once-per-customer discount. Single-use
 	// codes show their redemption by being struck through instead.
 	Redemptions  map[uuid.UUID]int
@@ -389,7 +389,7 @@ templ DiscountListContent(props DiscountListProps) {
 									}
 									for i, code := range listedCodes(d, props.Codes[d.ID]) {
 										if i > 0 {
-											<span class="text-rr-border"> · </span>
+											<span class="text-rr-border">· </span>
 										}
 										if code.RedeemedAt != nil {
 											<span class="font-mono text-rr-muted line-through" title={ "Redeemed " + code.RedeemedAt.In(props.MerchantTZ).Format("Jan 2, 2006") }>{ code.Code }</span>
@@ -429,7 +429,7 @@ templ DiscountListContent(props DiscountListProps) {
 										} else {
 											<span class="text-rr-border">&mdash;</span>
 										}
-										<span class="text-rr-border"> &rarr; </span>
+										<span class="text-rr-border">&rarr; </span>
 										if d.ExpiresAt != nil {
 											{ discountLastValidDay(*d.ExpiresAt, props.MerchantTZ) }
 										} else {

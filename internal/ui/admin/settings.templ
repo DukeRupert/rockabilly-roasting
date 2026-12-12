@@ -210,8 +210,8 @@ type SettingsWholesaleProps struct {
 
 // SettingsIntegrationsProps backs the Integrations tab.
 type SettingsIntegrationsProps struct {
-	Nav        SettingsNav
-	QB         QBConnectionStatus
+	Nav SettingsNav
+	QB  QBConnectionStatus
 	// QBBillingMode is shadow or live. Shadow is the default and means the
 	// invoice chain runs and records what it would have billed without
 	// writing to QuickBooks or emailing anyone.
@@ -228,10 +228,10 @@ type SettingsIntegrationsProps struct {
 	// FieldErrors maps a form field name to what is wrong with it, for a
 	// rejected save that re-renders in place rather than redirecting.
 	FieldErrors map[string]string
-	Flash      Flash
-	MerchantTZ *time.Location
-	StaffName  string
-	StaffRole  string
+	Flash       Flash
+	MerchantTZ  *time.Location
+	StaffName   string
+	StaffRole   string
 }
 
 // centsToDollars formats integer cents as a dollar string with no symbol, e.g.
@@ -1189,7 +1189,6 @@ templ qbItemPanel(panel QBItemPanel) {
 				}
 			</div>
 		</div>
-
 		if panel.SalesItemName != "" {
 			// Stated outside every branch below. The selects cannot be trusted
 			// to show it — an item deactivated in QuickBooks is not among the

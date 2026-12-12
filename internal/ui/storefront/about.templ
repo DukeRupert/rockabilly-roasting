@@ -145,7 +145,7 @@ templ AboutContent(props AboutProps) {
 							>
 								Send message
 								<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-									<path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"/>
+									<path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"></path>
 								</svg>
 							</button>
 						</div>
@@ -158,10 +158,12 @@ templ AboutContent(props AboutProps) {
 
 templ AboutPage(props AboutProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
-		Title:        "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
-		Description:  "Rockabilly Roasting Co. is a coffee roaster and cafe in Kennewick, WA, roasting to order on a drum roaster since 2014. Here's who we are and how we do it.",
-		CartCount:    props.CartCount,
-		CanonicalURL: props.CanonicalURL,
+		LocalBusiness: true,
+		OGImage:       layouts.ShareImageAbout,
+		Title:         "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
+		Description:   "Rockabilly Roasting Co. is a coffee roaster and cafe in Kennewick, WA, roasting to order on a drum roaster since 2014. Here's who we are and how we do it.",
+		CartCount:     props.CartCount,
+		CanonicalURL:  props.CanonicalURL,
 	}) {
 		@AboutContent(props)
 	}

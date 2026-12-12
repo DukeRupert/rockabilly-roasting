@@ -18,18 +18,18 @@ type LoadListProps struct {
 	// "" for both. Empty is the default — one van makes one run, so the load
 	// list folds the channels together unless staff narrow it. Forwarded to the
 	// totals fragment and print sheet so they scope the way the page did.
-	Channel    string
-	Lines      []domain.DeliveryLoadLine
-	Orders     []LoadListOrder
+	Channel string
+	Lines   []domain.DeliveryLoadLine
+	Orders  []LoadListOrder
 	// OriginAddress is the roastery address, shown as the default ending for a
 	// planned route. Empty when shipping settings have no usable origin — in
 	// which case planning will refuse anyway, and the field just says
 	// "the roastery" instead of naming it.
 	OriginAddress string
-	MerchantTZ *time.Location
-	Now        time.Time
-	StaffName  string
-	StaffRole  string
+	MerchantTZ    *time.Location
+	Now           time.Time
+	StaffName     string
+	StaffRole     string
 }
 
 // combined reports whether the list is showing both channels at once, which is
@@ -492,15 +492,15 @@ templ loadListRosterRow(row LoadListOrder, props LoadListProps) {
 	<tr class={ "row-link", templ.KV("row-link-stale", stale) }>
 		<td data-cell="select" class="relative z-10 w-12 p-0 sm:pl-2" @click.stop>
 			<label class="flex min-w-11 cursor-pointer items-center justify-center px-3 py-4">
-			<input
-				type="checkbox"
-				name="ids"
-				aria-label={ fmt.Sprintf("Include order %s in the load", row.Order.Number) }
-				class="size-5 cursor-pointer accent-rr-red"
-				value={ row.Order.ID.String() }
-				checked?={ row.Selected }
-				@click.stop
-			/>
+				<input
+					type="checkbox"
+					name="ids"
+					aria-label={ fmt.Sprintf("Include order %s in the load", row.Order.Number) }
+					class="size-5 cursor-pointer accent-rr-red"
+					value={ row.Order.ID.String() }
+					checked?={ row.Selected }
+					@click.stop
+				/>
 			</label>
 		</td>
 		<td data-cell="order" class="py-4 pl-4 pr-3 text-sm">
@@ -535,14 +535,14 @@ templ loadListRosterRow(row LoadListOrder, props LoadListProps) {
 // LoadListPrintProps is the input for the standalone printable load sheet.
 // Everything is resolved by the handler; the document does no data loading.
 type LoadListPrintProps struct {
-	Lines      []domain.DeliveryLoadLine
-	Orders     []LoadListOrder
+	Lines  []domain.DeliveryLoadLine
+	Orders []LoadListOrder
 	// OriginAddress is the roastery address, shown as the default ending for a
 	// planned route. Empty when shipping settings have no usable origin — in
 	// which case planning will refuse anyway, and the field just says
 	// "the roastery" instead of naming it.
 	OriginAddress string
-	ChannelLbl string // "Retail" / "Wholesale" / "All channels", in the masthead
+	ChannelLbl    string // "Retail" / "Wholesale" / "All channels", in the masthead
 	// Combined mirrors LoadListProps.combined(): on a both-channels sheet the
 	// stops table gains a channel column so the driver can read the mix off
 	// paper the same way they read it on screen.

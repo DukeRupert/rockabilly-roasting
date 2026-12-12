@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
+	"github.com/google/uuid"
 )
 
 // quickOrderFilterText is the lowercase haystack a product card is matched
@@ -278,7 +278,7 @@ templ WholesalePortalContent(props WholesalePortalProps) {
 									qty input sideways under the cursor — which is exactly
 									when it must not move.
 								-->
-								<th class="px-4 py-2.5 w-72">Unit Price</th>
+									<th class="px-4 py-2.5 w-72">Unit Price</th>
 									<th class="px-4 py-2.5 text-center">Qty</th>
 									<th class="px-4 py-2.5 text-right">Total</th>
 								</tr>

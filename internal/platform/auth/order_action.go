@@ -60,6 +60,22 @@ const OrderActionUndoSkip OrderActionPurpose = "undo_skip"
 // subscriptions is past due, until the TTL runs out.
 const OrderActionUpdateCard OrderActionPurpose = "update_card"
 
+// OrderActionViewConfirmation marks the browser that just paid for an order,
+// so the confirmation page may show that buyer their own email address,
+// referral link and the "where did you hear about us" question. It names an
+// order ID.
+//
+// Unlike the other purposes it is never emailed and never put in a URL: the
+// server sets it as an HttpOnly cookie on the response to the buyer's own
+// payment, with ConfirmationViewTTL, signed through SignFor. The
+// order-number URL alone shows only the generic page. That is what keeps the
+// warning below true for links: a forwarded email carries no such token.
+const OrderActionViewConfirmation OrderActionPurpose = "view_confirmation"
+
+// ConfirmationViewTTL is how long the buyer's browser can reopen its own
+// confirmation page with the personal parts showing.
+const ConfirmationViewTTL = 24 * time.Hour
+
 // OrderActionSigner mints and verifies the tokens behind one-click order links
 // in transactional email.
 //
@@ -107,6 +123,18 @@ func (s *OrderActionSigner) Sign(purpose OrderActionPurpose, resourceID uuid.UUI
 		return ""
 	}
 	expiry := issuedAt.Add(s.ttl).Unix()
+	payload := string(purpose) + ":" + resourceID.String() + ":" + strconv.FormatInt(expiry, 10)
+	return payload + "." + s.mac(payload)
+}
+
+// SignFor is Sign with its own lifetime, for a purpose that must not live as
+// long as an emailed link (OrderActionViewConfirmation). The expiry is inside
+// the signed payload, so Verify needs nothing extra.
+func (s *OrderActionSigner) SignFor(purpose OrderActionPurpose, resourceID uuid.UUID, issuedAt time.Time, ttl time.Duration) string {
+	if !s.Enabled() {
+		return ""
+	}
+	expiry := issuedAt.Add(ttl).Unix()
 	payload := string(purpose) + ":" + resourceID.String() + ":" + strconv.FormatInt(expiry, 10)
 	return payload + "." + s.mac(payload)
 }

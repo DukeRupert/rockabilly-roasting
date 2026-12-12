@@ -256,6 +256,9 @@ func NewRouter(deps *Deps) http.Handler {
 
 	// Checkout routes
 	mux.HandleFunc("GET /order/confirmed", deps.handleOrderConfirmed)
+	// The confirmation page's "Where did you hear about us?" chips. Answered
+	// only by the browser that paid (the rr_confirm_view cookie).
+	mux.HandleFunc("POST /order/heard-about", deps.handleOrderHeardAbout)
 	mux.HandleFunc("GET /checkout", deps.handleCheckoutPage)
 	mux.HandleFunc("GET /api/checkout/cart", deps.handleCheckoutCart)
 	mux.HandleFunc("POST /api/checkout/address", deps.handleCheckoutAddress)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/platform/payments"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/testutil"
@@ -409,7 +411,7 @@ func confirmEmailJobs(t *testing.T, customerID uuid.UUID) [][]string {
 	return out
 }
 
-func postSubscribeConfirm(t *testing.T, d *Deps, intentID string) subscribeConfirmResponse {
+func postSubscribeConfirmRaw(t *testing.T, d *Deps, intentID string) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodPost, "/api/subscribe/confirm",
 		strings.NewReader(`{"payment_intent_id":"`+intentID+`"}`))
@@ -417,6 +419,12 @@ func postSubscribeConfirm(t *testing.T, d *Deps, intentID string) subscribeConfi
 	w := httptest.NewRecorder()
 	d.handleSubscribeConfirm(w, r)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	return w
+}
+
+func postSubscribeConfirm(t *testing.T, d *Deps, intentID string) subscribeConfirmResponse {
+	t.Helper()
+	w := postSubscribeConfirmRaw(t, d, intentID)
 
 	var raw map[string]any
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &raw))
@@ -496,27 +504,50 @@ func TestSubscribeConfirm_AOneLineSignupKeepsBothFields(t *testing.T) {
 	assert.Equal(t, resp.SubscriptionIDs[0], resp.SubscriptionID)
 }
 
-func TestSubscribeConfirm_CarriesThePurchaseForAnalytics(t *testing.T) {
-	// The success screen reports the signup to GA4 and Google Ads from this
-	// payload, so it has to name the order, its real total and every line.
+func TestSubscribeConfirm_LandsOnTheConfirmationPage(t *testing.T) {
+	// The confirm answer sends the buyer to /order/confirmed, marked as the
+	// buyer. That page reports the signup to GA4 and Google Ads, so it has
+	// to name the order, its real total and every line.
 	f := newMultiLineFixture(t)
 	d, fake := newSubscribePaymentDeps(t)
 	withRiver(t, d)
+	d.OrderActionSigner = auth.NewOrderActionSigner("test-secret")
 
 	intentID, _ := signUp(t, d, fake, f.twoLines())
-	resp := postSubscribeConfirm(t, d, intentID)
+	w := postSubscribeConfirmRaw(t, d, intentID)
+	var resp subscribeConfirmResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 
 	order, _ := orderForIntent(t, d, intentID)
-	require.NotNil(t, resp.Purchase)
-	assert.Equal(t, order.Number, resp.Purchase.TransactionID)
-	assert.Equal(t, order.Total, resp.Purchase.ValueCents)
-	assert.Equal(t, order.CurrencyCode, resp.Purchase.Currency)
-	assert.Len(t, resp.Purchase.Items, 2)
+	assert.Equal(t, "/order/confirmed?number="+url.QueryEscape(order.Number), resp.Redirect)
+	assert.Nil(t, resp.Purchase, "the page reports it, so the success screen mustn't as well")
 
-	t.Run("a confirm that lost the race still carries it", func(t *testing.T) {
-		again := postSubscribeConfirm(t, d, intentID)
-		require.NotNil(t, again.Purchase)
-		assert.Equal(t, order.Number, again.Purchase.TransactionID)
+	cookies := w.Result().Cookies()
+	names := map[string]bool{}
+	for _, c := range cookies {
+		names[c.Name] = true
+	}
+	assert.True(t, names[lastOrderCookieName])
+	assert.True(t, names[confirmViewCookieName])
+
+	page := getConfirmed(d, order.Number, cookies).Body.String()
+	require.Contains(t, page, `id="ga-purchase-data"`)
+	raw := page[strings.Index(page, `id="ga-purchase-data" type="application/json">`)+len(`id="ga-purchase-data" type="application/json">`):]
+	raw = raw[:strings.Index(raw, "</script>")]
+	var purchase struct {
+		TransactionID string            `json:"transaction_id"`
+		ValueCents    int               `json:"value_cents"`
+		Items         []json.RawMessage `json:"items"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(raw), &purchase))
+	assert.Equal(t, order.Number, purchase.TransactionID)
+	assert.Equal(t, order.Total, purchase.ValueCents)
+	assert.Len(t, purchase.Items, 2)
+
+	t.Run("a confirm that lost the race still lands there", func(t *testing.T) {
+		var again subscribeConfirmResponse
+		require.NoError(t, json.Unmarshal(postSubscribeConfirmRaw(t, d, intentID).Body.Bytes(), &again))
+		assert.Equal(t, resp.Redirect, again.Redirect)
 	})
 }
 

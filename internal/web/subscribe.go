@@ -277,6 +277,9 @@ type subscribeConfirmResponse struct {
 	// order confirmation page embeds — so the success screen can report the
 	// purchase to GA4 and Google Ads. Omitted if it fails to load.
 	Purchase *storefront.OrderConfirmedAnalytics `json:"purchase,omitempty"`
+	// Redirect is the order confirmation page, when the order is known. The
+	// success screen reports the purchase only when it is empty.
+	Redirect string `json:"redirect,omitempty"`
 	// Status is "active" when the subscription exists, or "processing" when
 	// payment is still settling asynchronously — the payment_intent.succeeded
 	// webhook will activate the subscription once it clears.
@@ -1238,9 +1241,20 @@ func (d *Deps) handleSubscribeConfirm(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 
-	// The analytics payload is best-effort: the signup has already succeeded,
-	// so a failed load costs the tracking event, not the response.
+	// Send the buyer to the order confirmation page, which fires the
+	// purchase event itself (the rr_last_order cookie) and shows the
+	// buyer-only parts (the view cookie).
 	if orderNumber != "" {
+		if orderID, perr := uuid.Parse(resp.OrderID); perr == nil {
+			d.setConfirmationCookies(w, orderID, orderNumber)
+			resp.Redirect = "/order/confirmed?number=" + url.QueryEscape(orderNumber)
+		}
+	}
+
+	// The analytics payload is best-effort: the signup has already succeeded,
+	// so a failed load costs the tracking event, not the response. Only for a
+	// response with no redirect: the confirmation page reports it otherwise.
+	if orderNumber != "" && resp.Redirect == "" {
 		if purchase, aErr := d.loadOrderAnalytics(ctx, orderNumber); aErr == nil {
 			resp.Purchase = purchase
 		} else {

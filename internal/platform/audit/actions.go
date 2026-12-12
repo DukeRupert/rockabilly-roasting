@@ -120,6 +120,8 @@ const (
 	AuditOrderInternalNoteUpdated    = "order.internal_note_updated"
 	AuditOrderDealersChoicePicked    = "order.dealers_choice_picked"
 	AuditOrderShippingAddressChanged = "order.shipping_address_changed"
+	// The buyer answered "Where did you hear about us?" on the confirmation page.
+	AuditOrderHeardAboutRecorded = "order.heard_about_recorded"
 
 	// Product/pricing actions
 	AuditProductCreated      = "product.created"

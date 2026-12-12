@@ -101,6 +101,8 @@ export interface SubscribeConfirmResponse {
   /** Set only when there is exactly one. */
   subscription_id?: string;
   order_id: string;
+  /** The order confirmation page to go to, when the order is known. */
+  redirect?: string;
   /**
    * The signup order's analytics payload (amounts in cents), handed to the
    * layout's rrPurchase helper for GA4 and Google Ads.

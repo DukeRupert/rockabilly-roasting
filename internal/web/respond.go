@@ -165,6 +165,10 @@ func mapError(err error) (int, string) {
 		errors.Is(err, app.ErrScheduleInPast):
 		return http.StatusBadRequest, err.Error()
 
+	// The confirmation page's "Where did you hear about us?" chips.
+	case errors.Is(err, app.ErrHeardAboutInvalid):
+		return http.StatusBadRequest, err.Error()
+
 	case errors.Is(err, app.ErrAnnouncementNotCancellable):
 		return http.StatusConflict, err.Error()
 

@@ -1377,17 +1377,12 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 		MaxAge: -1,
 	})
 
-	// Stash the just-placed order number so /order/confirmed can render the
-	// GA4 purchase payload without exposing line items to anyone who knows or
-	// guesses an order number.
-	http.SetCookie(w, &http.Cookie{
-		Name:     lastOrderCookieName,
-		Value:    resp.OrderNumber,
-		Path:     "/",
-		MaxAge:   600,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+	// Mark this browser as the buyer, so /order/confirmed can render the GA4
+	// purchase payload and the buyer-only parts without showing them to
+	// anyone who knows or guesses an order number.
+	if orderID, perr := uuid.Parse(resp.OrderID); perr == nil {
+		d.setConfirmationCookies(w, orderID, resp.OrderNumber)
+	}
 
 	JSON(w, http.StatusOK, resp)
 }
@@ -1431,7 +1426,9 @@ func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	props := storefront.OrderConfirmedProps{
 		OrderNumber: orderNumber,
 		CartCount:   0, // Cart was just cleared
+		Buyer:       d.confirmationBuyerView(r.Context(), r, orderNumber),
 	}
+	w.Header().Add("Vary", "HX-Request")
 
 	cookieFound := false
 	cookieMatches := false

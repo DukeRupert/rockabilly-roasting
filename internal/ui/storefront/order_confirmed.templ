@@ -3,6 +3,7 @@ package storefront
 import (
 	"encoding/json"
 
+	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
@@ -34,6 +35,31 @@ type OrderConfirmedProps struct {
 	// URL order number — i.e., the visitor is the buyer who just placed it.
 	// nil on refresh or third-party visits, in which case no GA4 event fires.
 	Analytics *OrderConfirmedAnalytics
+	// Buyer is set only for the browser that paid for this order (the
+	// rr_confirm_view cookie): the parts of the page that name the buyer.
+	// Nil for everyone else, who sees the generic page.
+	Buyer *OrderConfirmedBuyer
+}
+
+// OrderConfirmedBuyer is what the confirmation page shows only its buyer.
+type OrderConfirmedBuyer struct {
+	// Email is where the confirmation went.
+	Email string
+	// Local is the weekday a local-delivery order rides the van ("Monday"),
+	// "" for a shipped or pickup order.
+	Local string
+	// Referral is set for a new member (a subscription signup) when the
+	// referral offer is live.
+	Referral *OrderConfirmedReferral
+	// HeardAbout is the answer already given, "" when not yet answered.
+	HeardAbout domain.HeardAbout
+}
+
+// OrderConfirmedReferral is a new member's share link.
+type OrderConfirmedReferral struct {
+	Link string
+	// Offer is what a friend gets, e.g. "50% off (up to $30) and free shipping".
+	Offer string
 }
 
 // orderConfirmedAnalyticsScript returns the purchase payload wrapped in a
@@ -80,40 +106,52 @@ templ OrderConfirmedContent(props OrderConfirmedProps) {
 				Order confirmed
 			</p>
 			<h1 class="font-slab text-ink uppercase leading-[0.92] mt-3" style="font-size: clamp(2.25rem, 5.5vw, 3.5rem); letter-spacing:-0.005em;">
-				Thanks for the
-				<span class="font-script text-rust normal-case inline-block align-baseline" style="font-size:1.1em; letter-spacing:0;">order.</span>
+				You&rsquo;re in.
 			</h1>
-			<!-- Order number receipt strip -->
-			<div class="mt-8 inline-block border-t-2 border-b-2 border-ink px-6 py-3">
-				<p class="font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.2em; text-transform:uppercase;">
-					Order number
-				</p>
-				<p class="font-special text-ink text-xl sm:text-2xl mt-1">{ props.OrderNumber }</p>
-			</div>
-			<!-- Subcopy -->
-			<p class="mt-8 font-oswald text-ink-soft text-base leading-relaxed max-w-md mx-auto">
-				Confirmation's on its way to your inbox. We roast your coffee and ship it within 1 to 3 business days, and you'll get a tracking email the moment it leaves.
+			<p class="mt-6 font-oswald text-ink text-base leading-relaxed max-w-md mx-auto" data-testid="confirmed-lede">
+				Order <span class="font-special">{ props.OrderNumber }</span>.
+				if props.Buyer != nil && props.Buyer.Email != "" {
+					A confirmation is on its way to <strong class="font-semibold break-all">{ props.Buyer.Email }</strong>.
+				} else {
+					A confirmation is on its way to your inbox.
+				}
 			</p>
-			<!-- CTAs -->
-			<div class="mt-10 flex flex-wrap items-center justify-center gap-3">
-				<a
-					href="/catalog"
-					class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm"
-					style="letter-spacing:0.14em; text-transform:uppercase;"
-				>
-					Keep shopping
-					<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"></path>
-					</svg>
-				</a>
-				<a
-					href="/account"
-					class="inline-flex items-center gap-2 bg-transparent text-ink border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm hover:bg-ink hover:text-paper transition-colors"
-					style="letter-spacing:0.14em; text-transform:uppercase;"
-				>
-					View my orders
-				</a>
+			<!-- What happens next -->
+			<div class="mt-10 text-left border-2 border-ink bg-cream-hi p-5 sm:p-6" style="box-shadow: var(--shadow-stamp);">
+				<h2 class="font-oswald font-bold text-ink text-sm" style="letter-spacing:0.16em; text-transform:uppercase;">What happens next</h2>
+				<ol class="mt-4 space-y-3 font-oswald text-ink text-base leading-relaxed" data-testid="confirmed-next">
+					<li class="flex gap-3"><span class="font-special text-rust" aria-hidden="true">1.</span><span>We roast your coffee.</span></li>
+					<li class="flex gap-3">
+						<span class="font-special text-rust" aria-hidden="true">2.</span>
+						if props.Buyer != nil && props.Buyer.Local != "" {
+							<span>It rides the van on { props.Buyer.Local }.</span>
+						} else {
+							<span>It ships within 1 to 3 business days.</span>
+						}
+					</li>
+					<li class="flex gap-3">
+						<span class="font-special text-rust" aria-hidden="true">3.</span>
+						if props.Buyer != nil && props.Buyer.Local != "" {
+							<span>You get an email when it&rsquo;s out for delivery.</span>
+						} else {
+							<span>You get a tracking email the moment it leaves.</span>
+						}
+					</li>
+				</ol>
 			</div>
+			if props.Buyer != nil && props.Buyer.Referral != nil {
+				@orderConfirmedReferral(*props.Buyer.Referral)
+			}
+			if props.Buyer != nil {
+				if props.Buyer.HeardAbout != "" {
+					@OrderConfirmedHeardAboutThanks(props.Buyer.HeardAbout)
+				} else {
+					@orderConfirmedHeardAbout()
+				}
+			}
+			<p class="mt-10">
+				<a href="/catalog" class="font-oswald font-semibold text-rust underline underline-offset-4 hover:text-ink">Keep shopping</a>
+			</p>
 		</div>
 	</section>
 	if props.Analytics != nil {
@@ -137,4 +175,69 @@ templ OrderConfirmedPage(props OrderConfirmedProps) {
 	}) {
 		@OrderConfirmedContent(props)
 	}
+}
+
+// orderConfirmedReferral is a new member's share block.
+templ orderConfirmedReferral(ref OrderConfirmedReferral) {
+	<section aria-labelledby="confirmed-referral-heading" class="mt-8 text-left border-2 border-ink bg-paper-warm p-5 sm:p-6" data-testid="confirmed-referral">
+		<h2 id="confirmed-referral-heading" class="font-oswald font-bold text-ink text-lg">Know somebody who&rsquo;d like this?</h2>
+		<p class="mt-2 font-oswald text-ink-soft text-base leading-relaxed">
+			Send them your link. They get { ref.Offer } on their first order. You get a free bag when they join.
+		</p>
+		<div class="mt-4 flex flex-wrap items-center gap-3" x-data="{ copied: false }">
+			<label for="confirmed-referral-link" class="sr-only">Your link</label>
+			<input
+				id="confirmed-referral-link"
+				type="text"
+				readonly
+				value={ ref.Link }
+				class="min-w-0 flex-1 font-special text-ink text-sm border-2 border-ink bg-paper px-3 py-2"
+				@focus="$el.select()"
+			/>
+			<button
+				type="button"
+				class="btn-stamp font-oswald font-bold text-sm text-paper bg-rust border-2 border-ink px-5 py-2"
+				data-link={ ref.Link }
+				@click="navigator.clipboard && navigator.clipboard.writeText($el.dataset.link).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+			>
+				<span x-text="copied ? 'Copied' : 'Copy my link'">Copy my link</span>
+			</button>
+			<span class="sr-only" aria-live="polite" x-text="copied ? 'Link copied' : ''"></span>
+		</div>
+	</section>
+}
+
+// orderConfirmedHeardAbout is the one-tap source question: each chip posts
+// its answer, and the row is replaced by the thank-you line.
+templ orderConfirmedHeardAbout() {
+	<form
+		class="mt-8"
+		method="post"
+		action="/order/heard-about"
+		hx-post="/order/heard-about"
+		hx-target="this"
+		hx-swap="outerHTML"
+		data-testid="confirmed-heard-about"
+	>
+		<fieldset>
+			<legend class="mx-auto font-oswald font-bold text-ink text-sm" style="letter-spacing:0.16em; text-transform:uppercase;">Where did you hear about us?</legend>
+			<div class="mt-4 flex flex-wrap justify-center gap-2">
+				for _, o := range domain.HeardAboutOptions {
+					<button
+						type="submit"
+						name="heard_about"
+						value={ string(o.Value) }
+						class="font-oswald text-sm text-ink border-2 border-ink bg-paper px-4 py-1.5 rounded-full hover:bg-ink hover:text-paper transition-colors"
+					>{ o.Label }</button>
+				}
+			</div>
+		</fieldset>
+	</form>
+}
+
+// OrderConfirmedHeardAboutThanks replaces the chips once answered.
+templ OrderConfirmedHeardAboutThanks(answer domain.HeardAbout) {
+	<p class="mt-8 font-oswald text-ink-soft text-sm" role="status" data-testid="confirmed-heard-about-thanks">
+		Thanks. Noted: { answer.Label() }.
+	</p>
 }

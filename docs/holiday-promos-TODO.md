@@ -4,14 +4,14 @@ Client request, received 2026-11-27. Three offers plus tracking. None of it
 worked on the platform as it stood: every coupon code was single-use globally,
 and the subscription signup takes no coupon at all.
 
-Deadlines: GIFT20 ends **2026-12-21**, WELCOME50 ends **2026-12-31**.
+Deadlines: GIFT20 ends **2026-12-31** (extended from 12/21 at the client's request, 2026-12-12), WELCOME50 ends **2026-12-31**.
 
 ## The asks
 
 1. **WELCOME50**: 50% off the first subscription order. New subscribers only,
    one use per customer. Ends 12/31.
 2. **GIFT20**: 20% off any one-time order, active Daily Grind members only.
-   Ends 12/21.
+   Ends 12/31 (was 12/21).
 3. **Referral program**: a unique code per member. The friend gets the WELCOME50
    deal on their first subscription order, and the referring member earns a free
    bag. Fallback if per-member codes are too much: one shared code plus a "who

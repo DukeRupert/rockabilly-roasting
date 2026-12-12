@@ -63,3 +63,24 @@ func TestNoTemplateLinksACheckoutBundleByABarePath(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+// The stylesheet has the same problem: a fixed name, max-age=3600, and new
+// classes every release. After v1.143.0 phones holding the old output.css
+// showed the buy box with no selected state on the chips. No template links
+// it by a bare path.
+func TestNoTemplateLinksTheStylesheetByABarePath(t *testing.T) {
+	bare := regexp.MustCompile(`href="/static/css/`)
+	root := filepath.Join("..")
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".templ" {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		assert.False(t, bare.Match(src), "%s links a stylesheet without utils.ScriptURL", path)
+		return nil
+	})
+	require.NoError(t, err)
+}

@@ -322,3 +322,26 @@ func TestBuySummary(t *testing.T) {
 	rows[1].Chips[1].Selected = false
 	assert.Equal(t, "12oz", buySummary(rows, false, nil), "an unpicked row says nothing")
 }
+
+// The phone bar says what it's about to buy, rendered on the page, not only
+// once the script runs.
+func TestPhoneBarSaysWhatsPicked(t *testing.T) {
+	summary := func(page string) string {
+		m := regexp.MustCompile(`(?s)id="mobile-buy-bar".*?<p\s+data-buy-summary\s+class="([^"]*)"[^>]*>(.*?)</p>`).FindStringSubmatch(page)
+		require.NotNil(t, m, "the bar renders its summary line")
+		if strings.Contains(m[1], "hidden") {
+			return "(hidden)"
+		}
+		return m[2]
+	}
+
+	assert.Equal(t, "12oz", summary(renderProduct(t, chopTop().props)), "no grind picked yet: just the size")
+
+	f := chopTop()
+	f.props.StartInDailyGrind = true
+	assert.Equal(t, "12oz · "+strings.ToLower(cadenceLabel(f.plans[domain.SubscriptionIntervalEvery14Days])), summary(renderProduct(t, f.props)), "Daily Grind mode adds the cadence")
+
+	e := newCoffeeFixture("rev-it-up", "Rev It Up", []string{"1lb", "3lb"}, map[string]int{"1lb": 1800, "3lb": 6480})
+	e.props.Coffee = &CoffeeAttrs{IsEspressoOnly: true, RoastLevel: "blonde"}
+	assert.Equal(t, "1 lb · Ground for espresso", summary(renderProduct(t, e.props)))
+}

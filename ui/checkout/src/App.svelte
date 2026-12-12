@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackOfferTyped } from './lib/track';
   import {
     applyCoupon,
     confirmOrder,
@@ -144,7 +145,7 @@
         // A promo link's code: applied through the code box, so the shopper
         // sees it applied, or sees why not with the code still in the box.
         couponInput = cart.pending_coupon;
-        applyCouponInput();
+        applyCouponInput('link');
       }
     } catch (e: any) {
       error = e.message || 'Failed to load cart';
@@ -177,8 +178,9 @@
   }
 
   // applyCouponInput applies whatever is in the code box: typed by the
-  // shopper, or filled in from a promo link (see loadCart).
-  async function applyCouponInput() {
+  // shopper, or filled in from a promo link (see loadCart). Only a typed code
+  // is reported as offer_applied here; a link's was reported when it landed.
+  async function applyCouponInput(source: 'typed' | 'link' = 'typed') {
     if (!cart || !couponInput.trim() || couponBusy) return;
     couponBusy = true;
     couponError = '';
@@ -191,6 +193,7 @@
         return;
       }
       appliedCoupon = { code: couponInput.trim().toUpperCase(), name: result.discount_name || 'Discount' };
+      if (source === 'typed') trackOfferTyped(appliedCoupon.code);
       couponInput = '';
       // Invalidate totals so the Payment step re-prices the order.
       totals = null;

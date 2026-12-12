@@ -885,6 +885,7 @@ func NewRouter(deps *Deps) http.Handler {
 	// Apply middleware stack (outermost runs first)
 	var handler http.Handler = metrics.RecordRoute(mux)
 	handler = redirectTrailingSlash(mux, handler) // /page/ -> /page; see trailing_slash.go
+	handler = boostedPages(handler)               // boosted navigation gets its <title>; see boosted_page.go
 	handler = varyHXRequest(handler)              // partial vs full page; see vary.go
 	handler = deps.withPromoBanners(handler)      // reads the session, so inside it
 	handler = deps.optionalCustomerSession(handler)

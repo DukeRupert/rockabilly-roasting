@@ -23,7 +23,8 @@ import (
 // moved to 2026-12-04 with #91, which rewrote each page's <title> and many
 // descriptions. Later copy changes moved single pages on from there (#98:
 // /privacy and /help/checkout, for the checkout email box; 2026-12-11:
-// "roasted to order", the ship-time line, and the help guides' numbers).
+// "roasted to order", the ship-time line, and the help guides' numbers;
+// /privacy for what Google Ads gets on a purchase and the link cookie).
 //
 // TestSitemapEveryPageHasLastMod fails if a sitemap page has no entry.
 var pageLastMod = map[string]string{
@@ -35,7 +36,7 @@ var pageLastMod = map[string]string{
 	"/about":         "2026-12-04", // about.templ
 	"/help":          "2026-12-04", // help.templ
 	"/shipping":      "2026-12-11", // shipping.templ
-	"/privacy":       "2026-12-06", // privacy.templ
+	"/privacy":       "2026-12-11", // privacy.templ
 	"/terms":         "2026-12-11", // terms.templ
 
 	"/help/shopping":      "2026-12-11", // docs/guide/storefront/shopping.md

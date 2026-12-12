@@ -208,10 +208,24 @@ banned phrase comes back.
       page greets with the member's first name (built in item 5)
 
 ### 9. Tracking
-- [ ] Purchase value = subtotal after discount (today it is the order total
-      with tax and shipping, `checkout.go:1503`); add `order_type`
-- [ ] begin_checkout from product to subscribe; subscribe event;
-      `offer_applied` (code, link or typed); page_title on boosted navigation
+- [x] Purchase value = subtotal after discount, no tax or shipping, for GA4
+      and the Google Ads conversion alike; `order_type` (subscription or
+      one_time) on purchase. The privacy page now says what Ads gets
+- [x] begin_checkout from the product page to /subscribe (member price);
+      `offer_applied` with source `link` (a five-minute readable
+      `rr_offer_link` cookie the page sends once) or `typed` (both Svelte
+      checkouts, on the server's acceptance); `?code=` is an alias of
+      `?promo=` on storefront GETs
+- [x] page_view on boosted navigation carried the previous page's title
+      (htmx pushes the address before the swap); it now goes after settle.
+      The first page_view of a load had no title at all (the script runs
+      above <title>); it now waits for DOMContentLoaded
+- [x] Boosted navigation never changed the document title: the partials
+      had no <title>, so the tab and every later page_view named the first
+      page. A boosted GET into #main-content is now answered as a page
+      (`boostedPages`, IsHTMX false) and the Storefront layout renders just
+      <title> plus the content; a redirect from one becomes HX-Redirect
+- [ ] The platforms' subscribe event: with the Meta/TikTok/Pinterest tags
 - [ ] Meta, TikTok, Pinterest tags, only for funded platforms
 - [ ] Server-side purchase and subscribe with hashed email and a shared
       event id (Option B). Biggest tracking item; needs per-platform API keys

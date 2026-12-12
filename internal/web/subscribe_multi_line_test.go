@@ -537,11 +537,13 @@ func TestSubscribeConfirm_LandsOnTheConfirmationPage(t *testing.T) {
 	var purchase struct {
 		TransactionID string            `json:"transaction_id"`
 		ValueCents    int               `json:"value_cents"`
+		OrderType     string            `json:"order_type"`
 		Items         []json.RawMessage `json:"items"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(raw), &purchase))
 	assert.Equal(t, order.Number, purchase.TransactionID)
-	assert.Equal(t, order.Total, purchase.ValueCents)
+	assert.Equal(t, order.Subtotal-order.DiscountTotal, purchase.ValueCents, "no tax or shipping in the value")
+	assert.Equal(t, "subscription", purchase.OrderType)
 	assert.Len(t, purchase.Items, 2)
 
 	t.Run("a confirm that lost the race still lands there", func(t *testing.T) {

@@ -19,7 +19,10 @@ type OrderConfirmedItem struct {
 type OrderConfirmedAnalytics struct {
 	TransactionID string `json:"transaction_id"`
 	Currency      string `json:"currency"`
-	ValueCents    int    `json:"value_cents"`
+	// ValueCents is the subtotal after discount, without tax or shipping.
+	ValueCents int `json:"value_cents"`
+	// OrderType is "subscription" for a Daily Grind signup, else "one_time".
+	OrderType     string `json:"order_type"`
 	TaxCents      int    `json:"tax_cents"`
 	ShippingCents int    `json:"shipping_cents"`
 	// Coupon is the code the order was placed with, for GA4's purchase-level

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackOfferTyped } from './lib/track';
   import { tick } from 'svelte';
   import type { Stripe, StripeElements } from '@stripe/stripe-js';
   import { getStripe, createElements } from './lib/stripe';
@@ -106,6 +107,10 @@
   let couponSignInUrl = $state('');
   // With no code applied, the code box stays folded behind "Have a code?".
   let couponOpen = $state(false);
+  // Set when the shopper applies a typed code, so the server's acceptance of
+  // it can be reported once as offer_applied (a promo link's code was
+  // reported when the link landed).
+  let couponTyped = false;
 
   // UI state
   let processing = $state(false);
@@ -378,12 +383,17 @@
     // The server says whether the code took. A refused one was priced out of
     // this intent already, so it is dropped here without creating another.
     if (piResponse.coupon_notice) {
+      couponTyped = false;
       couponCode = '';
       couponName = '';
       couponError = piResponse.coupon_notice;
       couponSignInUrl = piResponse.coupon_sign_in_url || '';
     } else if (piResponse.coupon_code) {
       couponName = piResponse.discount_name || '';
+      if (couponTyped) {
+        couponTyped = false;
+        trackOfferTyped(piResponse.coupon_code);
+      }
     }
     // Nothing computed in the browser: every line's price shown from here
     // on is the server's. Matched on plan and variant together — the key the
@@ -483,6 +493,7 @@
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     couponCode = code;
+    couponTyped = true;
     couponName = '';
     couponInput = '';
     couponError = '';
@@ -499,6 +510,7 @@
   function removeCoupon() {
     // Back to the folded "Have a code?" link: no code, no box.
     couponOpen = false;
+    couponTyped = false;
     couponCode = '';
     couponName = '';
     couponError = '';

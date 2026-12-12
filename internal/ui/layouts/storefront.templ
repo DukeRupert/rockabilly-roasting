@@ -109,7 +109,24 @@ func (p StorefrontProps) fullTitle() string {
 	return p.Title + " | " + brandName
 }
 
+// Storefront is every storefront page. A boosted navigation (BoostedPage)
+// gets only the page's <title> and its content, which htmx swaps into
+// #main-content: htmx takes a top-level <title> in a fragment as the new
+// document title, so the tab and the page_view that follows the swap name
+// the page the visitor is on. Everything else answers with the whole
+// document.
 templ Storefront(props StorefrontProps) {
+	if BoostedPage(ctx) {
+		<title>{ props.fullTitle() }</title>
+		{ children... }
+	} else {
+		@storefrontDocument(props) {
+			{ children... }
+		}
+	}
+}
+
+templ storefrontDocument(props StorefrontProps) {
 	<!DOCTYPE html>
 	<html lang="en" class="bg-paper">
 		<head>
@@ -135,7 +152,7 @@ templ Storefront(props StorefrontProps) {
 				gtag('js', new Date());
 				// send_page_view: false — htmx-swapped navigation means GA4's auto pageview
 				// would only fire on the very first load. We fire page_view manually below
-				// (and on htmx:pushedIntoHistory) so SPA-style nav is tracked.
+				// (and after each boosted navigation settles) so SPA-style nav is tracked.
 				gtag('config', 'G-5L4668EW6X', { send_page_view: false });
 				gtag('config', 'AW-18592387319');
 				// rrTrack sends to GA4 only. An event without send_to goes to every
@@ -147,7 +164,10 @@ templ Storefront(props StorefrontProps) {
 				};
 				// rrPurchase reports a completed purchase to GA4 (purchase) and Google
 				// Ads (conversion). data is the server's purchase payload: amounts in
-				// cents, transaction_id is the order number. Used by the order
+				// cents, value is the subtotal after discount (no tax, no shipping),
+				// order_type is subscription or one_time, transaction_id is the
+				// order number. Renewals are charged off-session and never reach
+				// a browser, so they never fire this. Used by the order
 				// confirmation page and the subscription signup app. Fires once per
 				// order per tab so a refresh or a repeated redirect-back can't double
 				// count.
@@ -174,6 +194,7 @@ templ Storefront(props StorefrontProps) {
 						tax: (data.tax_cents || 0) / 100,
 						shipping: (data.shipping_cents || 0) / 100,
 						coupon: data.coupon || undefined,
+						order_type: data.order_type || undefined,
 						items: items
 					});
 					try {
@@ -185,18 +206,42 @@ templ Storefront(props StorefrontProps) {
 						});
 					} catch (e) {}
 				};
-				window.rrTrack('page_view', {
-					page_location: location.href,
-					page_title: document.title,
-					page_path: location.pathname + location.search
-				});
-				document.addEventListener('htmx:pushedIntoHistory', function() {
+				function rrPageView() {
 					window.rrTrack('page_view', {
 						page_location: location.href,
 						page_title: document.title,
 						page_path: location.pathname + location.search
 					});
+				}
+				// This script runs in <head> above <title>, so document.title is
+				// still empty here: send the first page_view once the page has
+				// parsed.
+				if (document.readyState === 'loading') {
+					document.addEventListener('DOMContentLoaded', rrPageView);
+				} else {
+					rrPageView();
+				}
+				// htmx pushes the new address before it swaps the new page in, and
+				// sets the title as the swap settles: a page_view sent from
+				// pushedIntoHistory would carry the previous page's title. Note the
+				// push, then send once the swap has settled.
+				var rrPendingPageView = false;
+				document.addEventListener('htmx:pushedIntoHistory', function() { rrPendingPageView = true; });
+				document.addEventListener('htmx:afterSettle', function() {
+					if (!rrPendingPageView) return;
+					rrPendingPageView = false;
+					rrPageView();
 				});
+				// offer_applied for a code that arrived by link: the server leaves a
+				// short-lived, readable rr_offer_link cookie naming the code when it
+				// takes ?promo= or ?code= off the address. Sent once, then cleared.
+				(function() {
+					var m = document.cookie.match(/(?:^|;\s*)rr_offer_link=([^;]+)/);
+					if (!m) return;
+					document.cookie = 'rr_offer_link=; Max-Age=0; Path=/; SameSite=Lax';
+					var code = decodeURIComponent(m[1]);
+					if (/^[A-Z0-9][A-Z0-9_-]{0,63}$/.test(code)) window.rrTrack('offer_applied', { coupon: code, source: 'link' });
+				})();
 				// Listen for ecommerce events dispatched as CustomEvents (rrEcom).
 				// Pages embed a JSON payload and dispatch window.dispatchEvent(new CustomEvent('rrEcom', { detail: {name, params} })).
 				window.addEventListener('rrEcom', function(evt) {

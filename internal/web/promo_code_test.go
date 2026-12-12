@@ -34,6 +34,15 @@ func promoCookie(w *httptest.ResponseRecorder) *http.Cookie {
 	return nil
 }
 
+func offerLinkCookie(w *httptest.ResponseRecorder) *http.Cookie {
+	for _, c := range w.Result().Cookies() {
+		if c.Name == offerLinkCookieName {
+			return c
+		}
+	}
+	return nil
+}
+
 func withPending(r *http.Request, code string) *http.Request {
 	r.AddCookie(&http.Cookie{Name: promoCookieName, Value: code})
 	return r
@@ -65,6 +74,34 @@ func TestCapturePromoParam(t *testing.T) {
 		assert.True(t, c.HttpOnly)
 		assert.Equal(t, http.SameSiteLaxMode, c.SameSite, "Lax, or a link from an email arrives without it")
 		assert.Positive(t, c.MaxAge)
+	})
+
+	t.Run("?code= is the same link", func(t *testing.T) {
+		w := serve(http.MethodGet, "/subscriptions?code=gift20&utm_source=meta")
+		assert.False(t, reached)
+		require.Equal(t, http.StatusFound, w.Code)
+		assert.Equal(t, "/subscriptions?utm_source=meta", w.Header().Get("Location"), "the code comes off the address")
+		c := promoCookie(w)
+		require.NotNil(t, c)
+		assert.Equal(t, "GIFT20", c.Value)
+	})
+
+	t.Run("?promo= wins when a link carries both", func(t *testing.T) {
+		w := serve(http.MethodGet, "/?promo=WELCOME50&code=GIFT20")
+		assert.Equal(t, "WELCOME50", promoCookie(w).Value)
+		assert.Equal(t, "/", w.Header().Get("Location"))
+	})
+
+	t.Run("tells the page's analytics the code came by link", func(t *testing.T) {
+		w := serve(http.MethodGet, "/subscriptions?promo=welcome50")
+		c := offerLinkCookie(w)
+		require.NotNil(t, c)
+		assert.Equal(t, "WELCOME50", c.Value)
+		assert.False(t, c.HttpOnly, "the page's script has to read it")
+		assert.Equal(t, "/", c.Path)
+		assert.Equal(t, offerLinkCookieMaxAge, c.MaxAge)
+		assert.Nil(t, offerLinkCookie(serve(http.MethodGet, "/?promo="+url.QueryEscape("<script>"))),
+			"nothing that isn't a code reaches script")
 	})
 
 	t.Run("a referral code's shape is a code, and so is a staff code with an underscore", func(t *testing.T) {
@@ -109,6 +146,8 @@ func TestCapturePromoParam(t *testing.T) {
 			{http.MethodGet, "/catalog"},
 			{http.MethodPost, "/cart/add?promo=GIFT20"},
 			{http.MethodGet, "/admin/discounts?promo=GIFT20"},
+			// QuickBooks' OAuth callback carries its own ?code=.
+			{http.MethodGet, "/admin/settings/integrations/quickbooks/callback?code=abc&state=x&realmId=1"},
 			{http.MethodGet, "/api/checkout/cart?promo=GIFT20"},
 			{http.MethodGet, "/webhooks/x?promo=GIFT20"},
 		} {

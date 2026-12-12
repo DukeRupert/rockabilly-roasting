@@ -11,11 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"fmt"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
+	"strings"
 )
 
 // QuizProps carries the live subscribable catalog so each archetype's result
 // card recommends a real coffee. Scoring runs client-side in Alpine; all
-// four result cards are pre-rendered and the winner is revealed by x-show.
+// five result cards are pre-rendered and the winner is revealed by x-show.
 type QuizProps struct {
 	Cards        []SubscriptionProductCard
 	CartCount    int
@@ -50,233 +51,246 @@ func QuizContent(props QuizProps) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprint(len(quizQuestions())))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 58, Col: 48}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 59, Col: 48}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><!-- Progress --><div x-show=\"!done\"><div class=\"flex items-baseline justify-between mb-3\"><p class=\"font-special text-ink text-sm\" aria-live=\"polite\">Question <span x-text=\"step + 1\"></span> of <span x-text=\"total\"></span></p><button type=\"button\" x-show=\"step > 0\" x-cloak @click=\"back()\" class=\"font-oswald font-bold text-xs text-rust hover:text-ink transition-colors\" style=\"letter-spacing:0.16em; text-transform:uppercase;\">&larr; Back one</button></div><div class=\"border-2 border-ink bg-cream-hi h-3 mb-8\" role=\"presentation\"><div class=\"h-full bg-candle border-ink\" :style=\"'width: ' + Math.round(step / total * 100) + '%'\" :class=\"step === 0 ? 'border-r-0' : 'border-r-2'\"></div></div></div><!-- Questions -->")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" data-order=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(strings.Join(quizArchetypeOrder, " "))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 60, Col: 53}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"><!-- Progress --><div x-show=\"!done\"><div class=\"flex items-baseline justify-between mb-3\"><p class=\"font-special text-ink text-sm\" aria-live=\"polite\">Question <span x-text=\"step + 1\"></span> of <span x-text=\"total\"></span></p><button type=\"button\" x-show=\"step > 0\" x-cloak @click=\"back()\" class=\"font-oswald font-bold text-xs text-rust hover:text-ink transition-colors\" style=\"letter-spacing:0.16em; text-transform:uppercase;\">&larr; Back one</button></div><div class=\"border-2 border-ink bg-cream-hi h-3 mb-8\" role=\"presentation\"><div class=\"h-full bg-candle border-ink\" :style=\"'width: ' + Math.round(step / total * 100) + '%'\" :class=\"step === 0 ? 'border-r-0' : 'border-r-2'\"></div></div></div><!-- Questions -->")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for i, q := range quizQuestions() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div x-show=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("!done && step === %d", i))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 83, Col: 56}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			if i > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " x-cloak")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " role=\"group\" aria-labelledby=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div x-show=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
-			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("quiz-q%d", i))
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("!done && step === %d", i))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 83, Col: 135}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 85, Col: 56}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\"><h2 id=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if i > 0 {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " x-cloak")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " role=\"group\" aria-labelledby=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("quiz-q%d", i))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 85, Col: 37}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 85, Col: 135}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" tabindex=\"-1\" class=\"font-slab text-ink uppercase leading-[0.95] text-2xl sm:text-3xl mb-8 focus:outline-none scroll-mt-24\" style=\"letter-spacing:-0.005em;\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\"><h2 id=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var6 string
-			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(q.Prompt)
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("quiz-q%d", i))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 90, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 87, Col: 37}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</h2><div class=\"flex flex-col gap-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" tabindex=\"-1\" class=\"font-slab text-ink uppercase leading-[0.95] text-2xl sm:text-3xl mb-8 focus:outline-none scroll-mt-24\" style=\"letter-spacing:-0.005em;\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(q.Prompt)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 92, Col: 16}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</h2><div class=\"flex flex-col gap-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, a := range q.Answers {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button type=\"button\" @click=\"")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var7 string
-				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("pick('%s')", a.Key))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 96, Col: 49}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" class=\"btn-stamp block w-full text-left bg-cream-hi border-2 border-ink px-5 py-4 font-oswald text-ink text-base sm:text-lg\" style=\"letter-spacing:0.02em;\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button type=\"button\" @click=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var8 string
-				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(a.Label)
+				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("pick('%s')", a.Key))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 100, Col: 17}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 98, Col: 49}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" class=\"btn-stamp block w-full text-left bg-cream-hi border-2 border-ink px-5 py-4 font-oswald text-ink text-base sm:text-lg\" style=\"letter-spacing:0.02em;\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var9 string
+				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(a.Label)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 102, Col: 17}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<!-- Results: one pre-rendered card per archetype -->")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<!-- Results: one pre-rendered card per archetype -->")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		recs := quizRecommendations(props.Cards)
 		for _, arch := range quizArchetypes() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div x-show=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("done && result === '%s'", arch.Key))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 109, Col: 66}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" x-cloak aria-labelledby=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div x-show=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue("quiz-result-" + arch.Key)
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("done && result === '%s'", arch.Key))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 109, Col: 120}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 111, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\"><div class=\"text-center\"><span class=\"inline-block font-special text-paper bg-ink px-4 py-1.5 text-sm shadow-stamp\" style=\"transform: rotate(-2deg); letter-spacing:0.2em; text-transform:uppercase;\">&#9733; The verdict &#9733;</span><h2 id=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" x-cloak aria-labelledby=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.ResolveAttributeValue("quiz-result-" + arch.Key)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 118, Col: 37}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 111, Col: 120}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" tabindex=\"-1\" class=\"font-slab text-ink uppercase leading-[0.9] mt-6 focus:outline-none scroll-mt-24\" style=\"font-size: clamp(2.25rem, 7vw, 4rem); letter-spacing:-0.005em;\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\"><div class=\"text-center\"><span class=\"inline-block font-special text-paper bg-ink px-4 py-1.5 text-sm shadow-stamp\" style=\"transform: rotate(-2deg); letter-spacing:0.2em; text-transform:uppercase;\">&#9733; The verdict &#9733;</span><h2 id=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var12 string
-			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Name)
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue("quiz-result-" + arch.Key)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 123, Col: 18}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 120, Col: 37}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " <span class=\"font-script text-rust normal-case block\" style=\"font-size:0.55em; letter-spacing:0;\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" tabindex=\"-1\" class=\"font-slab text-ink uppercase leading-[0.9] mt-6 focus:outline-none scroll-mt-24\" style=\"font-size: clamp(2.25rem, 7vw, 4rem); letter-spacing:-0.005em;\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var13 string
-			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Accent)
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 124, Col: 118}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 125, Col: 18}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</span></h2><p class=\"font-oswald text-ink-soft text-base sm:text-lg leading-relaxed mt-6 max-w-lg mx-auto\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " <span class=\"font-script text-rust normal-case block\" style=\"font-size:0.55em; letter-spacing:0;\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var14 string
-			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Blurb)
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Accent)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 127, Col: 19}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 126, Col: 118}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</p><ul class=\"mt-6 flex flex-wrap justify-center gap-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</span></h2><p class=\"font-oswald text-ink-soft text-base sm:text-lg leading-relaxed mt-6 max-w-lg mx-auto\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var15 string
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(arch.Blurb)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 129, Col: 19}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</p><ul class=\"mt-6 flex flex-wrap justify-center gap-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, chip := range arch.Profile {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<li class=\"font-oswald font-bold text-[10px] sm:text-xs text-ink bg-cream-hi border-2 border-ink px-3 py-1 rounded-full\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<li class=\"font-oswald font-bold text-[10px] sm:text-xs text-ink bg-cream-hi border-2 border-ink px-3 py-1 rounded-full\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var15 string
-				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(chip)
+				var templ_7745c5c3_Var16 string
+				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(chip)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 132, Col: 15}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/quiz.templ`, Line: 134, Col: 15}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</ul></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</ul></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if recs[arch.Key] != nil {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"mt-12\"><p class=\"font-oswald text-chrome-deep text-xs font-semibold text-center mb-5\" style=\"letter-spacing:0.24em; text-transform:uppercase;\">Your match from the shelf</p><div class=\"max-w-sm mx-auto\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"mt-12\"><p class=\"font-oswald text-chrome-deep text-xs font-semibold text-center mb-5\" style=\"letter-spacing:0.24em; text-transform:uppercase;\">Your match from the shelf</p><div class=\"max-w-sm mx-auto\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -284,22 +298,22 @@ func QuizContent(props QuizProps) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"mt-12 text-center\"><a href=\"/subscriptions\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-4 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Find your coffee <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"mt-12 text-center\"><a href=\"/subscriptions\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-4 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Find your coffee <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"mt-10 flex flex-col sm:flex-row items-center justify-center gap-4\"><button type=\"button\" @click=\"reset()\" class=\"btn-stamp inline-flex items-center gap-2 bg-cream-hi text-ink border-2 border-ink px-6 py-3 font-oswald font-bold text-xs\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Take it again</button> <a href=\"/subscriptions\" class=\"font-oswald font-bold text-xs text-rust hover:text-ink transition-colors\" style=\"letter-spacing:0.16em; text-transform:uppercase;\">See every subscription &rarr;</a></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"mt-10 flex flex-col sm:flex-row items-center justify-center gap-4\"><button type=\"button\" @click=\"reset()\" class=\"btn-stamp inline-flex items-center gap-2 bg-cream-hi text-ink border-2 border-ink px-6 py-3 font-oswald font-bold text-xs\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Take it again</button> <a href=\"/subscriptions\" class=\"font-oswald font-bold text-xs text-rust hover:text-ink transition-colors\" style=\"letter-spacing:0.16em; text-transform:uppercase;\">See every subscription &rarr;</a></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div></section><script>\n\t\t// Quiz state machine. Archetype keys and the tie-break order mirror\n\t\t// quizArchetypeOrder in quiz_data.go — keep them in sync.\n\t\tfunction coffeeQuiz() {\n\t\t\treturn {\n\t\t\t\tstep: 0,\n\t\t\t\ttotal: 1,\n\t\t\t\thistory: [],\n\t\t\t\tdone: false,\n\t\t\t\tresult: '',\n\t\t\t\tinit() {\n\t\t\t\t\tthis.total = parseInt(this.$root.dataset.total, 10) || 1;\n\t\t\t\t},\n\t\t\t\tpick(key) {\n\t\t\t\t\tthis.history.push(key);\n\t\t\t\t\tif (this.history.length >= this.total) {\n\t\t\t\t\t\tthis.finish();\n\t\t\t\t\t} else {\n\t\t\t\t\t\tthis.step++;\n\t\t\t\t\t\tthis.focusHeading('quiz-q' + this.step);\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\tback() {\n\t\t\t\t\tif (this.step === 0) return;\n\t\t\t\t\tthis.history.pop();\n\t\t\t\t\tthis.step--;\n\t\t\t\t\tthis.focusHeading('quiz-q' + this.step);\n\t\t\t\t},\n\t\t\t\tfinish() {\n\t\t\t\t\tconst scores = {};\n\t\t\t\t\tthis.history.forEach(k => { scores[k] = (scores[k] || 0) + 1; });\n\t\t\t\t\tconst order = ['greaser', 'cruiser', 'firecracker', 'nightowl'];\n\t\t\t\t\tlet best = order[0];\n\t\t\t\t\torder.forEach(k => { if ((scores[k] || 0) > (scores[best] || 0)) best = k; });\n\t\t\t\t\tthis.result = best;\n\t\t\t\t\tthis.done = true;\n\t\t\t\t\tthis.focusHeading('quiz-result-' + best);\n\t\t\t\t},\n\t\t\t\treset() {\n\t\t\t\t\tthis.step = 0;\n\t\t\t\t\tthis.history = [];\n\t\t\t\t\tthis.done = false;\n\t\t\t\t\tthis.result = '';\n\t\t\t\t\tthis.focusHeading('quiz-q0');\n\t\t\t\t},\n\t\t\t\tfocusHeading(id) {\n\t\t\t\t\tthis.$nextTick(() => {\n\t\t\t\t\t\tconst el = document.getElementById(id);\n\t\t\t\t\t\tif (el) el.focus({ preventScroll: false });\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t};\n\t\t}\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</div></section><script>\n\t\t// Quiz state machine. Archetype keys come from quiz_data.go; the\n\t\t// tie-break order arrives as data-order from quizArchetypeOrder.\n\t\tfunction coffeeQuiz() {\n\t\t\treturn {\n\t\t\t\tstep: 0,\n\t\t\t\ttotal: 1,\n\t\t\t\thistory: [],\n\t\t\t\tdone: false,\n\t\t\t\tresult: '',\n\t\t\t\tinit() {\n\t\t\t\t\tthis.total = parseInt(this.$root.dataset.total, 10) || 1;\n\t\t\t\t},\n\t\t\t\tpick(key) {\n\t\t\t\t\tthis.history.push(key);\n\t\t\t\t\t// The decaf answer ends the quiz on The Sleeper: it is the\n\t\t\t\t\t// only way to the decaf, and nothing else leads there.\n\t\t\t\t\tif (key === 'sleeper' || this.history.length >= this.total) {\n\t\t\t\t\t\tthis.finish();\n\t\t\t\t\t} else {\n\t\t\t\t\t\tthis.step++;\n\t\t\t\t\t\tthis.focusHeading('quiz-q' + this.step);\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\tback() {\n\t\t\t\t\tif (this.step === 0) return;\n\t\t\t\t\tthis.history.pop();\n\t\t\t\t\tthis.step--;\n\t\t\t\t\tthis.focusHeading('quiz-q' + this.step);\n\t\t\t\t},\n\t\t\t\tfinish() {\n\t\t\t\t\tconst scores = {};\n\t\t\t\t\tthis.history.forEach(k => { scores[k] = (scores[k] || 0) + 1; });\n\t\t\t\t\tconst order = (this.$root.dataset.order || '').split(' ');\n\t\t\t\t\tlet best = order[0];\n\t\t\t\t\tif (this.history.includes('sleeper')) best = 'sleeper';\n\t\t\t\t\tif (best !== 'sleeper') {\n\t\t\t\t\t\torder.forEach(k => { if ((scores[k] || 0) > (scores[best] || 0)) best = k; });\n\t\t\t\t\t}\n\t\t\t\t\tthis.result = best;\n\t\t\t\t\tthis.done = true;\n\t\t\t\t\tthis.focusHeading('quiz-result-' + best);\n\t\t\t\t},\n\t\t\t\treset() {\n\t\t\t\t\tthis.step = 0;\n\t\t\t\t\tthis.history = [];\n\t\t\t\t\tthis.done = false;\n\t\t\t\t\tthis.result = '';\n\t\t\t\t\tthis.focusHeading('quiz-q0');\n\t\t\t\t},\n\t\t\t\tfocusHeading(id) {\n\t\t\t\t\tthis.$nextTick(() => {\n\t\t\t\t\t\tconst el = document.getElementById(id);\n\t\t\t\t\t\tif (el) el.focus({ preventScroll: false });\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t};\n\t\t}\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -323,12 +337,12 @@ func QuizPage(props QuizProps) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var16 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var16 == nil {
-			templ_7745c5c3_Var16 = templ.NopComponent
+		templ_7745c5c3_Var17 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var17 == nil {
+			templ_7745c5c3_Var17 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var17 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var18 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -351,7 +365,7 @@ func QuizPage(props QuizProps) templ.Component {
 			Description:  "Not sure which coffee to pick? Answer six quick questions and we'll match you to a Rockabilly roast. Nothing saved, nothing sent.",
 			CartCount:    props.CartCount,
 			CanonicalURL: props.CanonicalURL,
-		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

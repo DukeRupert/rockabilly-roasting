@@ -1,7 +1,13 @@
 package storefront
 
 // The coffee personality quiz ("What's Your Roast?") sorts visitors into one
-// of four archetypes and recommends a real subscribable coffee for each.
+// of five archetypes and recommends a real subscribable coffee for each.
+//
+// Four are scored. The fifth, The Sleeper, is not: it is reached only by the
+// answer "Decaf. I like sleeping.", which ends the quiz there and then. It is
+// the only way to the decaf. The ads-launch spec's rule is that every other
+// path ends on a caffeinated coffee, so nobody who didn't ask for decaf is
+// sold one.
 // Scoring happens client-side (Alpine); the archetype copy, questions, and
 // product matching live here so the templ stays markup-only.
 
@@ -12,11 +18,23 @@ const (
 	quizCruiser     = "cruiser"
 	quizFirecracker = "firecracker"
 	quizNightOwl    = "nightowl"
+	quizSleeper     = "sleeper" // the decaf answer; never scored
 )
 
-// Score ties resolve deterministically in this order (first listed wins);
-// the order is mirrored in the Alpine finish() function in quiz.templ.
+// Score ties resolve deterministically in this order (first listed wins).
+// quiz.templ hands it to the Alpine finish() function as data-order. The
+// Sleeper is not in it: it is decided by its answer, not by a score.
 var quizArchetypeOrder = []string{quizGreaser, quizCruiser, quizFirecracker, quizNightOwl}
+
+// quizMatchSlugs names each result's coffee, per the ads-launch spec. The
+// match falls back to a roast-level pick when that coffee isn't on sale.
+var quizMatchSlugs = map[string]string{
+	quizGreaser:     "chop-top",
+	quizCruiser:     "bike-blend",
+	quizFirecracker: "ethiopia",
+	quizNightOwl:    "2-stroke",
+	quizSleeper:     "cascadia",
+}
 
 type quizAnswer struct {
 	Label string
@@ -69,9 +87,9 @@ func quizQuestions() []quizQuestion {
 			Prompt: "How do you take your coffee?",
 			Answers: []quizAnswer{
 				{Label: "Black. Next question.", Key: quizGreaser},
-				{Label: "A latte — around here, that's practically the law", Key: quizCruiser},
+				{Label: "Cream and sugar, the way it's always been.", Key: quizCruiser},
 				{Label: "Pour-over, no rush. Tell me about the farm.", Key: quizFirecracker},
-				{Label: "Late. The later the better.", Key: quizNightOwl},
+				{Label: "Decaf. I like sleeping.", Key: quizSleeper},
 			},
 		},
 		{
@@ -133,20 +151,37 @@ func quizArchetypes() []quizArchetype {
 				"Smooth & mellow", "Late-night ritual", "Slow burner",
 			},
 		},
+		{
+			Key:    quizSleeper,
+			Name:   "The Sleeper",
+			Accent: "all show, no jitters.",
+			Blurb:  "Looks fast, runs calm. You want the cup, the smell and the ritual, and you want to sleep tonight.",
+			Profile: []string{
+				"Decaf", "Medium roast", "Sleeps fine",
+			},
+		},
 	}
 }
 
 // quizRecommendations picks one subscribable coffee per archetype from the
-// live catalog. Preference cascades per archetype; distinct products are
-// preferred, but a product may repeat when the catalog is small. Missing
-// entries (empty catalog) render a browse-all fallback instead of a card.
+// live catalog: the coffee quizMatchSlugs names, else a roast-level stand-in.
+// Distinct products are preferred, but a product may repeat when the catalog
+// is small. Missing entries render a browse-all fallback instead of a card.
+//
+// Decaf is walled off both ways. The four scored results never fall back to
+// a decaf, even when it is the only coffee left; The Sleeper only ever gets
+// a decaf, and gets the browse fallback when there is none.
 func quizRecommendations(cards []SubscriptionProductCard) map[string]*SubscriptionProductCard {
 	isDecaf := func(c *SubscriptionProductCard) bool {
 		return c.Coffee != nil && c.Coffee.IsDecaf
 	}
+	caffeinated := func(c *SubscriptionProductCard) bool { return !isDecaf(c) }
+	named := func(key string) func(*SubscriptionProductCard) bool {
+		return func(c *SubscriptionProductCard) bool { return c.Product.Slug == quizMatchSlugs[key] }
+	}
 	roastIn := func(levels ...int) func(*SubscriptionProductCard) bool {
 		return func(c *SubscriptionProductCard) bool {
-			if isDecaf(c) || c.Coffee == nil {
+			if c.Coffee == nil {
 				return false
 			}
 			idx := roastLevelIndex(c.Coffee.RoastLevel)
@@ -158,17 +193,17 @@ func quizRecommendations(cards []SubscriptionProductCard) map[string]*Subscripti
 			return false
 		}
 	}
-	anyCard := func(*SubscriptionProductCard) bool { return true }
 
 	used := map[string]bool{}
-	pick := func(preds ...func(*SubscriptionProductCard) bool) *SubscriptionProductCard {
-		// Two passes: first honor the used-set so archetypes get distinct
-		// coffees, then allow repeats rather than returning nothing.
+	// pick returns the first card that passes allowed and one of preds, in
+	// pred order. Two passes: first honor the used-set so archetypes get
+	// distinct coffees, then allow repeats rather than returning nothing.
+	pick := func(allowed func(*SubscriptionProductCard) bool, preds ...func(*SubscriptionProductCard) bool) *SubscriptionProductCard {
 		for _, allowRepeat := range []bool{false, true} {
 			for _, pred := range preds {
 				for i := range cards {
 					c := &cards[i]
-					if (allowRepeat || !used[c.Product.Slug]) && pred(c) {
+					if (allowRepeat || !used[c.Product.Slug]) && allowed(c) && pred(c) {
 						used[c.Product.Slug] = true
 						return c
 					}
@@ -177,14 +212,27 @@ func quizRecommendations(cards []SubscriptionProductCard) map[string]*Subscripti
 		}
 		return nil
 	}
+	anyCard := func(*SubscriptionProductCard) bool { return true }
 
-	// Night Owl deliberately skips decaf (the shop would rather sell the
-	// caffeinated evening cup) — it gets a smooth medium-dark instead.
-	nonDecaf := func(c *SubscriptionProductCard) bool { return !isDecaf(c) }
-	return map[string]*SubscriptionProductCard{
-		quizNightOwl:    pick(roastIn(4), roastIn(3), nonDecaf, anyCard),
-		quizGreaser:     pick(roastIn(5), roastIn(4), anyCard),
-		quizFirecracker: pick(roastIn(1), roastIn(2), roastIn(3), anyCard),
-		quizCruiser:     pick(roastIn(3), roastIn(2, 4), anyCard),
+	// Named matches first, so a stand-in for one result can't take another
+	// result's own coffee.
+	recs := map[string]*SubscriptionProductCard{
+		quizSleeper:     pick(isDecaf, named(quizSleeper), anyCard),
+		quizGreaser:     pick(caffeinated, named(quizGreaser)),
+		quizCruiser:     pick(caffeinated, named(quizCruiser)),
+		quizFirecracker: pick(caffeinated, named(quizFirecracker)),
+		quizNightOwl:    pick(caffeinated, named(quizNightOwl)),
 	}
+	fallbacks := map[string][]func(*SubscriptionProductCard) bool{
+		quizNightOwl:    {roastIn(4), roastIn(3), anyCard},
+		quizGreaser:     {roastIn(5), roastIn(4), anyCard},
+		quizFirecracker: {roastIn(1), roastIn(2), roastIn(3), anyCard},
+		quizCruiser:     {roastIn(3), roastIn(2, 4), anyCard},
+	}
+	for _, key := range []string{quizNightOwl, quizGreaser, quizFirecracker, quizCruiser} {
+		if recs[key] == nil {
+			recs[key] = pick(caffeinated, fallbacks[key]...)
+		}
+	}
+	return recs
 }

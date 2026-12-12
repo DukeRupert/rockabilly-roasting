@@ -2,12 +2,13 @@ package storefront
 
 import (
 	"fmt"
+	"strings"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
 // QuizProps carries the live subscribable catalog so each archetype's result
 // card recommends a real coffee. Scoring runs client-side in Alpine; all
-// four result cards are pre-rendered and the winner is revealed by x-show.
+// five result cards are pre-rendered and the winner is revealed by x-show.
 type QuizProps struct {
 	Cards        []SubscriptionProductCard
 	CartCount    int
@@ -56,6 +57,7 @@ templ QuizContent(props QuizProps) {
 			class="relative mx-auto max-w-2xl px-6 sm:px-10 py-16 sm:py-20"
 			x-data="coffeeQuiz()"
 			data-total={ fmt.Sprint(len(quizQuestions())) }
+			data-order={ strings.Join(quizArchetypeOrder, " ") }
 		>
 			<!-- Progress -->
 			<div x-show="!done">
@@ -175,8 +177,8 @@ templ QuizContent(props QuizProps) {
 		</div>
 	</section>
 	<script>
-		// Quiz state machine. Archetype keys and the tie-break order mirror
-		// quizArchetypeOrder in quiz_data.go — keep them in sync.
+		// Quiz state machine. Archetype keys come from quiz_data.go; the
+		// tie-break order arrives as data-order from quizArchetypeOrder.
 		function coffeeQuiz() {
 			return {
 				step: 0,
@@ -189,7 +191,9 @@ templ QuizContent(props QuizProps) {
 				},
 				pick(key) {
 					this.history.push(key);
-					if (this.history.length >= this.total) {
+					// The decaf answer ends the quiz on The Sleeper: it is the
+					// only way to the decaf, and nothing else leads there.
+					if (key === 'sleeper' || this.history.length >= this.total) {
 						this.finish();
 					} else {
 						this.step++;
@@ -205,9 +209,12 @@ templ QuizContent(props QuizProps) {
 				finish() {
 					const scores = {};
 					this.history.forEach(k => { scores[k] = (scores[k] || 0) + 1; });
-					const order = ['greaser', 'cruiser', 'firecracker', 'nightowl'];
+					const order = (this.$root.dataset.order || '').split(' ');
 					let best = order[0];
-					order.forEach(k => { if ((scores[k] || 0) > (scores[best] || 0)) best = k; });
+					if (this.history.includes('sleeper')) best = 'sleeper';
+					if (best !== 'sleeper') {
+						order.forEach(k => { if ((scores[k] || 0) > (scores[best] || 0)) best = k; });
+					}
 					this.result = best;
 					this.done = true;
 					this.focusHeading('quiz-result-' + best);

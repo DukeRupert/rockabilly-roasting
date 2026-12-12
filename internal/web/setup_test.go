@@ -64,6 +64,9 @@ func newTestDeps() *Deps {
 		CartService:    cart,
 		PricingService: pricing,
 		OrderService:   app.NewOrderService(store.NewOrderStore(nil), audit.NewAuditWriter(), metrics.NewRegistry()),
+		// Every storefront listing reads product attributes (the coffee
+		// profile, the seasonal flag), so every handler test needs it.
+		AttributeService: app.NewAttributeService(store.NewAttributeStore(), audit.NewAuditWriter(), metrics.NewRegistry()),
 
 		DealersChoiceService: app.NewDealersChoiceService(store.NewPickStore(nil), store.NewOrderStore(nil), store.NewCatalogStore(), audit.NewAuditWriter()),
 	}

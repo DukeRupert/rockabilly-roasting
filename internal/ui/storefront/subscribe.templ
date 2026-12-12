@@ -32,6 +32,9 @@ type SubscribeLineProps struct {
 	PlanName      string                      `json:"plan_name"`
 	Interval      domain.SubscriptionInterval `json:"interval"`
 	IntervalCount int                         `json:"interval_count"`
+	// Seasonal marks a limited-run coffee: the line reads "While supplies
+	// last*", and the asterisk links to the terms' seasonal section.
+	Seasonal bool `json:"seasonal"`
 	// NextChargeAt is this line's own plan's first renewal preview, rendered
 	// in MerchantTZ. Not carried in the JSON the Svelte app reads — it is
 	// built from the server clock, so re-rendering it client-side after
@@ -177,6 +180,9 @@ templ subscribeLineCard(line SubscribeLineProps, divider bool, tz *time.Location
 				<p class="font-oswald font-bold text-chrome-deep text-[11px] mt-1" style="letter-spacing:0.16em; text-transform:uppercase;">
 					{ line.PlanName } · { subscriptionIntervalLabel(line.Interval, line.IntervalCount) }
 				</p>
+				if line.Seasonal {
+					@seasonalSupplyNote()
+				}
 				if !line.NextChargeAt.IsZero() {
 					<p class="font-oswald text-ink-soft text-xs mt-1" style="letter-spacing:0.04em;">
 						Next charge around <span class="font-bold text-ink">{ formatDateIn(line.NextChargeAt, tz) }</span>
@@ -206,4 +212,13 @@ templ SubscribePage(props SubscribePageProps) {
 	}) {
 		@SubscribeContent(props)
 	}
+}
+
+// seasonalSupplyNote marks a limited-run coffee on a subscription line. The
+// asterisk links to the terms, which say a similar roast replaces it once it
+// runs out.
+templ seasonalSupplyNote() {
+	<p class="font-oswald text-ink-soft text-xs mt-1" style="letter-spacing:0.04em;">
+		While supplies last<a href="/terms#seasonal" target="_blank" rel="noopener" class="text-rust font-bold hover:underline" aria-label="Seasonal coffee terms (opens in a new tab)">*</a>
+	</p>
 }

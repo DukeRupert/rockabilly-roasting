@@ -37,6 +37,9 @@
     plan_name: string;
     interval: string;
     interval_count: number;
+    // A limited-run coffee: the line reads "While supplies last*", the
+    // asterisk linking to the terms' seasonal section.
+    seasonal?: boolean;
   }
 
   interface Props {
@@ -592,6 +595,7 @@
         product_title: variant.product_title,
         product_slug: '',
         variant_label: variant.variant_label,
+        seasonal: variant.seasonal,
         plan_name: plan.name,
         interval: '',
         interval_count: 1,
@@ -662,6 +666,11 @@
               <p class="font-oswald text-ink-soft text-xs" style="letter-spacing:0.04em;">
                 {line.plan_name} · Qty {line.quantity} · {line.unit_price === null ? 'priced at payment' : formatCents(line.unit_price)}
               </p>
+              {#if line.seasonal}
+                <p class="font-oswald text-ink-soft text-xs" style="letter-spacing:0.04em;">
+                  While supplies last<a href="/terms#seasonal" target="_blank" rel="noopener" class="text-rust font-bold hover:underline" aria-label="Seasonal coffee terms (opens in a new tab)">*</a>
+                </p>
+              {/if}
             </div>
             {#if lines.length > 1}
               <button
@@ -690,7 +699,7 @@
               <label for="picker-variant" class={labelClasses} style={labelStyle}>Item</label>
               <select id="picker-variant" bind:value={pickerVariantId} class={inputClasses} style={inputStyle}>
                 {#each catalog.variants as v (v.variant_id)}
-                  <option value={v.variant_id}>{v.product_title}{v.variant_label ? ` — ${v.variant_label}` : ''} · {formatCents(v.base_price)}</option>
+                  <option value={v.variant_id}>{v.product_title}{v.variant_label ? ` — ${v.variant_label}` : ''} · {formatCents(v.base_price)}{v.seasonal ? ' · While supplies last' : ''}</option>
                 {/each}
               </select>
             </div>

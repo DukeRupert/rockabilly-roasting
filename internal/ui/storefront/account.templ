@@ -607,6 +607,8 @@ type AccountSubscriptionsProps struct {
 type AccountReferral struct {
 	// Code is the member's own code on the referral offer.
 	Code string
+	// Link is the share link, the Daily Grind page with the code applied.
+	Link string
 	// Offer is what a friend gets, e.g. "50% off (up to $30)".
 	Offer string
 	// Friends is how many friends have joined with the code.
@@ -1509,15 +1511,20 @@ templ AccountAddressesPage(props AccountAddressesProps) {
 	}
 }
 
-// accountReferralCard gives a member their code to share. The copy button
-// writes to the clipboard where the browser allows it; the code is plain text
-// either way, so it can be read out or copied by hand.
+// accountReferralCard gives a member their code and link to share. The copy
+// buttons write to the clipboard where the browser allows it; the code is
+// plain text either way, so it can be read out or copied by hand.
 templ accountReferralCard(ref AccountReferral) {
 	<section aria-labelledby="referral-heading" class="mb-6 border-2 border-ink bg-cream-hi p-5 sm:p-6 shadow-stamp">
 		<h2 id="referral-heading" class="font-slab text-ink text-lg uppercase" style="letter-spacing:0.02em;">Share the Daily Grind</h2>
 		<p class="mt-2 font-oswald text-ink-soft text-sm max-w-prose" style="letter-spacing:0.04em;">
 			Give a friend { ref.Offer } on their first subscription order with your code. When they join, we&rsquo;ll send you a free bag.
 		</p>
+		if ref.Link != "" {
+			<p class="mt-2 font-oswald text-ink-soft text-sm max-w-prose" style="letter-spacing:0.04em;">
+				Use Copy my link to send a friend straight to the offer.
+			</p>
+		}
 		<div class="mt-4 flex flex-wrap items-center gap-3" x-data="{ copied: false }">
 			<span class="font-special text-rust text-xl border-2 border-ink bg-paper px-4 py-2" style="letter-spacing:0.08em;">{ ref.Code }</span>
 			<button
@@ -1529,7 +1536,22 @@ templ accountReferralCard(ref AccountReferral) {
 			>
 				<span x-text="copied ? 'Copied' : 'Copy code'">Copy code</span>
 			</button>
+			if ref.Link != "" {
+				<button
+					type="button"
+					class="font-oswald font-bold text-[11px] text-ink border-2 border-ink bg-paper-warm px-4 py-2 hover:bg-ink hover:text-paper transition-colors"
+					style="letter-spacing:0.16em; text-transform:uppercase;"
+					data-link={ ref.Link }
+					x-data="{ linkCopied: false }"
+					@click="navigator.clipboard && navigator.clipboard.writeText($el.dataset.link).then(() => { linkCopied = true; setTimeout(() => linkCopied = false, 2000) })"
+				>
+					<span x-text="linkCopied ? 'Copied' : 'Copy my link'">Copy my link</span>
+				</button>
+			}
 		</div>
+		if ref.Link != "" {
+			<p class="mt-2 font-special text-chrome-deep text-xs break-all">{ ref.Link }</p>
+		}
 		<p class="mt-3 font-oswald text-chrome-deep text-xs" style="letter-spacing:0.04em;">{ referralFriendsLabel(ref.Friends) }</p>
 	</section>
 }

@@ -124,7 +124,9 @@ templ Storefront(props StorefrontProps) {
 	if BoostedPage(ctx) {
 		<title>{ props.fullTitle() }</title>
 		{ children... }
-		if props.SyncCartBadge {
+		// Not on a history restore: htmx pastes that answer in whole, so an
+		// out-of-band badge would land in the page as a stray "· 2".
+		if props.SyncCartBadge && !HistoryRestore(ctx) {
 			@CartBadgeOOB(props.CartCount)
 		}
 	} else {

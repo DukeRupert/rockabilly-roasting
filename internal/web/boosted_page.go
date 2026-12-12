@@ -35,7 +35,15 @@ func boostedPages(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		next.ServeHTTP(&boostedRedirectWriter{ResponseWriter: w}, r.WithContext(layouts.WithBoostedPage(r.Context())))
+		ctx := layouts.WithBoostedPage(r.Context())
+		if isHistoryRestore(r) {
+			// htmx's restore loader ignores HX-Redirect (it would paste the
+			// redirect's body into the page), but the browser follows a
+			// plain redirect for it. So no rewrite, and no out-of-band parts.
+			next.ServeHTTP(w, r.WithContext(layouts.WithHistoryRestore(ctx)))
+			return
+		}
+		next.ServeHTTP(&boostedRedirectWriter{ResponseWriter: w}, r.WithContext(ctx))
 	})
 }
 
@@ -47,8 +55,9 @@ func isBoostedPageLoad(r *http.Request) bool {
 	// its cache has lost. It swaps the answer into #main-content (the
 	// hx-history-elt) and takes the title from it, so it wants exactly what a
 	// boosted navigation gets. Before, it got the content partial swapped into
-	// <body>, and the header and footer vanished.
-	restore := r.Header.Get("HX-History-Restore-Request") == "true"
+	// <body>, and the header and footer vanished. (Unlike a navigation, it
+	// applies no out-of-band swaps and ignores HX-Redirect; see boostedPages.)
+	restore := isHistoryRestore(r)
 	boosted := r.Header.Get("HX-Boosted") == "true" && r.Header.Get("HX-Target") == "main-content"
 	if !restore && !boosted {
 		return false
@@ -59,6 +68,10 @@ func isBoostedPageLoad(r *http.Request) bool {
 		}
 	}
 	return true
+}
+
+func isHistoryRestore(r *http.Request) bool {
+	return r.Header.Get("HX-History-Restore-Request") == "true"
 }
 
 // boostedRedirectWriter turns a redirect into HX-Redirect; see boostedPages.

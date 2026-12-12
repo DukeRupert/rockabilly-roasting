@@ -150,3 +150,29 @@ func TestRouter_BoostedNavigationGetsTheTitle(t *testing.T) {
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(w.Body.String()), "<title>Terms of Service"),
 		"got %.120q", w.Body.String())
 }
+
+func restoreGet(target string) *http.Request {
+	r := httptest.NewRequest(http.MethodGet, target, nil)
+	r.Header.Set("HX-Request", "true")
+	r.Header.Set("HX-History-Restore-Request", "true")
+	return r
+}
+
+// htmx's restore loader pastes the answer into #main-content whole: it applies
+// no out-of-band swaps and ignores HX-Redirect.
+func TestBoostedPages_HistoryRestoreHasNoOutOfBandPartsAndRealRedirects(t *testing.T) {
+	d := &Deps{BaseURL: "https://shop.test"}
+
+	w := httptest.NewRecorder()
+	boostedPages(http.HandlerFunc(d.handleCartView)).ServeHTTP(w, restoreGet("/cart"))
+	assert.Contains(t, w.Body.String(), "<title>Cart | Rockabilly Roasting Co.</title>")
+	assert.NotContains(t, w.Body.String(), `id="cart-badge"`, "it would show up in the page as a stray badge")
+
+	w = httptest.NewRecorder()
+	boostedPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/wholesale/login", http.StatusSeeOther)
+	})).ServeHTTP(w, restoreGet("/wholesale/checkout"))
+	assert.Equal(t, http.StatusSeeOther, w.Code, "the browser follows a real redirect for the restore loader")
+	assert.Equal(t, "/wholesale/login", w.Header().Get("Location"))
+	assert.Empty(t, w.Header().Get("HX-Redirect"))
+}

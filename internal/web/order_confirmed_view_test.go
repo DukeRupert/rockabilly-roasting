@@ -97,7 +97,11 @@ func TestOrderConfirmedPage(t *testing.T) {
 		assert.Contains(t, body, "It ships within 1 to 3 business days.")
 		assert.Contains(t, body, "You get a tracking email the moment it leaves.")
 		assert.Contains(t, body, `href="/catalog"`)
-		assert.Contains(t, w.Header().Values("Vary"), "HX-Request")
+		// Vary comes from the storefront's varyHXRequest middleware.
+		rv := httptest.NewRecorder()
+		varyHXRequest(http.HandlerFunc(d.handleOrderConfirmed)).ServeHTTP(rv,
+			httptest.NewRequest(http.MethodGet, "/order/confirmed?number="+url.QueryEscape(order.Number), nil))
+		assert.Equal(t, []string{"HX-Request"}, rv.Header().Values("Vary"), "once, not twice")
 		// Nothing that names the buyer.
 		assert.NotContains(t, body, buyer.Email)
 		assert.NotContains(t, body, "Where did you hear about us?")
@@ -127,6 +131,18 @@ func TestOrderConfirmedPage(t *testing.T) {
 		body := getConfirmed(d, order.Number, []*http.Cookie{{Name: confirmViewCookieName, Value: forged}}).Body.String()
 		assert.NotContains(t, body, buyer.Email)
 	})
+}
+
+func TestPurchaseDataNeedsTheSignedToken(t *testing.T) {
+	d := newConfirmationDeps()
+	order, _ := committedBuyerOrder(t)
+
+	// rr_last_order is a plain order number anyone can set.
+	forged := []*http.Cookie{{Name: lastOrderCookieName, Value: order.Number}}
+	assert.NotContains(t, getConfirmed(d, order.Number, forged).Body.String(), `id="ga-purchase-data"`)
+
+	// The buyer's own cookies unlock it.
+	assert.Contains(t, getConfirmed(d, order.Number, buyerCookies(d, order)).Body.String(), `id="ga-purchase-data"`)
 }
 
 func TestConfirmationCookies(t *testing.T) {

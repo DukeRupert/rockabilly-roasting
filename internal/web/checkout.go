@@ -1411,9 +1411,10 @@ func (d *Deps) queueNewsletterSubscribe(ctx context.Context, tx pgx.Tx, pi *paym
 // This is the redirect target after the Svelte checkout completes, so the
 // confirmation survives a page refresh.
 //
-// When the rr_last_order cookie matches the URL `?number=` param, the page
-// loads the order's line items + totals and embeds them so the client can fire
-// a GA4 `purchase` event. The cookie expires in 10 min and is cleared after
+// When the rr_last_order cookie matches the URL `?number=` param, and the
+// signed rr_confirm_view token names the same order, the page loads the
+// order's line items + totals and embeds them so the client can fire a GA4
+// `purchase` event. The cookie expires in 10 min and is cleared after
 // one read so refreshes don't double-fire.
 func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	logger := logging.FromContext(r.Context())
@@ -1428,7 +1429,6 @@ func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 		CartCount:   0, // Cart was just cleared
 		Buyer:       d.confirmationBuyerView(r.Context(), r, orderNumber),
 	}
-	w.Header().Add("Vary", "HX-Request")
 
 	cookieFound := false
 	cookieMatches := false
@@ -1436,7 +1436,10 @@ func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(lastOrderCookieName); err == nil {
 		cookieFound = true
 		cookieValue = c.Value
-		cookieMatches = c.Value == orderNumber
+		// rr_last_order holds a plain order number anyone can set, so it
+		// alone must not unlock the order's items and totals: the signed
+		// view token has to name the same order.
+		cookieMatches = c.Value == orderNumber && d.confirmViewIsFor(r.Context(), r, orderNumber)
 	}
 
 	analyticsLoaded := false

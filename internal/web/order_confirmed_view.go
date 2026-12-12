@@ -66,6 +66,25 @@ func (d *Deps) confirmViewOrderID(r *http.Request) uuid.UUID {
 	return id
 }
 
+// confirmViewIsFor reports whether this browser's view token names the order
+// with this number: the proof that it paid for it.
+func (d *Deps) confirmViewIsFor(ctx context.Context, r *http.Request, number string) bool {
+	id := d.confirmViewOrderID(r)
+	if id == uuid.Nil {
+		return false
+	}
+	match := false
+	_ = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		order, err := d.OrderService.GetOrderByNumberAsStaff(ctx, tx, number)
+		if err != nil {
+			return err
+		}
+		match = order.ID == id
+		return nil
+	})
+	return match
+}
+
 // confirmationBuyerView fills the buyer-only parts of the confirmation page.
 // Nil when this browser didn't pay for the order. Best-effort: a failure
 // costs the personal parts, never the page.

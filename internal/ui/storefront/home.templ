@@ -66,7 +66,8 @@ templ HomeContent(props HomePageProps) {
 						</svg>
 					</a>
 					<a
-						href="/about"
+						href="/about#contact"
+						hx-boost="false"
 						class="btn inline-flex items-center gap-2 bg-transparent text-paper border-2 border-paper px-7 py-3.5 font-oswald font-bold text-sm hover:bg-paper hover:text-ink transition-colors"
 						style="letter-spacing:0.14em; text-transform:uppercase;"
 					>
@@ -363,7 +364,8 @@ templ HomeContent(props HomePageProps) {
 					<!-- CTAs -->
 					<div class="mt-8 flex flex-wrap gap-4 items-center">
 						<a
-							href="/about"
+							href="/about#contact"
+							hx-boost="false"
 							class="btn-stamp group inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-7 py-3.5 font-oswald font-bold text-sm"
 							style="letter-spacing:0.14em; text-transform:uppercase;"
 						>

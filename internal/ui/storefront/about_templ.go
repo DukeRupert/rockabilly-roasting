@@ -15,8 +15,16 @@ type AboutProps struct {
 	ContactSuccess bool
 	ContactError   string
 	CanonicalURL   string
+	// LocalDelivery is whether checkout offers local delivery right now. "The
+	// short version" says the shop delivers around the Tri-Cities only then.
+	LocalDelivery bool
 }
 
+// AboutContent is "Our Story" from the 1B page changes doc. Two of its lines
+// wait on Kagen: the "How we got here." heading with his own two or three
+// sentences, and "by NAME" in the short version. Until then the doc says to
+// ship without both, so the two paragraphs that sit under that heading move
+// up under the hero.
 func AboutContent(props AboutProps) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -38,41 +46,373 @@ func AboutContent(props AboutProps) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!-- Hero: cafe photo under ink wash, stamp-pressed headline --><section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\"><img src=\"/static/rockabilly_cafe.webp\" alt=\"\" class=\"absolute inset-0 h-full w-full object-cover object-center opacity-35\" aria-hidden=\"true\"><!-- Ink vignette overlay --><div class=\"absolute inset-0 bg-gradient-to-b from-ink/70 via-ink/55 to-ink/85 pointer-events-none\"></div><!-- Paper halftone for texture --><div class=\"absolute inset-0 texture-halftone-paper pointer-events-none\" style=\"mask-image: linear-gradient(180deg, transparent, black 20%, black 80%, transparent); -webkit-mask-image: linear-gradient(180deg, transparent, black 20%, black 80%, transparent);\"></div><div class=\"relative mx-auto max-w-5xl px-6 sm:px-10 lg:px-14 py-20 sm:py-28 text-center\"><p class=\"font-oswald font-semibold text-candle text-xs sm:text-sm\" style=\"letter-spacing:0.3em; text-transform:uppercase;\">Kennewick, WA · Est. 2014</p><h1 class=\"font-slab text-paper uppercase leading-[0.9] mt-5\" style=\"font-size: clamp(2.5rem, 8vw, 5.5rem); letter-spacing:-0.005em;\">Small batch,<br class=\"hidden sm:inline\">big <span class=\"font-script text-candle normal-case inline-block align-baseline\" style=\"font-size:1.05em; letter-spacing:0;\">swagger.</span></h1><p class=\"mt-6 font-oswald text-paper-warm text-base sm:text-lg leading-relaxed max-w-xl mx-auto\">Specialty-grade beans from all over, roasted on the drum right here in Kennewick. Honest coffee, straight-up — no pretense, no middleman, nothing older than a week.</p></div><div class=\"flame-stripe\"></div></section><!-- Body: paper surface --><section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\"><!-- Paper grain overlay --><div class=\"absolute inset-0 opacity-[0.05] pointer-events-none\" style=\"background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;\"></div><div class=\"relative mx-auto max-w-3xl px-6 sm:px-10 lg:px-14 py-16 sm:py-20\"><!-- Shop story + Visit card --><div class=\"text-center\"><p class=\"font-oswald text-ink-soft text-base sm:text-lg leading-relaxed max-w-xl mx-auto\">More of the story's coming here soon. In the meantime, swing by the shop on West Kennewick Ave, pick up a bag, or drop us a line below.</p><!-- Visit card --><div class=\"mt-10 inline-block border-2 border-ink bg-cream-hi shadow-stamp px-8 py-7 text-left\"><p class=\"font-oswald font-bold text-candle text-[11px] mb-4 pb-2 border-b-2 border-ink\" style=\"letter-spacing:0.24em; text-transform:uppercase;\">Visit us</p><p class=\"font-oswald text-ink text-base\" style=\"letter-spacing:0.04em;\">101 W. Kennewick Ave.</p><p class=\"font-oswald text-ink text-base\" style=\"letter-spacing:0.04em;\">Kennewick, WA</p><p class=\"font-special text-ink-soft text-sm mt-3\">509-492-0668</p><p class=\"font-special text-ink-soft text-sm\">info@rockabillyroasting.com</p></div></div><!-- Contact form --><div class=\"mt-16 pt-12 border-t-2 border-ink\"><div class=\"text-center mb-10\"><p class=\"font-oswald text-chrome-deep text-xs font-semibold\" style=\"letter-spacing:0.24em; text-transform:uppercase;\">Say hello</p><h2 class=\"font-slab text-ink uppercase leading-[0.95] mt-2\" style=\"font-size: clamp(1.75rem, 4vw, 2.75rem); letter-spacing:-0.005em;\">Get in <span class=\"font-script text-rust normal-case inline-block align-baseline\" style=\"font-size:1.1em; letter-spacing:0;\">touch.</span></h2><p class=\"font-oswald text-ink-soft text-sm mt-4 max-w-md mx-auto\">Questions, feedback, wholesale inquiries — we'll read it and write back.</p></div>")
+		templ_7745c5c3_Err = aboutHero().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<p>We've been at it since 2014. Same street. Same idea: honest coffee, roasted right, with no pretense about it.</p><p>The names tell you who we are. 2-Stroke. Chop Top. Rev It Up. Bike Blend. We like things that are built by hand and run loud.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = aboutSection("", "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var3 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p>Beans come into the shop green.</p><p>We roast them on a drum roaster, right here in the building.</p><p>We watch the color. We listen for the crack. We pull it when it's ready.</p><p>Then it goes in a bag with your name on it. No warehouse. No shelf.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = aboutSection("about-roast", "How we roast.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p>People who are up before the sun. People with a long shift ahead. People who want a great cup and no speech about it.</p><p class=\"font-special text-ink text-lg sm:text-xl\">Serious coffee for seriously unserious people.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = aboutSection("about-who", "Who it's for.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var5 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p>Rockabilly Roasting Co. is a coffee roaster and cafe at 101 W. Kennewick Ave in Kennewick, Washington, founded in 2014. We roast eight coffees to order, sell them by the bag and by subscription through <a href=\"/subscriptions\" class=\"text-rust underline underline-offset-2 hover:text-ink\">The Daily Grind</a>, ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if props.LocalDelivery {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "deliver locally around the Tri-Cities, ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "and ship to all 50 states. We also roast <a href=\"/wholesale\" class=\"text-rust underline underline-offset-2 hover:text-ink\">wholesale and white label</a> coffee for cafes, restaurants and brands.</p><div class=\"pt-4\"><a href=\"/catalog\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Shop the coffee <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3\"></path></svg></a></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = aboutSection("about-short", "The short version.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = aboutVisit(props).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// The hero's files, served from /static.
+const (
+	aboutHeroPhoneWebP   = "/static/about/about-hero-kagen-roaster-phone-1170x1600.webp"
+	aboutHeroPhoneJPG    = "/static/about/about-hero-kagen-roaster-phone-1170x1600.jpg"
+	aboutHeroDesktopWebP = "/static/about/about-hero-kagen-roaster-desktop-2400x1200.webp"
+	aboutHeroDesktopJPG  = "/static/about/about-hero-kagen-roaster-desktop-2400x1200.jpg"
+)
+
+// aboutHeroPreloads are the hero's preload links, one per breakpoint, so a
+// browser fetches only the photo it will show.
+func aboutHeroPreloads() []layouts.Preload {
+	return []layouts.Preload{
+		{Href: aboutHeroPhoneWebP, Type: "image/webp", Media: "(max-width: 767px)"},
+		{Href: aboutHeroDesktopWebP, Type: "image/webp", Media: "(min-width: 768px)"},
+	}
+}
+
+// aboutHero is Kagen at the roaster. The spec: on a phone the headline sits
+// at the bottom, under him, never on his face; on desktop it takes the left
+// third, over the roaster drum.
+func aboutHero() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var6 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var6 == nil {
+			templ_7745c5c3_Var6 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\" aria-labelledby=\"about-h1\"><!--\n\t\t\tThe box's shape lives here, not in Tailwind classes: static CSS is\n\t\t\tcached for an hour and isn't content-hashed, so a visitor holding the\n\t\t\told stylesheet would see the hero collapse to nothing after a release.\n\t\t--><style>\n\t\t\t.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }\n\t\t\t.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }\n\t\t\t@media (min-width: 768px) {\n\t\t\t\t/* 2:1 alone is too short for the text column at tablet widths. */\n\t\t\t\t.about-hero-box { aspect-ratio: 2 / 1; min-height: 34rem; }\n\t\t\t\t.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }\n\t\t\t}\n\t\t</style><div class=\"about-hero-box\"><picture><source media=\"(min-width: 768px)\" srcset=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var7 string
+		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopWebP)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 98, Col: 68}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" type=\"image/webp\"> <source media=\"(min-width: 768px)\" srcset=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopJPG)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 99, Col: 67}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" type=\"image/jpeg\"> <source srcset=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var9 string
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneWebP)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 100, Col: 39}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" type=\"image/webp\"> <img src=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var10 string
+		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneJPG)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 102, Col: 28}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" alt=\"Kagen at the drum roaster in the Kennewick shop\" width=\"1170\" height=\"1600\" fetchpriority=\"high\" class=\"absolute inset-0 h-full w-full object-cover object-center\"></picture><div class=\"about-hero-wash absolute inset-0 pointer-events-none\"></div><div class=\"absolute inset-0 z-10 flex items-end md:items-center\"><div class=\"w-full px-6 sm:px-10 pb-8 sm:pb-10 md:py-12 md:w-5/12 md:pl-14 lg:pl-20\"><p class=\"font-oswald font-semibold text-candle text-xs sm:text-sm\" style=\"letter-spacing:0.3em; text-transform:uppercase;\">Kennewick, WA · Est. 2014</p><h1 id=\"about-h1\" class=\"font-slab text-paper uppercase leading-[0.9] mt-4\" style=\"font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing:-0.005em;\">Small batch,<br>big <span class=\"font-script text-candle normal-case inline-block align-baseline\" style=\"font-size:1.05em; letter-spacing:0;\">swagger.</span></h1><p class=\"mt-5 font-oswald text-paper-warm text-base sm:text-lg leading-relaxed max-w-md\">We're a coffee roaster and cafe on West Kennewick Ave. We roast it here, we pour it here, and we send it out fresh.</p></div></div></div><div class=\"flame-stripe\"></div></section>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// aboutSection is one band of the story: an optional H2 over plain prose.
+func aboutSection(id, heading string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var11 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var11 == nil {
+			templ_7745c5c3_Var11 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper border-b-2 border-ink/10\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if id != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " aria-labelledby=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 135, Col: 119}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "><div class=\"relative mx-auto max-w-2xl px-6 sm:px-10 py-12 sm:py-16\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if heading != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<h2 id=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var13 string
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 15}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"font-slab text-ink uppercase leading-[0.95] mb-6\" style=\"font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing:-0.005em;\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var14 string
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(heading)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 157}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</h2>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"space-y-4 font-oswald text-ink-soft text-base sm:text-lg leading-relaxed\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templ_7745c5c3_Var11.Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div></div></section>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// aboutVisit is "Come see us.": the shop's address, phone, email and hours
+// (the same hours the footer and the structured data give), then the
+// contact form. Wholesale questions go to the wholesale page.
+func aboutVisit(props AboutProps) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var15 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var15 == nil {
+			templ_7745c5c3_Var15 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<section id=\"contact\" class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\" aria-labelledby=\"about-visit\"><div class=\"relative mx-auto max-w-3xl px-6 sm:px-10 lg:px-14 py-12 sm:py-16\"><h2 id=\"about-visit\" class=\"font-slab text-ink uppercase leading-[0.95]\" style=\"font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing:-0.005em;\">Come see us.</h2><div class=\"mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6\"><div class=\"font-oswald text-ink text-base\" style=\"letter-spacing:0.04em;\"><p>101 W. Kennewick Ave, Kennewick, WA</p><p class=\"font-special text-ink-soft text-sm mt-2\"><a href=\"tel:+15094920668\" class=\"hover:text-rust\">509-492-0668</a> · <a href=\"mailto:info@rockabillyroasting.com\" class=\"hover:text-rust\">info@rockabillyroasting.com</a></p></div><dl class=\"font-special text-ink-soft text-sm grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1\"><dt class=\"font-oswald text-ink\">Mon – Thu</dt><dd>7am – 2pm</dd><dt class=\"font-oswald text-ink\">Fri – Sat</dt><dd>8am – 4pm</dd></dl></div><div class=\"mt-12 pt-10 border-t-2 border-ink\"><div class=\"mb-8\"><h3 class=\"font-oswald font-bold text-ink text-lg uppercase\" style=\"letter-spacing:0.14em;\">Say hello.</h3><p class=\"font-oswald text-ink-soft text-sm mt-2\">Questions or feedback? We read it and we write back. Wholesale questions go to the <a href=\"/wholesale\" class=\"text-rust underline underline-offset-2 hover:text-ink\">wholesale page</a>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if props.ContactSuccess {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"border-2 border-ink bg-candle/20 p-6 text-center shadow-stamp\"><p class=\"font-slab text-ink text-xl uppercase mb-1\" style=\"letter-spacing:0.02em;\">Message sent!</p><p class=\"font-oswald text-ink-soft text-sm\">We'll get back to you as soon as we can.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div role=\"status\" class=\"border-2 border-ink bg-candle/20 p-6 text-center shadow-stamp\"><p class=\"font-slab text-ink text-xl uppercase mb-1\" style=\"letter-spacing:0.02em;\">Message sent!</p><p class=\"font-oswald text-ink-soft text-sm\">We'll get back to you as soon as we can.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
 			if props.ContactError != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"border-2 border-rust bg-cream-hi p-4 mb-6 text-center\"><p class=\"font-oswald font-bold text-rust text-sm\" style=\"letter-spacing:0.04em;\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<!-- The form sits at the bottom of the page: bring the error into view. --> <div role=\"alert\" x-data x-init=\"$el.scrollIntoView({ block: 'center' })\" class=\"border-2 border-rust bg-cream-hi p-4 mb-6 text-center\"><p class=\"font-oswald font-bold text-rust text-sm\" style=\"letter-spacing:0.04em;\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var2 string
-				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(props.ContactError)
+				var templ_7745c5c3_Var16 string
+				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(props.ContactError)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 82, Col: 109}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 186, Col: 109}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " <form method=\"POST\" action=\"/about/contact\" class=\"space-y-5\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"contact-name\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Name</label> <input type=\"text\" id=\"contact-name\" name=\"name\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"Your name\"></div><div><label for=\"contact-email\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Email</label> <input type=\"email\" id=\"contact-email\" name=\"email\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"you@example.com\"></div></div><div><label for=\"contact-subject\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subject</label> <input type=\"text\" id=\"contact-subject\" name=\"subject\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"What's this about?\"></div><div><label for=\"contact-message\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Message</label> <textarea id=\"contact-message\" name=\"message\" required rows=\"5\" class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none resize-y\" style=\"letter-spacing:0.04em;\" placeholder=\"Tell us what's on your mind…\"></textarea></div><!-- Honeypot field — hidden from real users, catches bots --><div class=\"hidden\" aria-hidden=\"true\"><input type=\"text\" name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"text-center pt-2\"><button type=\"submit\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Send message <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"></path></svg></button></div></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, " <!--\n\t\t\t\t\t\thx-boost=\"false\": a boosted POST follows the 303 inside its XHR,\n\t\t\t\t\t\twhich drops the #contact fragment, and its swap inherits the\n\t\t\t\t\t\tbody's show:window:top, which scrolls back past the message. The\n\t\t\t\t\t\tform sits at the bottom of a long page, so it posts as a page.\n\t\t\t\t\t--> <form method=\"POST\" action=\"/about/contact\" hx-boost=\"false\" class=\"space-y-5\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"contact-name\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Name</label> <input type=\"text\" id=\"contact-name\" name=\"name\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"Your name\"></div><div><label for=\"contact-email\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Email</label> <input type=\"email\" id=\"contact-email\" name=\"email\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"you@example.com\"></div></div><div><label for=\"contact-subject\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subject</label> <input type=\"text\" id=\"contact-subject\" name=\"subject\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"What's this about?\"></div><div><label for=\"contact-message\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Message</label> <textarea id=\"contact-message\" name=\"message\" required rows=\"5\" class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none resize-y\" style=\"letter-spacing:0.04em;\" placeholder=\"Tell us what's on your mind…\"></textarea></div><!-- Honeypot field — hidden from real users, catches bots --><div class=\"hidden\" aria-hidden=\"true\"><input type=\"text\" name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"text-center pt-2\"><button type=\"submit\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Send message <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"></path></svg></button></div></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div></div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -96,12 +436,12 @@ func AboutPage(props AboutProps) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var3 == nil {
-			templ_7745c5c3_Var3 = templ.NopComponent
+		templ_7745c5c3_Var17 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var17 == nil {
+			templ_7745c5c3_Var17 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var18 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -122,11 +462,12 @@ func AboutPage(props AboutProps) templ.Component {
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
 			LocalBusiness: true,
 			OGImage:       layouts.ShareImageAbout,
+			Preloads:      aboutHeroPreloads(),
 			Title:         "Our Story: Washington Coffee Roaster Since 2014 | Rockabilly Roasting Co.",
 			Description:   "Rockabilly Roasting Co. is a coffee roaster and cafe in Kennewick, WA, roasting to order on a drum roaster since 2014. Here's who we are and how we do it.",
 			CartCount:     props.CartCount,
 			CanonicalURL:  props.CanonicalURL,
-		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

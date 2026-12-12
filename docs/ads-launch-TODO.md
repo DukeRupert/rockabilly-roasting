@@ -236,7 +236,7 @@ banned phrase comes back.
 
 Header menu and cart icon; footer additions; home rebuild; catalog rebuild
 (no search, roast chips, 2 per row, fixed order, "Not sure?"); About rewrite
-(waiting on Kagen's words); wholesale Questions; help index, checkout and
+(shipped 2026-12-11 without Kagen's own words, which still wait); wholesale Questions; help index, checkout and
 account pages; cart rest ("Make it a Daily Grind" link, auto-update quantity);
 404 copy; self-host fonts and pin Alpine; GA4 extras; Merchant Center feed;
 the two collection pages only if the keyword check supports them.

@@ -13,7 +13,8 @@ the shop. Numbering follows theirs (there is no 8).
 - [x] 7. Shipping page names Kennewick, Pasco and Richland, inside city
       limits, only while local delivery is switched on
 - [x] 13. "Small batch" and "specialty grade" were already on the home and
-      about pages (the wholesale page says "small-batch specialty"). No change
+      about pages (the wholesale page says "small-batch specialty"). No change.
+      (2026-12-11: the Our Story rewrite dropped "specialty grade" from About.)
 - [x] 14. Footer Friday now 8a to 4p; JSON-LD opening hours match. The home
       page's hours strip said "6am – 2pm · Mon – Thu" and now gives the
       client's full hours
@@ -58,7 +59,10 @@ the shop. Numbering follows theirs (there is no 8).
       fine print. No copy for it exists on the site yet: need the wording and
       where it goes
 - [ ] 7. Van delivery days and cutoff
-- [ ] 15 and 16. About page rewrite (once Kagen signs off). Rule for all
+- [ ] 15 and 16. About page rewrite. Shipped 2026-12-11 as the 1B doc's
+      "Our Story", without the lines that wait on Kagen: the "How we got
+      here." heading with his own words, and "by NAME". Those go in once he
+      sends them. Rule for all
       copy: "we", never "I" or "my". Storefront and email copy checked: only
       customer-voice labels such as "My account" and "Remember me" use first
       person, which is fine

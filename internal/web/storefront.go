@@ -680,6 +680,8 @@ func (d *Deps) aboutProps(r *http.Request) storefront.AboutProps {
 
 // renderAbout writes the About page, or just its content for htmx.
 func renderAbout(w http.ResponseWriter, r *http.Request, props storefront.AboutProps) {
+	// The content starts with <section>, which Go's sniffing calls text/plain.
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if IsHTMX(r) {
 		storefront.AboutContent(props).Render(r.Context(), w) //nolint:errcheck
 		return

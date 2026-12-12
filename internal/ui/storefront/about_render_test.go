@@ -28,6 +28,7 @@ func TestAboutIsTheStoryPage(t *testing.T) {
 		`href="/catalog"`, "Shop the coffee",
 		"Come see us.", "509-492-0668", "7am – 2pm", "8am – 4pm",
 		"Send message", `href="/wholesale"`,
+		"Say hello.", "Questions or feedback? We read it and we write back.",
 	} {
 		assert.Contains(t, html, want)
 	}
@@ -72,11 +73,25 @@ func TestAboutPagePreloadsTheHero(t *testing.T) {
 	assert.Contains(t, html, `href="/static/about/about-hero-kagen-roaster-desktop-2400x1200.webp"`)
 }
 
-// The contact form is now at the bottom of a long page: the confirmation is
-// a status, and an error brings itself into view.
-func TestAboutContactMessagesAreFound(t *testing.T) {
+// The contact form is at the bottom of a long page. It must post as a page,
+// not through hx-boost: a boosted POST drops the redirect's #contact and its
+// swap scrolls to the top, so neither "Message sent!" nor an error is seen.
+func TestAboutContactFormPostsAsAPage(t *testing.T) {
+	html := renderTo(t, AboutContent(AboutProps{}))
+	assert.Contains(t, html, `<form method="POST" action="/about/contact" hx-boost="false"`)
 	assert.Contains(t, renderTo(t, AboutContent(AboutProps{ContactSuccess: true})), `role="status"`)
-	html := renderTo(t, AboutContent(AboutProps{ContactError: "Please fill in all fields."}))
+	html = renderTo(t, AboutContent(AboutProps{ContactError: "Please fill in all fields."}))
 	assert.Contains(t, html, `role="alert"`)
-	assert.Contains(t, html, `scrollIntoView`)
+	assert.Contains(t, html, `x-init="$el.scrollIntoView({ block: 'center' })"`)
+}
+
+// Links that promise the cafe or a way to write to us land on the visit
+// section, as pages (a boosted swap would scroll back to the top).
+func TestCafeAndContactLinksLandOnTheVisitSection(t *testing.T) {
+	var home bytes.Buffer
+	require.NoError(t, HomeContent(HomePageProps{}).Render(context.Background(), &home))
+	assert.Equal(t, 2, strings.Count(home.String(), `href="/about#contact" hx-boost="false"`))
+	var help bytes.Buffer
+	require.NoError(t, HelpIndexContent(HelpIndexProps{}).Render(context.Background(), &help))
+	assert.Contains(t, help.String(), `href="/about#contact" hx-boost="false"`)
 }

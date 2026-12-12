@@ -88,7 +88,8 @@ templ aboutHero() {
 			.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }
 			.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }
 			@media (min-width: 768px) {
-				.about-hero-box { aspect-ratio: 2 / 1; }
+				/* 2:1 alone is too short for the text column at tablet widths. */
+				.about-hero-box { aspect-ratio: 2 / 1; min-height: 34rem; }
 				.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }
 			}
 		</style>
@@ -108,7 +109,7 @@ templ aboutHero() {
 			</picture>
 			<div class="about-hero-wash absolute inset-0 pointer-events-none"></div>
 			<div class="absolute inset-0 z-10 flex items-end md:items-center">
-				<div class="w-full px-6 sm:px-10 pb-8 sm:pb-10 md:pb-0 md:w-5/12 md:pl-14 lg:pl-20">
+				<div class="w-full px-6 sm:px-10 pb-8 sm:pb-10 md:py-12 md:w-5/12 md:pl-14 lg:pl-20">
 					<p class="font-oswald font-semibold text-candle text-xs sm:text-sm" style="letter-spacing:0.3em; text-transform:uppercase;">
 						Kennewick, WA · Est. 2014
 					</p>
@@ -168,9 +169,9 @@ templ aboutVisit(props AboutProps) {
 			</div>
 			<div class="mt-12 pt-10 border-t-2 border-ink">
 				<div class="mb-8">
-					<h3 class="font-oswald font-bold text-ink text-lg uppercase" style="letter-spacing:0.14em;">Drop us a line</h3>
+					<h3 class="font-oswald font-bold text-ink text-lg uppercase" style="letter-spacing:0.14em;">Say hello.</h3>
 					<p class="font-oswald text-ink-soft text-sm mt-2">
-						Questions or feedback, we'll read it and write back. Wholesale questions go to the <a href="/wholesale" class="text-rust underline underline-offset-2 hover:text-ink">wholesale page</a>.
+						Questions or feedback? We read it and we write back. Wholesale questions go to the <a href="/wholesale" class="text-rust underline underline-offset-2 hover:text-ink">wholesale page</a>.
 					</p>
 				</div>
 				if props.ContactSuccess {
@@ -185,7 +186,13 @@ templ aboutVisit(props AboutProps) {
 							<p class="font-oswald font-bold text-rust text-sm" style="letter-spacing:0.04em;">{ props.ContactError }</p>
 						</div>
 					}
-					<form method="POST" action="/about/contact" class="space-y-5">
+					<!--
+						hx-boost="false": a boosted POST follows the 303 inside its XHR,
+						which drops the #contact fragment, and its swap inherits the
+						body's show:window:top, which scrolls back past the message. The
+						form sits at the bottom of a long page, so it posts as a page.
+					-->
+					<form method="POST" action="/about/contact" hx-boost="false" class="space-y-5">
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 							<div>
 								<label for="contact-name" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Name</label>

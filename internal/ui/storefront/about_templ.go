@@ -197,14 +197,14 @@ func aboutHero() templ.Component {
 			templ_7745c5c3_Var6 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\" aria-labelledby=\"about-h1\"><!--\n\t\t\tThe box's shape lives here, not in Tailwind classes: static CSS is\n\t\t\tcached for an hour and isn't content-hashed, so a visitor holding the\n\t\t\told stylesheet would see the hero collapse to nothing after a release.\n\t\t--><style>\n\t\t\t.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }\n\t\t\t.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }\n\t\t\t@media (min-width: 768px) {\n\t\t\t\t.about-hero-box { aspect-ratio: 2 / 1; }\n\t\t\t\t.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }\n\t\t\t}\n\t\t</style><div class=\"about-hero-box\"><picture><source media=\"(min-width: 768px)\" srcset=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\" aria-labelledby=\"about-h1\"><!--\n\t\t\tThe box's shape lives here, not in Tailwind classes: static CSS is\n\t\t\tcached for an hour and isn't content-hashed, so a visitor holding the\n\t\t\told stylesheet would see the hero collapse to nothing after a release.\n\t\t--><style>\n\t\t\t.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }\n\t\t\t.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }\n\t\t\t@media (min-width: 768px) {\n\t\t\t\t/* 2:1 alone is too short for the text column at tablet widths. */\n\t\t\t\t.about-hero-box { aspect-ratio: 2 / 1; min-height: 34rem; }\n\t\t\t\t.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }\n\t\t\t}\n\t\t</style><div class=\"about-hero-box\"><picture><source media=\"(min-width: 768px)\" srcset=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopWebP)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 97, Col: 68}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 98, Col: 68}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 		if templ_7745c5c3_Err != nil {
@@ -217,7 +217,7 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopJPG)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 98, Col: 67}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 99, Col: 67}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 		if templ_7745c5c3_Err != nil {
@@ -230,7 +230,7 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneWebP)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 99, Col: 39}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 100, Col: 39}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
@@ -243,13 +243,13 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneJPG)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 101, Col: 28}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 102, Col: 28}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" alt=\"Kagen at the drum roaster in the Kennewick shop\" width=\"1170\" height=\"1600\" fetchpriority=\"high\" class=\"absolute inset-0 h-full w-full object-cover object-center\"></picture><div class=\"about-hero-wash absolute inset-0 pointer-events-none\"></div><div class=\"absolute inset-0 z-10 flex items-end md:items-center\"><div class=\"w-full px-6 sm:px-10 pb-8 sm:pb-10 md:pb-0 md:w-5/12 md:pl-14 lg:pl-20\"><p class=\"font-oswald font-semibold text-candle text-xs sm:text-sm\" style=\"letter-spacing:0.3em; text-transform:uppercase;\">Kennewick, WA · Est. 2014</p><h1 id=\"about-h1\" class=\"font-slab text-paper uppercase leading-[0.9] mt-4\" style=\"font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing:-0.005em;\">Small batch,<br>big <span class=\"font-script text-candle normal-case inline-block align-baseline\" style=\"font-size:1.05em; letter-spacing:0;\">swagger.</span></h1><p class=\"mt-5 font-oswald text-paper-warm text-base sm:text-lg leading-relaxed max-w-md\">We're a coffee roaster and cafe on West Kennewick Ave. We roast it here, we pour it here, and we send it out fresh.</p></div></div></div><div class=\"flame-stripe\"></div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" alt=\"Kagen at the drum roaster in the Kennewick shop\" width=\"1170\" height=\"1600\" fetchpriority=\"high\" class=\"absolute inset-0 h-full w-full object-cover object-center\"></picture><div class=\"about-hero-wash absolute inset-0 pointer-events-none\"></div><div class=\"absolute inset-0 z-10 flex items-end md:items-center\"><div class=\"w-full px-6 sm:px-10 pb-8 sm:pb-10 md:py-12 md:w-5/12 md:pl-14 lg:pl-20\"><p class=\"font-oswald font-semibold text-candle text-xs sm:text-sm\" style=\"letter-spacing:0.3em; text-transform:uppercase;\">Kennewick, WA · Est. 2014</p><h1 id=\"about-h1\" class=\"font-slab text-paper uppercase leading-[0.9] mt-4\" style=\"font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing:-0.005em;\">Small batch,<br>big <span class=\"font-script text-candle normal-case inline-block align-baseline\" style=\"font-size:1.05em; letter-spacing:0;\">swagger.</span></h1><p class=\"mt-5 font-oswald text-paper-warm text-base sm:text-lg leading-relaxed max-w-md\">We're a coffee roaster and cafe on West Kennewick Ave. We roast it here, we pour it here, and we send it out fresh.</p></div></div></div><div class=\"flame-stripe\"></div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -291,7 +291,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 134, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 135, Col: 119}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 			if templ_7745c5c3_Err != nil {
@@ -314,7 +314,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 137, Col: 15}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 15}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -327,7 +327,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(heading)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 137, Col: 157}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 157}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
@@ -378,7 +378,7 @@ func aboutVisit(props AboutProps) templ.Component {
 			templ_7745c5c3_Var15 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<section id=\"contact\" class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\" aria-labelledby=\"about-visit\"><div class=\"relative mx-auto max-w-3xl px-6 sm:px-10 lg:px-14 py-12 sm:py-16\"><h2 id=\"about-visit\" class=\"font-slab text-ink uppercase leading-[0.95]\" style=\"font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing:-0.005em;\">Come see us.</h2><div class=\"mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6\"><div class=\"font-oswald text-ink text-base\" style=\"letter-spacing:0.04em;\"><p>101 W. Kennewick Ave, Kennewick, WA</p><p class=\"font-special text-ink-soft text-sm mt-2\"><a href=\"tel:+15094920668\" class=\"hover:text-rust\">509-492-0668</a> · <a href=\"mailto:info@rockabillyroasting.com\" class=\"hover:text-rust\">info@rockabillyroasting.com</a></p></div><dl class=\"font-special text-ink-soft text-sm grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1\"><dt class=\"font-oswald text-ink\">Mon – Thu</dt><dd>7am – 2pm</dd><dt class=\"font-oswald text-ink\">Fri – Sat</dt><dd>8am – 4pm</dd></dl></div><div class=\"mt-12 pt-10 border-t-2 border-ink\"><div class=\"mb-8\"><h3 class=\"font-oswald font-bold text-ink text-lg uppercase\" style=\"letter-spacing:0.14em;\">Drop us a line</h3><p class=\"font-oswald text-ink-soft text-sm mt-2\">Questions or feedback, we'll read it and write back. Wholesale questions go to the <a href=\"/wholesale\" class=\"text-rust underline underline-offset-2 hover:text-ink\">wholesale page</a>.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<section id=\"contact\" class=\"-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper\" aria-labelledby=\"about-visit\"><div class=\"relative mx-auto max-w-3xl px-6 sm:px-10 lg:px-14 py-12 sm:py-16\"><h2 id=\"about-visit\" class=\"font-slab text-ink uppercase leading-[0.95]\" style=\"font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing:-0.005em;\">Come see us.</h2><div class=\"mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6\"><div class=\"font-oswald text-ink text-base\" style=\"letter-spacing:0.04em;\"><p>101 W. Kennewick Ave, Kennewick, WA</p><p class=\"font-special text-ink-soft text-sm mt-2\"><a href=\"tel:+15094920668\" class=\"hover:text-rust\">509-492-0668</a> · <a href=\"mailto:info@rockabillyroasting.com\" class=\"hover:text-rust\">info@rockabillyroasting.com</a></p></div><dl class=\"font-special text-ink-soft text-sm grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1\"><dt class=\"font-oswald text-ink\">Mon – Thu</dt><dd>7am – 2pm</dd><dt class=\"font-oswald text-ink\">Fri – Sat</dt><dd>8am – 4pm</dd></dl></div><div class=\"mt-12 pt-10 border-t-2 border-ink\"><div class=\"mb-8\"><h3 class=\"font-oswald font-bold text-ink text-lg uppercase\" style=\"letter-spacing:0.14em;\">Say hello.</h3><p class=\"font-oswald text-ink-soft text-sm mt-2\">Questions or feedback? We read it and we write back. Wholesale questions go to the <a href=\"/wholesale\" class=\"text-rust underline underline-offset-2 hover:text-ink\">wholesale page</a>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -396,7 +396,7 @@ func aboutVisit(props AboutProps) templ.Component {
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(props.ContactError)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 185, Col: 109}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 186, Col: 109}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
@@ -407,7 +407,7 @@ func aboutVisit(props AboutProps) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, " <form method=\"POST\" action=\"/about/contact\" class=\"space-y-5\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"contact-name\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Name</label> <input type=\"text\" id=\"contact-name\" name=\"name\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"Your name\"></div><div><label for=\"contact-email\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Email</label> <input type=\"email\" id=\"contact-email\" name=\"email\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"you@example.com\"></div></div><div><label for=\"contact-subject\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subject</label> <input type=\"text\" id=\"contact-subject\" name=\"subject\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"What's this about?\"></div><div><label for=\"contact-message\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Message</label> <textarea id=\"contact-message\" name=\"message\" required rows=\"5\" class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none resize-y\" style=\"letter-spacing:0.04em;\" placeholder=\"Tell us what's on your mind…\"></textarea></div><!-- Honeypot field — hidden from real users, catches bots --><div class=\"hidden\" aria-hidden=\"true\"><input type=\"text\" name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"text-center pt-2\"><button type=\"submit\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Send message <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"></path></svg></button></div></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, " <!--\n\t\t\t\t\t\thx-boost=\"false\": a boosted POST follows the 303 inside its XHR,\n\t\t\t\t\t\twhich drops the #contact fragment, and its swap inherits the\n\t\t\t\t\t\tbody's show:window:top, which scrolls back past the message. The\n\t\t\t\t\t\tform sits at the bottom of a long page, so it posts as a page.\n\t\t\t\t\t--> <form method=\"POST\" action=\"/about/contact\" hx-boost=\"false\" class=\"space-y-5\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"contact-name\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Name</label> <input type=\"text\" id=\"contact-name\" name=\"name\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"Your name\"></div><div><label for=\"contact-email\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Email</label> <input type=\"email\" id=\"contact-email\" name=\"email\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"you@example.com\"></div></div><div><label for=\"contact-subject\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Subject</label> <input type=\"text\" id=\"contact-subject\" name=\"subject\" required class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none\" style=\"letter-spacing:0.04em;\" placeholder=\"What's this about?\"></div><div><label for=\"contact-message\" class=\"font-oswald font-bold text-ink text-[11px] mb-2 block\" style=\"letter-spacing:0.2em; text-transform:uppercase;\">Message</label> <textarea id=\"contact-message\" name=\"message\" required rows=\"5\" class=\"paper-input w-full border-2 border-ink bg-cream-hi px-3.5 py-2.5 font-oswald text-sm text-ink placeholder:text-chrome-deep focus:outline-none resize-y\" style=\"letter-spacing:0.04em;\" placeholder=\"Tell us what's on your mind…\"></textarea></div><!-- Honeypot field — hidden from real users, catches bots --><div class=\"hidden\" aria-hidden=\"true\"><input type=\"text\" name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"text-center pt-2\"><button type=\"submit\" class=\"btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-8 py-3.5 font-oswald font-bold text-sm\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Send message <svg class=\"size-4\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"2.5\" stroke=\"currentColor\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"></path></svg></button></div></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -131,8 +131,11 @@ templ ProductContent(props ProductDetailProps) {
 			</nav>
 			<!-- Product layout: image left on desktop, info right -->
 			<div class="lg:grid lg:grid-cols-2 lg:gap-x-12">
-				<!-- LEFT: Product image (no taller than 240px on a phone) -->
-				<div class="order-1 lg:order-none mx-auto max-w-[240px] sm:max-w-none">
+				<!-- LEFT: Product image (no taller than 240px on a phone). w-full is load-bearing:
+				     mx-auto shrinks a grid item to its content, and the image box has no
+				     intrinsic width, so without it a single-image product (no thumbnail
+				     strip to prop it open) collapses to a few pixels on desktop. -->
+				<div id="product-image-column" class="order-1 lg:order-none mx-auto w-full max-w-[240px] sm:max-w-none">
 					if len(props.Media) > 0 {
 						<!-- Main image, ink-bordered with stamp shadow -->
 						<div class="relative aspect-square w-full overflow-hidden bg-paper-warm border-2 border-ink shadow-stamp">

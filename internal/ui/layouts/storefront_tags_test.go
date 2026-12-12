@@ -26,3 +26,13 @@ func TestRRTrackSendsToGA4Only(t *testing.T) {
 	assert.Contains(t, tracker[1], "send_to: 'G-5L4668EW6X'",
 		"rrTrack must pin send_to to the GA4 tag, or every rrTrack event also reaches Google Ads")
 }
+
+// htmx swaps a page it re-fetches for the back button into the element marked
+// hx-history-elt, or into <body> when none is. The server answers those with
+// the page's content only, so #main-content must carry the mark or the header
+// and footer vanish on Back.
+func TestMainContentIsTheHistoryElement(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, Storefront(StorefrontProps{Title: "t"}).Render(context.Background(), &buf))
+	assert.Regexp(t, `<div id="main-content" hx-history-elt[ >]`, buf.String())
+}

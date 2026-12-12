@@ -522,9 +522,10 @@ templ wholesaleAddressFields(prefix string, requiredExpr string, zipModel string
 
 templ WholesaleCheckoutPage(props WholesaleCheckoutProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
-		Title:     "Review Order",
-		CartURL:   "/wholesale/checkout",
-		CartCount: props.CartCount,
+		Title:         "Review Order",
+		CartURL:       "/wholesale/checkout",
+		CartCount:     props.CartCount,
+		SyncCartBadge: true,
 	}) {
 		@WholesaleCheckoutContent(props)
 	}

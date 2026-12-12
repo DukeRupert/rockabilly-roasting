@@ -21,6 +21,13 @@ func boostedGet(target string) *http.Request {
 func TestIsBoostedPageLoad(t *testing.T) {
 	assert.True(t, isBoostedPageLoad(boostedGet("/catalog")))
 
+	// htmx re-fetching a page the back button needs: no HX-Boosted, no
+	// HX-Target, and it wants the title and the content all the same.
+	restore := httptest.NewRequest(http.MethodGet, "/catalog/chop-top", nil)
+	restore.Header.Set("HX-Request", "true")
+	restore.Header.Set("HX-History-Restore-Request", "true")
+	assert.True(t, isBoostedPageLoad(restore), "history restore")
+
 	for name, r := range map[string]*http.Request{
 		"plain page load": httptest.NewRequest(http.MethodGet, "/catalog", nil),
 		"a POST (a boosted form)": func() *http.Request {
@@ -38,11 +45,14 @@ func TestIsBoostedPageLoad(t *testing.T) {
 			r.Header.Del("HX-Boosted")
 			return r
 		}(),
-		"history restore": func() *http.Request {
+		"HX-Boosted without htmx": func() *http.Request {
 			r := boostedGet("/catalog")
-			r.Header.Set("HX-History-Restore-Request", "true")
+			r.Header.Del("HX-Request")
 			return r
 		}(),
+		"api":      boostedGet("/api/checkout/cart"),
+		"webhooks": boostedGet("/webhooks/stripe"),
+		"static":   boostedGet("/static/css/output.css"),
 		"admin":        boostedGet("/admin/orders"),
 		"driver route": boostedGet("/routes/abc"),
 	} {
@@ -97,4 +107,46 @@ func TestBoostedPages_ErrorsStillToast(t *testing.T) {
 	h.ServeHTTP(w, boostedGet("/catalog"))
 	assert.Equal(t, "none", w.Header().Get("HX-Reswap"))
 	assert.NotContains(t, w.Header().Get("Content-Type"), "json")
+}
+
+func TestBoostedPages_CartKeepsTheHeaderBadgeInSync(t *testing.T) {
+	d := &Deps{BaseURL: "https://shop.test"}
+	h := boostedPages(http.HandlerFunc(d.handleCartView))
+
+	// No cart cookie: an empty cart, so the badge says so even if the header
+	// still shows a count from another tab.
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, boostedGet("/cart"))
+	body := w.Body.String()
+	assert.Contains(t, body, "<title>Cart | Rockabilly Roasting Co.</title>")
+	assert.Contains(t, body, `id="cart-badge"`)
+	assert.Contains(t, body, `hx-swap-oob="true"`, "the badge lives in the header, outside the swap")
+
+	// Pages that don't load the cart send no badge: their CartCount may be 0.
+	w = httptest.NewRecorder()
+	boostedPages(http.HandlerFunc(d.handleTermsPage)).ServeHTTP(w, boostedGet("/terms"))
+	assert.NotContains(t, w.Body.String(), `id="cart-badge"`)
+}
+
+func TestBoostedPages_HistoryRestoreGetsTitleAndContent(t *testing.T) {
+	d := &Deps{BaseURL: "https://shop.test"}
+	r := httptest.NewRequest(http.MethodGet, "/terms", nil)
+	r.Header.Set("HX-Request", "true")
+	r.Header.Set("HX-History-Restore-Request", "true")
+	w := httptest.NewRecorder()
+	boostedPages(http.HandlerFunc(d.handleTermsPage)).ServeHTTP(w, r)
+	body := w.Body.String()
+	assert.True(t, strings.HasPrefix(strings.TrimSpace(body), "<title>Terms of Service | Rockabilly Roasting Co.</title>"))
+	assert.NotContains(t, strings.ToLower(body), "<!doctype")
+}
+
+// The router applies boostedPages: a boosted visit to a real route gets its
+// <title>.
+func TestRouter_BoostedNavigationGetsTheTitle(t *testing.T) {
+	d := newAPITestDeps()
+	w := httptest.NewRecorder()
+	NewRouter(d).ServeHTTP(w, boostedGet("/terms"))
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.True(t, strings.HasPrefix(strings.TrimSpace(w.Body.String()), "<title>Terms of Service"),
+		"got %.120q", w.Body.String())
 }

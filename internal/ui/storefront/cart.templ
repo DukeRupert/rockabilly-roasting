@@ -452,8 +452,9 @@ templ cartMobileBar(subtotal int) {
 
 templ CartPage(props CartPageProps) {
 	@layouts.Storefront(layouts.StorefrontProps{
-		Title:     "Cart",
-		CartCount: props.CartCount,
+		Title:         "Cart",
+		CartCount:     props.CartCount,
+		SyncCartBadge: true,
 	}) {
 		@CartContent(props)
 	}

@@ -18,9 +18,10 @@ import (
 // sets, renders just the <title> and the content instead of the whole
 // document. htmx takes that <title> as the document's title.
 //
-// Only a boosted GET aimed at #main-content: a filter swap into another target,
-// a poller re-rendering #main-content without boost, a form post and a
-// history restore all keep the partial they get today. The admin has its own
+// Only a boosted GET aimed at #main-content, or a history restore (see
+// isBoostedPageLoad): a filter swap into another target, a poller
+// re-rendering #main-content without boost and a form post all keep the
+// partial they get today. The admin has its own
 // layout, and the driver's route page is its own document, so neither is
 // marked.
 //
@@ -39,11 +40,17 @@ func boostedPages(next http.Handler) http.Handler {
 }
 
 func isBoostedPageLoad(r *http.Request) bool {
-	if r.Method != http.MethodGet ||
-		r.Header.Get("HX-Request") != "true" ||
-		r.Header.Get("HX-Boosted") != "true" ||
-		r.Header.Get("HX-Target") != "main-content" ||
-		r.Header.Get("HX-History-Restore-Request") == "true" {
+	if r.Method != http.MethodGet || r.Header.Get("HX-Request") != "true" {
+		return false
+	}
+	// A history restore is htmx re-fetching a page the back button needs and
+	// its cache has lost. It swaps the answer into #main-content (the
+	// hx-history-elt) and takes the title from it, so it wants exactly what a
+	// boosted navigation gets. Before, it got the content partial swapped into
+	// <body>, and the header and footer vanished.
+	restore := r.Header.Get("HX-History-Restore-Request") == "true"
+	boosted := r.Header.Get("HX-Boosted") == "true" && r.Header.Get("HX-Target") == "main-content"
+	if !restore && !boosted {
 		return false
 	}
 	for _, prefix := range []string{"/admin", "/api/", "/webhooks/", "/static/", "/routes/"} {

@@ -262,19 +262,19 @@ templ buyBoxScript() {
 				var text = label(r, m, pct);
 				var off = !state.added && (!r.variant || r.base === null);
 				document.querySelectorAll('[data-buy-action]').forEach(function(b) { b.textContent = text; b.disabled = off; });
-			// Same words as buySummary.
-			var sum = document.querySelector('[data-buy-summary]');
-			if (sum) {
-				var parts = [];
-				rows().forEach(function(row) {
-					var c = row.querySelector('.buy-chip[aria-pressed="true"]');
-					if (c) parts.push(c.textContent.trim());
-				});
-				var sel = document.getElementById('buy-plan');
-				if (m === 'grind' && sel && sel.selectedIndex >= 0) parts.push(sel.options[sel.selectedIndex].textContent.trim().toLowerCase());
-				sum.textContent = parts.join(' · ');
-				sum.classList.toggle('hidden', parts.length === 0);
-			}
+				// Same words as buySummary.
+				var sum = document.querySelector('[data-buy-summary]');
+				if (sum) {
+					var parts = [];
+					rows().forEach(function(row) {
+						var c = row.querySelector('.buy-chip[aria-pressed="true"]');
+						if (c) parts.push(c.textContent.trim());
+					});
+					var sel = document.getElementById('buy-plan');
+					if (m === 'grind' && sel && sel.selectedIndex >= 0) parts.push(sel.options[sel.selectedIndex].textContent.trim().toLowerCase());
+					sum.textContent = parts.join(' · ');
+					sum.classList.toggle('hidden', parts.length === 0);
+				}
 				var cadence = document.getElementById('buy-cadence');
 				if (cadence) cadence.classList.toggle('hidden', m !== 'grind');
 				if (r.base === null) return;

@@ -82,17 +82,14 @@ func joinOr(items []string) string {
 }
 
 // nextBags is a signup order's renewal schedule: each date its new
-// subscriptions renew on, with the coffee's price that day. The price is the
-// signup line's unit price (already the member price) times the
-// subscription's quantity, which is what renewal charges for the coffee.
-func nextBags(subs []domain.Subscription, lines []domain.LineItem) []emailtemplates.NextBagData {
-	unit := map[uuid.UUID]int{}
-	for _, li := range lines {
-		unit[li.VariantID] = li.UnitPrice
-	}
+// subscriptions renew on, with what renewal will charge for the coffee that
+// day. priceOf is a subscription's renewal price (see renewalPrice); a
+// variant can sit on two plans in one signup, so the price is per
+// subscription, never per variant.
+func nextBags(subs []domain.Subscription, priceOf func(domain.Subscription) int) []emailtemplates.NextBagData {
 	byDay := map[time.Time]int{}
 	for _, sub := range subs {
-		byDay[sub.NextOrderAt] += unit[sub.VariantID] * sub.Quantity
+		byDay[sub.NextOrderAt] += priceOf(sub)
 	}
 	out := make([]emailtemplates.NextBagData, 0, len(byDay))
 	for on, amount := range byDay {
@@ -102,16 +99,44 @@ func nextBags(subs []domain.Subscription, lines []domain.LineItem) []emailtempla
 	return out
 }
 
-// friendOfferPhrase is what a friend gets, in the spec's words: "half off",
-// "20% off", "$5 off". It leads "… their first order".
-func friendOfferPhrase(d *domain.Discount) string {
+// renewalPrice is what renewal charges for a subscription's coffee: the
+// variant's base price less the plan's discount, times the quantity (the
+// same planUnitPrice renewal and the heads-up use).
+func (s *OrderService) renewalPrice(ctx context.Context, tx pgx.Tx, sub domain.Subscription) (int, error) {
+	plan, err := s.subscriptions.GetPlanByID(ctx, tx, sub.PlanID)
+	if err != nil {
+		return 0, fmt.Errorf("get plan %s: %w", sub.PlanID, err)
+	}
+	price, err := s.pricing.GetBasePrice(ctx, tx, sub.VariantID, "USD")
+	if err != nil {
+		return 0, fmt.Errorf("get price for %s: %w", sub.VariantID, err)
+	}
+	return planUnitPrice(price.Amount, plan.DiscountPct) * sub.Quantity, nil
+}
+
+// ReferralOfferLabel is what a friend gets from a member's referral code, in
+// the words the account card, the confirmation page and the confirmation
+// email all use: "50% off (up to $30) and free shipping", "$5 off".
+func ReferralOfferLabel(d *domain.Discount) string {
+	dollars := func(cents int) string {
+		if cents%100 == 0 {
+			return fmt.Sprintf("$%d", cents/100)
+		}
+		return fmt.Sprintf("$%d.%02d", cents/100, cents%100)
+	}
+	var label string
 	if d.Type == domain.DiscountTypeFixedAmount {
-		return fmt.Sprintf("$%d.%02d off", d.Value/100, d.Value%100)
+		label = dollars(d.Value) + " off"
+	} else {
+		label = fmt.Sprintf("%d%% off", d.Value)
+		if d.MaxDiscountCents != nil {
+			label += " (up to " + dollars(*d.MaxDiscountCents) + ")"
+		}
 	}
-	if d.Value == 50 {
-		return "half off"
+	if d.FreeShipping {
+		label += " and free shipping"
 	}
-	return fmt.Sprintf("%d%% off", d.Value)
+	return label
 }
 
 // memberConfirmationExtras fills the retail-only parts of an order
@@ -135,7 +160,19 @@ func (s *OrderService) memberConfirmationExtras(ctx context.Context, tx pgx.Tx, 
 	if err != nil {
 		return fmt.Errorf("list signup subscriptions: %w", err)
 	}
-	data.NextBags = nextBags(subs, lines)
+	if s.pricing != nil {
+		var priceErr error
+		data.NextBags = nextBags(subs, func(sub domain.Subscription) int {
+			p, err := s.renewalPrice(ctx, tx, sub)
+			if err != nil && priceErr == nil {
+				priceErr = err
+			}
+			return p
+		})
+		if priceErr != nil {
+			return priceErr
+		}
+	}
 	if s.referrals == nil {
 		return nil
 	}
@@ -144,7 +181,7 @@ func (s *OrderService) memberConfirmationExtras(ctx context.Context, tx pgx.Tx, 
 		return nil //nolint:nilerr // the referral block is optional
 	}
 	data.ReferralLink = s.email.BaseURL + "/subscriptions?promo=" + code.Code
-	data.ReferralOffer = friendOfferPhrase(offer)
+	data.ReferralOffer = ReferralOfferLabel(offer)
 	return nil
 }
 
@@ -237,6 +274,19 @@ func (s *OrderService) SendFirstDeliveryEmail(ctx context.Context, pool *pgxpool
 		}
 		if !firstDeliverySendable(o) {
 			return nil
+		}
+		// "Sent when the first order is delivered": a returning member's
+		// signup order gets none. The order is pre-created when the payment
+		// starts, before its own subscriptions exist, so any subscription
+		// older than placed_at belongs to an earlier signup.
+		if s.subscriptions != nil {
+			returning, err := s.subscriptions.HadSubscriptionBefore(ctx, tx, customerID, o.PlacedAt)
+			if err != nil {
+				return err
+			}
+			if returning {
+				return nil
+			}
 		}
 		order = o
 		c, err := s.customers.GetByID(ctx, tx, customerID)

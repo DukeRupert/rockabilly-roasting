@@ -10,12 +10,6 @@ import (
 	"github.com/dukerupert/hiri/internal/domain"
 )
 
-func TestFriendOfferPhrase(t *testing.T) {
-	assert.Equal(t, "half off", friendOfferPhrase(&domain.Discount{Type: domain.DiscountTypePercentage, Value: 50}))
-	assert.Equal(t, "20% off", friendOfferPhrase(&domain.Discount{Type: domain.DiscountTypePercentage, Value: 20}))
-	assert.Equal(t, "$5.00 off", friendOfferPhrase(&domain.Discount{Type: domain.DiscountTypeFixedAmount, Value: 500}))
-}
-
 func TestJoinPhrases(t *testing.T) {
 	assert.Equal(t, "Chop Top", joinAnd([]string{"Chop Top"}))
 	assert.Equal(t, "Chop Top and Ethiopia", joinAnd([]string{"Chop Top", "Ethiopia"}))
@@ -26,19 +20,24 @@ func TestJoinPhrases(t *testing.T) {
 }
 
 func TestNextBags(t *testing.T) {
-	v1, v2 := uuid.New(), uuid.New()
+	// One coffee on two plans in one signup (a supported shape): each
+	// subscription is priced on its own plan, never looked up by variant.
+	v := uuid.New()
+	p10, p5 := uuid.New(), uuid.New()
 	day1 := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
 	day2 := day1.AddDate(0, 0, 14)
-	lines := []domain.LineItem{{VariantID: v1, UnitPrice: 1620}, {VariantID: v2, UnitPrice: 5832}}
 	subs := []domain.Subscription{
-		{VariantID: v2, Quantity: 1, NextOrderAt: day2},
-		{VariantID: v1, Quantity: 2, NextOrderAt: day1},
+		{VariantID: v, PlanID: p5, Quantity: 1, NextOrderAt: day2},
+		{VariantID: v, PlanID: p10, Quantity: 2, NextOrderAt: day1},
 	}
-	got := nextBags(subs, lines)
+	pct := map[uuid.UUID]int{p10: 10, p5: 5}
+	got := nextBags(subs, func(s domain.Subscription) int {
+		return planUnitPrice(1800, pct[s.PlanID]) * s.Quantity
+	})
 	if assert.Len(t, got, 2) {
 		assert.Equal(t, day1, got[0].On, "soonest first")
-		assert.Equal(t, 3240, got[0].Amount)
-		assert.Equal(t, 5832, got[1].Amount)
+		assert.Equal(t, 3240, got[0].Amount, "2 x $16.20 on the 10% plan")
+		assert.Equal(t, 1710, got[1].Amount, "$17.10 on the 5% plan")
 	}
 }
 

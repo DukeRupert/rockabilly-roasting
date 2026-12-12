@@ -38,12 +38,12 @@ func TestOrderConfirmRetailWording(t *testing.T) {
 		d := base
 		d.NextBags = []NextBagData{{On: time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC), Amount: 1620}}
 		d.ReferralLink = "https://example.com/subscriptions?promo=SAM-7K2Q"
-		d.ReferralOffer = "half off"
+		d.ReferralOffer = "50% off (up to $30) and free shipping"
 		html, text := renderConfirm(t, d)
 		assert.Contains(t, text, "Your next bag is set for December 26, 2026 at $16.20 plus shipping.")
 		assert.Contains(t, text, "Skip, swap or pause anytime from your account: https://example.com/account/subscriptions")
 		assert.Contains(t, text, "Know somebody who'd like this? Send them your link: https://example.com/subscriptions?promo=SAM-7K2Q")
-		assert.Contains(t, text, "They get half off their first order. You get a free bag when they join.")
+		assert.Contains(t, text, "They get 50% off (up to $30) and free shipping on their first order. You get a free bag when they join.")
 		assert.Contains(t, html, `href="https://example.com/subscriptions?promo=SAM-7K2Q"`)
 	})
 

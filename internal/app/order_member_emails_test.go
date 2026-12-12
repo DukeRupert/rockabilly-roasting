@@ -42,8 +42,13 @@ func newMemberEmailOrderService(t *testing.T, sender email.Sender) *app.OrderSer
 // fulfillment status, committed so the service's own transactions see it.
 func committedSignupOrder(t *testing.T, status domain.FulfillmentStatus) (*domain.Order, *domain.Customer) {
 	t.Helper()
-	ctx := context.Background()
 	customer, addr := committedCustomer(t)
+	return committedSignupOrderFor(t, customer, addr, status), customer
+}
+
+func committedSignupOrderFor(t *testing.T, customer *domain.Customer, addr *domain.Address, status domain.FulfillmentStatus) *domain.Order {
+	t.Helper()
+	ctx := context.Background()
 	tx, err := testPool.Begin(ctx)
 	require.NoError(t, err)
 	defer tx.Rollback(ctx) //nolint:errcheck
@@ -56,7 +61,7 @@ func committedSignupOrder(t *testing.T, status domain.FulfillmentStatus) (*domai
 		_, _ = testPool.Exec(bg, `DELETE FROM audit_log WHERE resource_id = $1`, order.ID)
 		_, _ = testPool.Exec(bg, `DELETE FROM orders WHERE id = $1`, order.ID)
 	})
-	return order, customer
+	return order
 }
 
 func firstDeliveryMark(t *testing.T, orderID uuid.UUID) *time.Time {
@@ -97,6 +102,29 @@ func TestSendFirstDeliveryEmail(t *testing.T) {
 		order, customer := committedSignupOrder(t, domain.FulfillmentStatusDelivered)
 
 		require.Error(t, svc.SendFirstDeliveryEmail(ctx, testPool, order.ID, customer.ID))
+		assert.Nil(t, firstDeliveryMark(t, order.ID))
+	})
+
+	t.Run("nothing for a cancelled order", func(t *testing.T) {
+		sender := email.NewTestSender()
+		svc := newMemberEmailOrderService(t, sender)
+		order, customer := committedSignupOrder(t, domain.FulfillmentStatusShipped)
+		_, err := testPool.Exec(ctx, `UPDATE orders SET status = 'cancelled' WHERE id = $1`, order.ID)
+		require.NoError(t, err)
+
+		require.NoError(t, svc.SendFirstDeliveryEmail(ctx, testPool, order.ID, customer.ID))
+		assert.Empty(t, sender.Sent)
+	})
+
+	t.Run("nothing for a returning member's signup", func(t *testing.T) {
+		sender := email.NewTestSender()
+		svc := newMemberEmailOrderService(t, sender)
+		customer, addr := committedCustomer(t)
+		committedSubscription(t, customer, addr, "Bike Blend "+uuid.NewString()[:6], domain.SubscriptionIntervalEvery30Days)
+		order := committedSignupOrderFor(t, customer, addr, domain.FulfillmentStatusDelivered)
+
+		require.NoError(t, svc.SendFirstDeliveryEmail(ctx, testPool, order.ID, customer.ID))
+		assert.Empty(t, sender.Sent)
 		assert.Nil(t, firstDeliveryMark(t, order.ID))
 	})
 
@@ -144,5 +172,58 @@ func TestShipOrderQueuesFirstDelivery(t *testing.T) {
 		_, err := svc.ShipOrder(ctx, tx, order.ID, testutil.TestActor())
 		require.NoError(t, err)
 		assert.Empty(t, enq.firstDelivery)
+	})
+}
+
+func TestMarkDeliveredQueuesFirstDeliveryNow(t *testing.T) {
+	ctx := context.Background()
+	tx := testutil.NewTestTx(t, testPool)
+	enq := &shipEnqueuer{fakeEnqueuer: &fakeEnqueuer{}}
+	svc := newShipOrderService(enq)
+	custID, shipAddrID, billID := orderFixtures(t, tx)
+	order := testutil.CreateOrder(t, tx, custID, shipAddrID, billID,
+		testutil.WithFulfillmentStatus(domain.FulfillmentStatusShipped))
+	_, err := tx.Exec(ctx, `UPDATE orders SET metadata = '{"subscription_signup": true}' WHERE id = $1`, order.ID)
+	require.NoError(t, err)
+
+	_, err = svc.MarkOrderDelivered(ctx, tx, order.ID, testutil.TestActor())
+	require.NoError(t, err)
+	require.Len(t, enq.firstDelivery, 1)
+	assert.WithinDuration(t, time.Now(), enq.firstDelivery[0].At, time.Minute)
+}
+
+func TestSendConfirmationEmail_RetailAndMemberLines(t *testing.T) {
+	ctx := context.Background()
+	customer, addr := committedCustomer(t)
+	renews := time.Date(2027, 1, 15, 10, 0, 0, 0, time.UTC)
+	sub := renewingSubscription(t, customer, addr, "Chop Top "+uuid.NewString()[:6], renews)
+	order := committedSignupOrderFor(t, customer, addr, domain.FulfillmentStatusUnfulfilled)
+	_, err := testPool.Exec(ctx, `INSERT INTO subscription_orders (subscription_id, order_id, period_start, period_end)
+		VALUES ($1, $2, now(), now() + interval '30 days')`, sub.ID, order.ID)
+	require.NoError(t, err)
+
+	sender := email.NewTestSender()
+	svc := newMemberEmailOrderService(t, sender).WithPricing(store.NewPricingStore())
+
+	t.Run("a new member's order", func(t *testing.T) {
+		require.NoError(t, svc.SendConfirmationEmail(ctx, testPool, order.ID, customer.ID))
+		require.Len(t, sender.Sent, 1)
+		msg := sender.Sent[0]
+		assert.Equal(t, "You're in. Order "+order.Number, msg.Subject)
+		assert.Contains(t, msg.Text, "Thanks for the order. Here's what happens next.")
+		// $18.00 base less the plan's 10%, as renewal will charge.
+		assert.Contains(t, msg.Text, "Your next bag is set for January 15, 2027 at $16.20 plus shipping.")
+		assert.Contains(t, msg.Text, "Kagen")
+	})
+
+	t.Run("a wholesale order keeps its wording", func(t *testing.T) {
+		_, err := testPool.Exec(ctx, `UPDATE orders SET channel = 'wholesale' WHERE id = $1`, order.ID)
+		require.NoError(t, err)
+		sender.Reset()
+		require.NoError(t, svc.SendConfirmationEmail(ctx, testPool, order.ID, customer.ID))
+		require.Len(t, sender.Sent, 1)
+		assert.Equal(t, "Order confirmed — "+order.Number, sender.Sent[0].Subject)
+		assert.NotContains(t, sender.Sent[0].Text, "Kagen")
+		assert.NotContains(t, sender.Sent[0].Text, "Your next bag")
 	})
 }

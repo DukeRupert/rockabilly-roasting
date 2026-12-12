@@ -855,8 +855,8 @@ func grindMathRow(label, value string, member bool) templ.Component {
 }
 
 // grindQuestions: tap to open, every answer in the HTML. "We email you a few
-// days before each one" and "What if I don't like it?" wait until the
-// renewal heads-up email and the promise exist.
+// days before each one" waits to be switched on (the renewal heads-up email
+// exists); "What if I don't like it?" waits for the promise.
 func grindQuestions(pct int, plans []domain.SubscriptionPlan) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

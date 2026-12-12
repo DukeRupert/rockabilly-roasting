@@ -36,7 +36,7 @@ Pickup: {{.PickupInstructions}}
 {{end}}Skip, swap or pause anytime from your account: {{.AccountURL}}
 {{end}}{{if .ReferralLink}}
 Know somebody who'd like this? Send them your link: {{.ReferralLink}}
-They get {{.ReferralOffer}} their first order. You get a free bag when they join.
+They get {{.ReferralOffer}} on their first order. You get a free bag when they join.
 {{end}}
 Kagen
 {{.StoreName}}

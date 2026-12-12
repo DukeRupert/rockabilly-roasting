@@ -137,7 +137,8 @@ type OrderConfirmData struct {
 	// date. Empty for any order that didn't start a subscription.
 	NextBags []NextBagData
 	// ReferralLink and ReferralOffer are a new member's share link and what a
-	// friend gets ("half off"). Empty when no referral offer is live.
+	// friend gets ("50% off (up to $30) and free shipping", as the
+	// confirmation page says it). Empty when no referral offer is live.
 	ReferralLink  string
 	ReferralOffer string
 	// AccountURL is where skip, swap and pause live.

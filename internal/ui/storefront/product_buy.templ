@@ -105,22 +105,30 @@ templ buyBox(props ProductDetailProps) {
 }
 
 // buyBar is the phone's only buy button, fixed to the bottom from page load
-// and out of the way once the footer comes into view.
+// and out of the way once the footer comes into view. It's an ink dock, the
+// header's twin at the other end of the screen, so it reads as part of the
+// frame rather than a strip of page floating over the form: the rust button
+// sits on it with a paper border and the paper stamp shadow.
 templ buyBar(props ProductDetailProps) {
 	{{ rows := buyRows(props) }}
 	{{ plan := defaultPlan(props) }}
 	{{ vid := startingVariant(props, rows) }}
 	{{ grindMode := plan != nil && props.Product.Subscribable && props.StartInDailyGrind }}
+	{{ summary := buySummary(rows, grindMode, plan) }}
 	<div
 		id="mobile-buy-bar"
-		class="sm:hidden fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper motion-safe:transition-transform motion-safe:duration-200"
-		style="padding:0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));"
+		class="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-ink motion-safe:transition-transform motion-safe:duration-200"
+		style="padding:0.5rem 1.25rem calc(0.875rem + env(safe-area-inset-bottom)) 1rem;"
 	>
+		<p
+			data-buy-summary
+			class={ "font-special text-candle-soft text-xs leading-tight truncate mb-2", templ.KV("hidden", summary == "") }
+		>{ summary }</p>
 		<button
 			type="button"
 			id="mobile-buy-action"
 			data-buy-action
-			class="w-full min-h-12 btn-stamp bg-rust text-paper border-2 border-ink px-4 py-3 font-oswald font-bold text-xs disabled:opacity-60"
+			class="w-full min-h-12 btn-stamp-paper bg-rust text-paper border-2 border-paper px-4 py-3 font-oswald font-bold text-xs disabled:opacity-60"
 			style="letter-spacing:0.14em; text-transform:uppercase;"
 			disabled?={ vid == "" }
 		>
@@ -254,6 +262,19 @@ templ buyBoxScript() {
 				var text = label(r, m, pct);
 				var off = !state.added && (!r.variant || r.base === null);
 				document.querySelectorAll('[data-buy-action]').forEach(function(b) { b.textContent = text; b.disabled = off; });
+			// Same words as buySummary.
+			var sum = document.querySelector('[data-buy-summary]');
+			if (sum) {
+				var parts = [];
+				rows().forEach(function(row) {
+					var c = row.querySelector('.buy-chip[aria-pressed="true"]');
+					if (c) parts.push(c.textContent.trim());
+				});
+				var sel = document.getElementById('buy-plan');
+				if (m === 'grind' && sel && sel.selectedIndex >= 0) parts.push(sel.options[sel.selectedIndex].textContent.trim().toLowerCase());
+				sum.textContent = parts.join(' · ');
+				sum.classList.toggle('hidden', parts.length === 0);
+			}
 				var cadence = document.getElementById('buy-cadence');
 				if (cadence) cadence.classList.toggle('hidden', m !== 'grind');
 				if (r.base === null) return;

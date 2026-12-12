@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/ui/utils"
 )
 
 // DriverRouteProps drives the delivery driver's stop list — a phone page,
@@ -82,7 +83,7 @@ templ DriverRoutePage(props DriverRouteProps) {
 			<!-- No indexing: the token in this URL is a credential. -->
 			<meta name="robots" content="noindex, nofollow"/>
 			<title>Delivery route — Rockabilly Roasting Co.</title>
-			<link rel="stylesheet" href="/static/css/output.css"/>
+			<link rel="stylesheet" href={ utils.ScriptURL("/static/css/output.css") }/>
 			<script src="/static/js/htmx.min.js" defer></script>
 			<script src="/static/js/alpine.min.js" defer></script>
 			<style>[x-cloak]{display:none !important}</style>
@@ -334,7 +335,7 @@ templ DriverRouteGonePage() {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex, nofollow"/>
 			<title>Route closed — Rockabilly Roasting Co.</title>
-			<link rel="stylesheet" href="/static/css/output.css"/>
+			<link rel="stylesheet" href={ utils.ScriptURL("/static/css/output.css") }/>
 		</head>
 		<body class="h-full bg-paper text-ink">
 			<div class="mx-auto flex min-h-full max-w-md items-center px-4">

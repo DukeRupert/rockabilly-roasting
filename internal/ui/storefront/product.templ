@@ -256,8 +256,9 @@ templ ProductContent(props ProductDetailProps) {
 			}
 			if len(props.Variants) > 0 {
 				<!-- Clearance for the sticky mobile buy bar, so the last element on the
-				     page isn't sitting underneath it. -->
-				<div class="sm:hidden h-20" aria-hidden="true"></div>
+				     page isn't sitting underneath it. The bar is ~93px with its summary
+				     line, plus the same safe-area inset its bottom padding carries. -->
+				<div class="sm:hidden" style="height:calc(6rem + env(safe-area-inset-bottom));" aria-hidden="true"></div>
 			}
 		</div>
 	</section>

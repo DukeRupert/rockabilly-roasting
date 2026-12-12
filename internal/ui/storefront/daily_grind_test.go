@@ -143,8 +143,9 @@ func TestGrindPageWithoutACode(t *testing.T) {
 		"the film's words keep their section without the film")
 	assert.NotContains(t, page, "unknown-type", "every class renders as a class")
 
-	// The hero box's shape is in the page, not only in the cached stylesheet:
-	// with an older output.css the box collapsed to zero height.
+	// The hero box's shape is in the page, not only in the stylesheet: a tab
+	// open across a release keeps its old output.css (hx-boost never reloads
+	// the <head>), and with that the box collapsed to zero height.
 	assert.Regexp(t, regexp.MustCompile(`\.grind-hero-box \{[^}]*aspect-ratio: 1170 / 1600`), page)
 	assert.Contains(t, page, `<div class="grind-hero-box">`)
 

@@ -293,8 +293,9 @@ expression on one line instead:
 
 **New arbitrary Tailwind classes need `mage css`.** `mage templ` alone will not emit
 `xl:grid-cols-[minmax(0,1fr)_22rem]`, and the page silently renders single-column. The
-stylesheet is at `internal/ui/assets/css/output.css` (*not* `static/css/`) and its `<link>`
-carries no cache-busting param, so a browser will keep serving the old sheet after a rebuild.
+stylesheet is at `internal/ui/assets/css/output.css` (*not* `static/css/`). Its `<link>`
+goes through `utils.ScriptURL`, whose `?v=` stamp changes only when the server restarts, so
+after a rebuild restart the server or a browser keeps serving the old sheet.
 
 ---
 

@@ -241,6 +241,17 @@ func (l signupLine) cartItem(unitPrice int) app.CartItem {
 type subscribePaymentIntentResponse struct {
 	checkoutPaymentIntentResponse
 	Lines []subscribeLineResponse `json:"lines"`
+	// Renewals is what happens after today, one entry per plan in the box:
+	// the pay step's "Then $X plus shipping every …, starting …" line. The
+	// amount is the lines' own prices, without today's first-order code.
+	Renewals []subscribeRenewalResponse `json:"renewals"`
+}
+
+type subscribeRenewalResponse struct {
+	PlanID string `json:"plan_id"`
+	Every  string `json:"every"`  // "every 2 weeks"
+	Starts string `json:"starts"` // "Jan 8, 2027", merchant zone; advisory, like the summary's
+	Amount int    `json:"amount"`
 }
 
 type subscribeLineResponse struct {
@@ -1052,6 +1063,7 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 			Subtotal:  item.UnitPrice * item.Quantity,
 		}
 	}
+	renewals := subscribeRenewals(signup, lineResp, time.Now(), d.SubscriptionService.NextRenewalDate, d.MerchantTZ)
 	if dropPendingPromo {
 		clearPendingPromo(w)
 	}
@@ -1070,8 +1082,33 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 			ShippingTotal:   shippingCents,
 			ShippingLabel:   shippingLabel,
 		},
-		Lines: lineResp,
+		Lines:    lineResp,
+		Renewals: renewals,
 	})
+}
+
+// subscribeRenewals groups the priced lines by plan, in the order the plans
+// first appear, each with the date its first renewal is booked for. nextDate
+// is SubscriptionService.NextRenewalDate, the same date the box summary
+// shows; what signup books is authoritative.
+func subscribeRenewals(signup []signupLine, lines []subscribeLineResponse, now time.Time, nextDate func(time.Time, *domain.SubscriptionPlan) time.Time, loc *time.Location) []subscribeRenewalResponse {
+	var out []subscribeRenewalResponse
+	index := map[string]int{}
+	for i, l := range lines {
+		plan := signup[i].plan
+		j, ok := index[l.PlanID]
+		if !ok {
+			j = len(out)
+			index[l.PlanID] = j
+			out = append(out, subscribeRenewalResponse{
+				PlanID: l.PlanID,
+				Every:  storefront.CadencePhrase(plan.Interval, plan.IntervalCount),
+				Starts: storefront.RenewalDate(nextDate(now, plan), loc),
+			})
+		}
+		out[j].Amount += l.Subtotal
+	}
+	return out
 }
 
 // handleSubscribeConfirm finalizes a subscription signup after payment. The

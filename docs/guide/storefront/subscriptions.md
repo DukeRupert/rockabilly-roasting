@@ -47,7 +47,7 @@ On the product page, choose:
 - **Grind** -- whole bean, or ground for drip, French press or espresso. Nothing is picked for you, so the button reads **Pick a grind** until you choose. Espresso-only coffees have just the one grind, already picked.
 - **How often** -- every week up to every 3 months. It starts on the schedule most members use.
 
-The price shows your member price beside the regular one. For example, if a bag normally costs $18.00 and members save 10%, you will see $16.20 a bag. With a code, it also shows what your first bag costs.
+The price shows your member price beside the regular one. For example, if a bag normally costs $18.00 and members save 10%, you will see $16.20 a bag. With a code that takes money off, it also shows what your first bag costs; a code that only covers shipping says "First bag ships free." instead.
 
 The product page starts you on one bag per delivery. For more bags, or a second coffee, use **+ Add another item** on the Subscribe page.
 
@@ -69,7 +69,7 @@ The subscribe page includes a secure payment form powered by Stripe. You will ne
 
 Your card is saved securely so future deliveries can be charged automatically. Rockabilly Roasting does not store your card number -- Stripe handles all payment security.
 
-**Have a coupon code?** Enter it in the box above the payment form and press **Apply**. A welcome code takes money off your first delivery only; every delivery after that is charged the plan's normal price. The summary shows the discount as its own line, and the **Charged today** total includes it. If the code can't be used, you'll see a message saying why, and the total is shown without it:
+**Have a code?** If you followed a link with a code in it, the code is already applied and shows as its own line. Otherwise tap **Have a code?** above the payment form, type it in and press **Apply**. A welcome code takes money off your first delivery only; every delivery after that is charged the plan's normal price. The summary shows the discount as its own line, and the **Charged today** total includes it. Under the total, a line like "Then $16.20 plus shipping every 2 weeks, starting Dec 26, 2026" says what each delivery after this one costs and when the next one is charged. If the code can't be used, you'll see a message saying why, and the total is shown without it:
 
 - "That code is for new Daily Grind members. This email already has a subscription with us." -- Welcome codes are for people who have never subscribed before.
 - "That code can't be used on a subscription." -- The code is for one-time orders. Use it at regular checkout instead.

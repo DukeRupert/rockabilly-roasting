@@ -111,7 +111,7 @@ templ SubscribeContent(props SubscribePageProps) {
 templ SubscribeBoxSummary(props SubscribePageProps) {
 	<!-- Box summary card — one row per line, leading with the coffee -->
 	<div id="subscribe-box-summary" data-lines={ props.LinesJSON } class="border-2 border-ink bg-cream-hi shadow-stamp p-5 sm:p-6">
-		<p class="font-oswald font-bold text-candle text-[11px] mb-4 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">Your box</p>
+		<p class="font-oswald font-bold text-candle text-[11px] mb-4 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">Your Daily Grind</p>
 		<div class="space-y-5">
 			for i, line := range props.Lines {
 				@subscribeLineCard(line, i > 0, props.MerchantTZ)

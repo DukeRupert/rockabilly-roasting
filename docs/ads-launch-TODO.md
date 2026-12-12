@@ -175,8 +175,11 @@ banned phrase comes back.
       code
 - [x] Per-coffee "one question" and the fixed lighter/darker order. Rev It
       Up has no question until "white coffee" is approved
-- [ ] Subscribe pay step: "Have a code?" link, "Then $X every [cadence],
-      starting [date]", button "Start my Daily Grind", wallet buttons
+- [x] Subscribe pay step: "Have a code?" link, "Then $X plus shipping every
+      [cadence], starting [date]", button "Start my Daily Grind". Held: wallet
+      buttons first (are Apple/Google Pay live?), the promise line, and "We'll
+      email you a few days before each one"
+- [ ] The same "Have a code?" rule on /checkout
 
 ### 7. Emails and confirmation
 - [ ] Renewal heads-up, three days before each renewal (new River job). The

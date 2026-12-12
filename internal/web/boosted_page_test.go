@@ -50,9 +50,9 @@ func TestIsBoostedPageLoad(t *testing.T) {
 			r.Header.Del("HX-Request")
 			return r
 		}(),
-		"api":      boostedGet("/api/checkout/cart"),
-		"webhooks": boostedGet("/webhooks/stripe"),
-		"static":   boostedGet("/static/css/output.css"),
+		"api":          boostedGet("/api/checkout/cart"),
+		"webhooks":     boostedGet("/webhooks/stripe"),
+		"static":       boostedGet("/static/css/output.css"),
 		"admin":        boostedGet("/admin/orders"),
 		"driver route": boostedGet("/routes/abc"),
 	} {

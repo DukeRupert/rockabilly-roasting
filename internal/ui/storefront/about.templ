@@ -80,9 +80,10 @@ func aboutHeroPreloads() []layouts.Preload {
 templ aboutHero() {
 	<section class="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden" aria-labelledby="about-h1">
 		<!--
-			The box's shape lives here, not in Tailwind classes: static CSS is
-			cached for an hour and isn't content-hashed, so a visitor holding the
-			old stylesheet would see the hero collapse to nothing after a release.
+			The box's shape lives here, not in Tailwind classes: hx-boost keeps
+			the <head>, so a tab open across a release still holds the old
+			stylesheet (its ?v= only changes on a full load) and would see the
+			hero collapse to nothing.
 		-->
 		<style>
 			.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }

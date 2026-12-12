@@ -197,14 +197,14 @@ func aboutHero() templ.Component {
 			templ_7745c5c3_Var6 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\" aria-labelledby=\"about-h1\"><!--\n\t\t\tThe box's shape lives here, not in Tailwind classes: static CSS is\n\t\t\tcached for an hour and isn't content-hashed, so a visitor holding the\n\t\t\told stylesheet would see the hero collapse to nothing after a release.\n\t\t--><style>\n\t\t\t.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }\n\t\t\t.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }\n\t\t\t@media (min-width: 768px) {\n\t\t\t\t/* 2:1 alone is too short for the text column at tablet widths. */\n\t\t\t\t.about-hero-box { aspect-ratio: 2 / 1; min-height: 34rem; }\n\t\t\t\t.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }\n\t\t\t}\n\t\t</style><div class=\"about-hero-box\"><picture><source media=\"(min-width: 768px)\" srcset=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<section class=\"-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 relative bg-ink overflow-hidden\" aria-labelledby=\"about-h1\"><!--\n\t\t\tThe box's shape lives here, not in Tailwind classes: hx-boost keeps\n\t\t\tthe <head>, so a tab open across a release still holds the old\n\t\t\tstylesheet (its ?v= only changes on a full load) and would see the\n\t\t\thero collapse to nothing.\n\t\t--><style>\n\t\t\t.about-hero-box { position: relative; width: 100%; aspect-ratio: 1170 / 1600; max-height: 92vh; }\n\t\t\t.about-hero-wash { background: linear-gradient(0deg, rgba(14,13,12,0.92) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.15) 55%, transparent 70%); }\n\t\t\t@media (min-width: 768px) {\n\t\t\t\t/* 2:1 alone is too short for the text column at tablet widths. */\n\t\t\t\t.about-hero-box { aspect-ratio: 2 / 1; min-height: 34rem; }\n\t\t\t\t.about-hero-wash { background: linear-gradient(90deg, rgba(14,13,12,0.88) 0%, rgba(14,13,12,0.7) 30%, rgba(14,13,12,0.1) 50%, transparent 60%); }\n\t\t\t}\n\t\t</style><div class=\"about-hero-box\"><picture><source media=\"(min-width: 768px)\" srcset=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopWebP)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 98, Col: 68}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 99, Col: 68}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 		if templ_7745c5c3_Err != nil {
@@ -217,7 +217,7 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroDesktopJPG)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 99, Col: 67}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 100, Col: 67}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 		if templ_7745c5c3_Err != nil {
@@ -230,7 +230,7 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneWebP)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 100, Col: 39}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 101, Col: 39}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
@@ -243,7 +243,7 @@ func aboutHero() templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(aboutHeroPhoneJPG)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 102, Col: 28}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 103, Col: 28}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 		if templ_7745c5c3_Err != nil {
@@ -291,7 +291,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 135, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 136, Col: 119}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 			if templ_7745c5c3_Err != nil {
@@ -314,7 +314,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 15}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 139, Col: 15}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -327,7 +327,7 @@ func aboutSection(id, heading string) templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(heading)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 138, Col: 157}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 139, Col: 157}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
@@ -396,7 +396,7 @@ func aboutVisit(props AboutProps) templ.Component {
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(props.ContactError)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 186, Col: 109}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/storefront/about.templ`, Line: 187, Col: 109}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {

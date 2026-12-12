@@ -185,8 +185,11 @@ banned phrase comes back.
 - [ ] Renewal heads-up, three days before each renewal (new River job). The
       FAQ and the pay step promise it
 - [ ] First-delivery email (new; on delivered, or 5 days after shipped)
-- [ ] Confirmation page: "You're in.", next steps, referral block with
-      "Copy my link", source chips (needs a column to store the answer)
+- [x] Confirmation page: "You're in.", next steps, referral block with
+      "Copy my link", source chips (`orders.heard_about`, migration 104).
+      The subscribe flow now lands on it too. Email, chips and link show
+      only to the browser that paid (a signed day-long cookie). The reward
+      line says "a free bag when they join" until item 8 changes the rule
 - [ ] Referral block in the confirmation email
 
 ### 8. Referral rule

@@ -9,7 +9,10 @@ import (
 // Sentinel errors for the application layer.
 var (
 	// Order errors
-	ErrOrderNotFound                 = errors.New("order not found")
+	ErrOrderNotFound = errors.New("order not found")
+	// ErrHeardAboutInvalid: an answer that isn't one of the confirmation
+	// page's chips.
+	ErrHeardAboutInvalid             = errors.New("pick one of the answers")
 	ErrOrderNotRefundable            = errors.New("order is not refundable")
 	ErrOrderNotPayable               = errors.New("order cannot be manually marked paid")
 	ErrOrderNotCancellable           = errors.New("order is not cancellable")

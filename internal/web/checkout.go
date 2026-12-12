@@ -1377,17 +1377,12 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 		MaxAge: -1,
 	})
 
-	// Stash the just-placed order number so /order/confirmed can render the
-	// GA4 purchase payload without exposing line items to anyone who knows or
-	// guesses an order number.
-	http.SetCookie(w, &http.Cookie{
-		Name:     lastOrderCookieName,
-		Value:    resp.OrderNumber,
-		Path:     "/",
-		MaxAge:   600,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+	// Mark this browser as the buyer, so /order/confirmed can render the GA4
+	// purchase payload and the buyer-only parts without showing them to
+	// anyone who knows or guesses an order number.
+	if orderID, perr := uuid.Parse(resp.OrderID); perr == nil {
+		d.setConfirmationCookies(w, orderID, resp.OrderNumber)
+	}
 
 	JSON(w, http.StatusOK, resp)
 }
@@ -1416,9 +1411,10 @@ func (d *Deps) queueNewsletterSubscribe(ctx context.Context, tx pgx.Tx, pi *paym
 // This is the redirect target after the Svelte checkout completes, so the
 // confirmation survives a page refresh.
 //
-// When the rr_last_order cookie matches the URL `?number=` param, the page
-// loads the order's line items + totals and embeds them so the client can fire
-// a GA4 `purchase` event. The cookie expires in 10 min and is cleared after
+// When the rr_last_order cookie matches the URL `?number=` param, and the
+// signed rr_confirm_view token names the same order, the page loads the
+// order's line items + totals and embeds them so the client can fire a GA4
+// `purchase` event. The cookie expires in 10 min and is cleared after
 // one read so refreshes don't double-fire.
 func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	logger := logging.FromContext(r.Context())
@@ -1431,6 +1427,7 @@ func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	props := storefront.OrderConfirmedProps{
 		OrderNumber: orderNumber,
 		CartCount:   0, // Cart was just cleared
+		Buyer:       d.confirmationBuyerView(r.Context(), r, orderNumber),
 	}
 
 	cookieFound := false
@@ -1439,7 +1436,10 @@ func (d *Deps) handleOrderConfirmed(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(lastOrderCookieName); err == nil {
 		cookieFound = true
 		cookieValue = c.Value
-		cookieMatches = c.Value == orderNumber
+		// rr_last_order holds a plain order number anyone can set, so it
+		// alone must not unlock the order's items and totals: the signed
+		// view token has to name the same order.
+		cookieMatches = c.Value == orderNumber && d.confirmViewIsFor(r.Context(), r, orderNumber)
 	}
 
 	analyticsLoaded := false

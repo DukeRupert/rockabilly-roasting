@@ -222,6 +222,17 @@
   // reportPurchase hands the signup to the storefront layout's rrPurchase
   // helper, which sends the GA4 purchase and the Google Ads conversion and
   // skips an order it has already reported in this tab.
+  // leaveForConfirmation sends the buyer to the order confirmation page when
+  // the server named it. That page reports the purchase, so this screen
+  // doesn't. The button stays disabled while the page loads.
+  let leaving = $state(false);
+  function leaveForConfirmation(result: SubscribeConfirmResponse): boolean {
+    if (!result.redirect) return false;
+    leaving = true;
+    window.location.assign(result.redirect);
+    return true;
+  }
+
   function reportPurchase(result: SubscribeConfirmResponse) {
     const w = window as unknown as { rrPurchase?: (data: unknown) => void };
     if (result.purchase && w.rrPurchase) w.rrPurchase(result.purchase);
@@ -256,6 +267,7 @@
     finalizing = true;
     try {
       const result = await confirmSubscription({ payment_intent_id: redirectPI });
+      if (leaveForConfirmation(result)) return;
       confirmedSubscriptionIds = result.subscription_ids || (result.subscription_id ? [result.subscription_id] : []);
       reportPurchase(result);
       confirmationStatus = result.status === 'processing' ? 'processing' : 'active';
@@ -268,7 +280,7 @@
       step = 'confirmation';
       window.history.replaceState({}, '', baseURL());
     } finally {
-      finalizing = false;
+      if (!leaving) finalizing = false;
     }
   }
 
@@ -428,6 +440,7 @@
 
       try {
         const result = await confirmSubscription({ payment_intent_id: paymentIntent.id });
+        if (leaveForConfirmation(result)) return;
         confirmedSubscriptionIds = result.subscription_ids || (result.subscription_id ? [result.subscription_id] : []);
         reportPurchase(result);
         confirmationStatus = result.status === 'processing' ? 'processing' : 'active';
@@ -441,7 +454,7 @@
     } catch (e: any) {
       error = e.message || 'Failed to complete subscription';
     } finally {
-      processing = false;
+      if (!leaving) processing = false;
     }
   }
 

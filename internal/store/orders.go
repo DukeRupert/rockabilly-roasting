@@ -202,6 +202,34 @@ func (s *OrderStore) UpdateOrderInternalNote(ctx context.Context, tx pgx.Tx, id 
 	return orderFromRow(row), nil
 }
 
+// SetOrderHeardAbout stores the buyer's "Where did you hear about us?"
+// answer (migration 104). Hand-written: the sqlc order queries name their
+// columns and don't carry this one.
+func (s *OrderStore) SetOrderHeardAbout(ctx context.Context, tx pgx.Tx, id uuid.UUID, answer domain.HeardAbout) (err error) {
+	defer trackQuery(s.metrics, "orders.set_heard_about", time.Now(), &err)
+	tag, err := tx.Exec(ctx, `UPDATE orders SET heard_about = $2, updated_at = now() WHERE id = $1`, id, string(answer))
+	if err != nil {
+		return fmt.Errorf("set order heard about: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// GetOrderHeardAbout is the stored answer, "" when the buyer skipped it.
+func (s *OrderStore) GetOrderHeardAbout(ctx context.Context, tx pgx.Tx, id uuid.UUID) (_ domain.HeardAbout, err error) {
+	defer trackQuery(s.metrics, "orders.get_heard_about", time.Now(), &err)
+	var v *string
+	if err := tx.QueryRow(ctx, `SELECT heard_about FROM orders WHERE id = $1`, id).Scan(&v); err != nil {
+		return "", fmt.Errorf("get order heard about: %w", err)
+	}
+	if v == nil {
+		return "", nil
+	}
+	return domain.HeardAbout(*v), nil
+}
+
 // UpdateOrderShippingMethod sets the shipping method on an order and returns it.
 func (s *OrderStore) UpdateOrderShippingMethod(ctx context.Context, tx pgx.Tx, id uuid.UUID, method domain.ShippingMethod) (_ *domain.Order, err error) {
 	defer trackQuery(s.metrics, "orders.update_shipping_method", time.Now(), &err)

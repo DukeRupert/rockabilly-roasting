@@ -117,15 +117,17 @@ When you click pay:
 
 After a successful payment, you land on the order confirmation page. You will see:
 
-- A checkmark icon
-- "Thank You for Your Order"
-- Your order number (format: ORD-XXXXXXXXXX)
-- A note that a confirmation email is on its way
-- A "Continue shopping" link back to the catalog
+- "You're in." and your order number
+- The email address your confirmation went to
+- What happens next: we roast your coffee, it ships within 1 to 3 business days (or, for local delivery, the day it rides the van), and you get an email when it leaves
+- "Where did you hear about us?" with a row of answers. Tap one, or skip it. There's no button to press
+- A "Keep shopping" link back to the catalog
+
+New Daily Grind members also see their referral link, with a **Copy my link** button. See [Share the Daily Grind](subscriptions.md#share-the-daily-grind).
 
 **Save your order number.** You will need it if you contact customer support about your order.
 
-The confirmation page stays available if you refresh your browser, so you do not need to worry about losing it.
+The page stays available if you refresh your browser. Your email address, the question and the referral link show only in the browser you paid in, for one day. Anyone else who opens the page sees just the order number and what happens next.
 
 ## What Happens After You Order
 

@@ -188,6 +188,43 @@ func (s *OrderService) GetOrderByNumberAsStaff(ctx context.Context, tx pgx.Tx, n
 	return o, nil
 }
 
+// RecordHeardAbout stores the buyer's answer to "Where did you hear about
+// us?" on their order. The caller has already proved the request comes from
+// the browser that paid for it (the confirmation-view cookie); the audit
+// entry names the order's customer. Answering again replaces the answer.
+func (s *OrderService) RecordHeardAbout(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, answer domain.HeardAbout) error {
+	if answer.Label() == "" {
+		return ErrHeardAboutInvalid
+	}
+	o, err := s.orders.GetOrderByIDAsStaff(ctx, tx, orderID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrOrderNotFound
+		}
+		return fmt.Errorf("record heard about: %w", err)
+	}
+	if err := s.orders.SetOrderHeardAbout(ctx, tx, orderID, answer); err != nil {
+		return fmt.Errorf("record heard about: %w", err)
+	}
+	if err := s.audit.Record(ctx, tx, audit.AuditEntry{
+		ActorType:    domain.AuditActorTypeCustomer,
+		ActorID:      o.CustomerID,
+		ActorName:    "buyer",
+		Action:       audit.AuditOrderHeardAboutRecorded,
+		ResourceType: "order",
+		ResourceID:   orderID,
+		Metadata:     map[string]any{"heard_about": string(answer), "order_number": o.Number},
+	}); err != nil {
+		return fmt.Errorf("audit heard about: %w", err)
+	}
+	return nil
+}
+
+// HeardAbout is the order's stored answer, "" when there is none.
+func (s *OrderService) HeardAbout(ctx context.Context, tx pgx.Tx, orderID uuid.UUID) (domain.HeardAbout, error) {
+	return s.orders.GetOrderHeardAbout(ctx, tx, orderID)
+}
+
 // ListOrders returns orders matching the given filter.
 func (s *OrderService) ListOrders(ctx context.Context, tx pgx.Tx, f store.OrderFilter) ([]domain.Order, error) {
 	orders, err := s.orders.ListOrders(ctx, tx, f)

@@ -83,7 +83,7 @@ Once your payment is processed, two things happen:
 1. **Your subscription is created.** It starts immediately, and your first delivery is on its way.
 2. **Your first order is placed.** You will receive an order confirmation email with your order details.
 
-You will also receive a separate subscription confirmation email.
+You land on the order confirmation page, which also shows your referral link (see [Share the Daily Grind](#share-the-daily-grind)). You will also receive a separate subscription confirmation email.
 
 ---
 

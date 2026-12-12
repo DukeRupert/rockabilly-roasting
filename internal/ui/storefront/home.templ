@@ -158,6 +158,7 @@ templ HomeContent(props HomePageProps) {
 									{ strings.Join(props.FeaturedProduct.Coffee.Regions, " · ") }
 								</p>
 							}
+							@coffeeTagStamps(props.FeaturedProduct.Coffee, "mb-3")
 							<h3 class="font-slab text-ink uppercase leading-[0.92]" style="font-size: clamp(2.25rem, 4.5vw, 3.5rem); letter-spacing:-0.005em;">
 								{ props.FeaturedProduct.Product.Title }
 							</h3>

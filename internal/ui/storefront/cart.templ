@@ -14,6 +14,7 @@ type CartItemDisplay struct {
 	ProductTitle string
 	ProductSlug  string
 	VariantLabel string // human-readable options, e.g. "Whole Bean · 12oz"; "" when the product has no options
+	Coffee       *CoffeeAttrs // nil for non-coffee; carries the DECAF / ESPRESSO ONLY stamps
 	ThumbnailURL string
 	SKU          string
 	Quantity     int
@@ -149,6 +150,7 @@ templ CartContent(props CartPageProps) {
 												{ item.ProductTitle }
 											</a>
 										</h3>
+										@coffeeTagStamps(item.Coffee, "mt-1.5")
 										if item.VariantLabel != "" {
 											<p class="font-special text-ink-soft text-sm mt-1">{ item.VariantLabel }</p>
 										}

@@ -212,6 +212,15 @@ When filling in attribute values, the form field type depends on the key's confi
 | **Multi Enum** | Checkboxes | Processing: select from "Washed", "Natural", "Honey" |
 | **Boolean** | Checkbox | Single Origin: yes/no |
 
+### Stamps the storefront shows from attributes
+
+Two attributes put a small stamp on every card, cart line and page where the coffee appears:
+
+- **DECAF:** the coffee's `is-decaf` box is ticked (an older `caffeine-level` of `decaf` also counts).
+- **ESPRESSO ONLY:** espresso is the only box ticked under brew methods. Tick any other method and the stamp goes away.
+
+Check these when you add a coffee: a decaf that's missing its `is-decaf` tick shows up as a regular coffee everywhere, quiz included.
+
 ---
 
 ## Attribute Sets

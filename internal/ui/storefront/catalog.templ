@@ -14,6 +14,7 @@ type ProductCard struct {
 	Product      domain.Product
 	ThumbnailURL string
 	BasePrice    *int
+	SizeLabel    string // the default variant's bag size ("12oz", "1lb"); "" when it has none
 	CurrencyCode string
 	Coffee       *CoffeeAttrs // nil if not a coffee product or attributes not populated
 }
@@ -540,14 +541,6 @@ templ productCardPaper(card ProductCard) {
 					</span>
 				</div>
 			}
-			<!-- Decaf — ink chip, top-right -->
-			if card.Coffee != nil && card.Coffee.IsDecaf {
-				<div class="absolute top-2 right-2">
-					<span class="inline-block font-oswald font-bold text-[10px] text-paper bg-ink border-2 border-paper px-2 py-0.5" style="letter-spacing:0.16em; text-transform:uppercase;">
-						Decaf
-					</span>
-				</div>
-			}
 		</div>
 		<!-- Holiday 2026: tilted amber "Gift pick" sticker, pasted over the card's top-right edge -->
 		if isGiftPick(card.Product.Slug) {
@@ -567,6 +560,8 @@ templ productCardPaper(card ProductCard) {
 					{ roastLevelLabel(card.Coffee.RoastLevel) } roast
 				</p>
 			}
+			<!-- DECAF / ESPRESSO ONLY -->
+			@coffeeTagStamps(card.Coffee, "")
 			<!-- Title -->
 			<h3 class="font-slab text-ink uppercase leading-[0.95] text-xl sm:text-2xl group-hover:text-rust transition-colors" style="letter-spacing:-0.005em;">
 				{ card.Product.Title }
@@ -585,7 +580,10 @@ templ productCardPaper(card ProductCard) {
 			<div class="mt-3 pt-3 border-t-2 border-ink flex items-center justify-between">
 				if card.BasePrice != nil {
 					<span class="font-special text-ink text-sm sm:text-base">
-						{ formatCents(*card.BasePrice) } · 12oz
+						{ formatCents(*card.BasePrice) }
+						if card.SizeLabel != "" {
+							· { card.SizeLabel }
+						}
 					</span>
 				} else {
 					<span></span>

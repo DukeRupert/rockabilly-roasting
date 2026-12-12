@@ -197,6 +197,11 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 				thumbnailURL = d.MediaConfig.ProductImageURL(media[0].R2Key, mediapkg.VariantThumbnail)
 			}
 
+			attrVals, aErr := d.AttributeService.ListProductAttributeValues(ctx, tx, product.ID)
+			if aErr != nil {
+				return aErr
+			}
+
 			lineTotal := ci.UnitPrice * ci.Quantity
 			subtotal += lineTotal
 
@@ -206,6 +211,7 @@ func (d *Deps) handleCartView(w http.ResponseWriter, r *http.Request) {
 				ProductTitle: product.Title,
 				ProductSlug:  product.Slug,
 				VariantLabel: label,
+				Coffee:       buildCoffeeAttrs(attrVals),
 				ThumbnailURL: thumbnailURL,
 				SKU:          variant.SKU,
 				Quantity:     ci.Quantity,

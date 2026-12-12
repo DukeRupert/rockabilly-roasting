@@ -204,6 +204,8 @@ templ subscriptionProductCardPaper(card SubscriptionProductCard) {
 					{ roastLevelLabel(card.Coffee.RoastLevel) } roast
 				</p>
 			}
+			<!-- DECAF / ESPRESSO ONLY -->
+			@coffeeTagStamps(card.Coffee, "")
 			<!-- Title -->
 			<h3 class="font-slab text-ink uppercase leading-[0.95] text-xl sm:text-2xl group-hover:text-rust transition-colors" style="letter-spacing:-0.005em;">
 				{ card.Product.Title }

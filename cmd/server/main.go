@@ -541,6 +541,8 @@ func run() error {
 	fulfillmentSvc := app.NewFulfillmentService(fulfillmentStore, shippingStore, orderStore, boxPresetStore, customerStore, catalogStore, labelProvider, auditWriter, metricsReg)
 	dealersChoiceSvc := app.NewDealersChoiceService(store.NewPickStore(metricsReg), orderStore, catalogStore, auditWriter)
 	discountSvc := app.NewDiscountService(discountStore, auditWriter, metricsReg)
+	// A new member's confirmation email carries their referral link.
+	orderSvc.WithReferrals(discountSvc)
 	// Built before the checkout, which prices every order through it.
 	pricingSvc := app.NewPricingService(pricingStore, customerStore).
 		WithSettings(settingsStore)
@@ -645,6 +647,8 @@ func run() error {
 	river.AddWorker(workers, jobs.NewShippoTrackingUpdateWorker(fulfillmentSvc, orderSvc, pool))
 	river.AddWorker(workers, jobs.NewAbandonedOrderCleanupWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewShippedOrderAutoDeliverWorker(orderSvc, pool))
+	river.AddWorker(workers, jobs.NewFirstDeliveryEmailWorker(orderSvc, pool))
+	river.AddWorker(workers, jobs.NewRenewalHeadsUpWorker(subscriptionSvc, pool, merchantTZ))
 	river.AddWorker(workers, jobs.NewOrderReminderWorker(wholesaleSvc, pool))
 	river.AddWorker(workers, jobs.NewWholesaleNoticeWorker(wholesaleSvc, pool))
 	river.AddWorker(workers, jobs.NewAnnouncementDispatchWorker(announcementSvc, pool))
@@ -729,6 +733,19 @@ func run() error {
 					UniqueOpts: river.UniqueOpts{
 						ByPeriod: 24 * time.Hour,
 					},
+				}
+			},
+			&river.PeriodicJobOpts{RunOnStart: false},
+		),
+		// The renewal heads-up, three days before each renewal, at the hour
+		// customer notifications go out. No RunOnStart: a deploy must not send
+		// a batch at an odd hour. Each subscription is marked for its renewal
+		// date, so a second run the same day sends nothing new.
+		river.NewPeriodicJob(
+			jobs.NewDailySchedule(renewalEmailSendHour, 0, merchantTZ),
+			func() (river.JobArgs, *river.InsertOpts) {
+				return jobs.RenewalHeadsUpArgs{}, &river.InsertOpts{
+					UniqueOpts: river.UniqueOpts{ByPeriod: 24 * time.Hour},
 				}
 			},
 			&river.PeriodicJobOpts{RunOnStart: false},

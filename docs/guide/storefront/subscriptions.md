@@ -83,7 +83,7 @@ Once your payment is processed, two things happen:
 1. **Your subscription is created.** It starts immediately, and your first delivery is on its way.
 2. **Your first order is placed.** You will receive an order confirmation email with your order details.
 
-You land on the order confirmation page, which also shows your referral link (see [Share the Daily Grind](#share-the-daily-grind)). You will also receive a separate subscription confirmation email.
+You land on the order confirmation page, which also shows your referral link while the referral offer is running (see [Share the Daily Grind](#share-the-daily-grind)). The order confirmation email repeats it, with the date and price of your next bag. You will also receive a separate subscription confirmation email.
 
 ---
 
@@ -195,6 +195,10 @@ Your subscription runs on a fixed day cycle based on the plan you chose. For exa
 - **Every 30 Days plan:** A new order is placed every 30 days.
 
 The "Next order" date shown on your subscription page tells you exactly when your next delivery will be charged and shipped.
+
+Three days before each renewal we email you a heads-up: "Your next bag roasts Friday", with the coffee, size and grind, the date, and what the coffee costs (shipping and tax are added on the day). Nothing to do if it's still right; the email links to your account to skip, swap or pause. Skip a renewal and the new date gets its own heads-up.
+
+After your first order arrives (or five days after it ships, if the carrier doesn't report delivery), you'll get one more email with a few tips for keeping it fresh.
 
 ### What Happens if a Payment Fails
 

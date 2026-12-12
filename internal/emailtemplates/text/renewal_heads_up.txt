@@ -1,0 +1,14 @@
+{{define "renewal_heads_up.txt"}}Heads up. Your next Daily Grind order is coming.
+
+{{range .Lines}}{{.}}
+{{end}}Roasts and charges on {{date .On}}: {{cents .Amount}} plus shipping.
+
+Still good? Do nothing.
+
+Need to change it? Skip this one, swap the roast or pause:
+{{.AccountURL}}
+
+Kagen
+{{.StoreName}}
+{{.StoreURL}}
+{{end}}

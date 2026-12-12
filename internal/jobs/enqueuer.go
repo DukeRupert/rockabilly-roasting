@@ -160,6 +160,19 @@ func (e *Enqueuer) EnqueueOrderOutForDelivery(ctx context.Context, tx pgx.Tx, or
 	return err
 }
 
+// EnqueueFirstDelivery schedules a new member's first-delivery email for at,
+// held to the morning send window if at falls in quiet hours.
+func (e *Enqueuer) EnqueueFirstDelivery(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID, at time.Time) error {
+	if e.quietHoursTZ != nil {
+		if send, deferred := deferToSendHour(at, e.quietHoursTZ, e.sendHour); deferred {
+			at = send
+		}
+	}
+	opts := &river.InsertOpts{ScheduledAt: at}
+	_, err := e.client.InsertTx(ctx, tx, FirstDeliveryEmailArgs{OrderID: orderID, CustomerID: customerID}, opts)
+	return err
+}
+
 // EnqueueInvoicePaid enqueues a payment-confirmation email for a paid QB/ACH
 // wholesale invoice, in tx so it rides on the reconcile's commit.
 func (e *Enqueuer) EnqueueInvoicePaid(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error {

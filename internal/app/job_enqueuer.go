@@ -23,6 +23,10 @@ type JobEnqueuer interface {
 	EnqueueOrderShipped(ctx context.Context, tx pgx.Tx, orderID, customerID, shipmentID uuid.UUID) error
 	EnqueueOrderReadyForPickup(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
 	EnqueueOrderOutForDelivery(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
+	// EnqueueFirstDelivery schedules a new member's "Your coffee's here"
+	// email for at. It is asked for more than once per order; the send is
+	// claimed, so only one goes.
+	EnqueueFirstDelivery(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID, at time.Time) error
 	EnqueueInvoicePaid(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
 	EnqueueInvoicePastDue(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID, stage int, dueDate time.Time) error
 	// EnqueueAnnouncementDispatch schedules an announcement's audience fan-out.

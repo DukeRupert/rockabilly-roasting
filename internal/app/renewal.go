@@ -849,10 +849,7 @@ func (s *RenewalService) RenewSubscription(ctx context.Context, pool *pgxpool.Po
 		if txErr != nil {
 			return fmt.Errorf("get variant price: %w", txErr)
 		}
-		priceCents = price.Amount
-		if plan.DiscountPct > 0 {
-			priceCents = priceCents - (priceCents * plan.DiscountPct / 100)
-		}
+		priceCents = planUnitPrice(price.Amount, plan.DiscountPct)
 		subtotalCents = priceCents * sub.Quantity
 
 		// Shipping + tax + resolved fulfillment method, matching retail
@@ -1325,10 +1322,7 @@ func (s *RenewalService) RenewBatch(ctx context.Context, pool *pgxpool.Pool, sub
 				return fmt.Errorf("get price for %s: %w", subID, txErr)
 			}
 
-			unitPrice := price.Amount
-			if plan.DiscountPct > 0 {
-				unitPrice = unitPrice - (unitPrice * plan.DiscountPct / 100)
-			}
+			unitPrice := planUnitPrice(price.Amount, plan.DiscountPct)
 			totalPrice := unitPrice * sub.Quantity
 
 			items = append(items, subscriptionLineItem{

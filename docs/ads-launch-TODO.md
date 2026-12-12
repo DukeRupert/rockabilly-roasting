@@ -182,15 +182,24 @@ banned phrase comes back.
 - [ ] The same "Have a code?" rule on /checkout
 
 ### 7. Emails and confirmation
-- [ ] Renewal heads-up, three days before each renewal (new River job). The
-      FAQ and the pay step promise it
-- [ ] First-delivery email (new; on delivered, or 5 days after shipped)
+- [x] Renewal heads-up, three days before each renewal: a daily sweep at the
+      notification send hour, one email per customer and renewal time,
+      marked per renewal date (`subscriptions.heads_up_for`, migration 105).
+      Skip / Swap / Pause are plain links to the account page. This makes
+      the held "We'll email you a few days before each one" line true once
+      it ships; that copy is still to be switched on
+- [x] First-delivery email: queued on delivery and five days after
+      shipping, sent once (`orders.first_delivery_emailed_at`); signup
+      orders only; the brew line comes from the coffee's brew methods
 - [x] Confirmation page: "You're in.", next steps, referral block with
       "Copy my link", source chips (`orders.heard_about`, migration 104).
       The subscribe flow now lands on it too. Email, chips and link show
       only to the browser that paid (a signed day-long cookie). The reward
       line says "a free bag when they join" until item 8 changes the rule
-- [ ] Referral block in the confirmation email
+- [x] Referral block in the confirmation email, plus the spec's retail
+      wording, subject "You're in. Order N" and next-bag line; wholesale
+      keeps its old wording. All three emails sign off "Kagen" (decided
+      2026-12-11)
 
 ### 8. Referral rule
 - [ ] Reward after the friend's **second** paid delivery, not the first

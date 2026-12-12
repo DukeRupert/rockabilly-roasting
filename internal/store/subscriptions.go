@@ -1235,3 +1235,44 @@ func (s *SubscriptionStore) MoveLiveSubscriptionsToAddress(ctx context.Context, 
 	}
 	return ids, nil
 }
+
+// ListHeadsUpDue returns the active subscriptions renewing in [from, to)
+// that have had no heads-up for that renewal date (migration 105).
+func (s *SubscriptionStore) ListHeadsUpDue(ctx context.Context, tx pgx.Tx, from, to time.Time) (_ []uuid.UUID, err error) {
+	defer trackQuery(s.metrics, "subscriptions.list_heads_up_due", time.Now(), &err)
+	rows, err := tx.Query(ctx, `SELECT id FROM subscriptions
+		WHERE status = 'active'
+		  AND next_order_at >= $1 AND next_order_at < $2
+		  AND heads_up_for IS DISTINCT FROM next_order_at
+		ORDER BY customer_id, next_order_at`, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("list heads-up due: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("list heads-up due: %w", err)
+	}
+	return ids, nil
+}
+
+// ClaimHeadsUp marks a heads-up as sent for the subscription's renewal at
+// nextOrderAt, reporting whether this caller won the mark. It refuses when the
+// renewal date has moved since it was read, or the mark is already there.
+func (s *SubscriptionStore) ClaimHeadsUp(ctx context.Context, tx pgx.Tx, id uuid.UUID, nextOrderAt time.Time) (_ bool, err error) {
+	defer trackQuery(s.metrics, "subscriptions.claim_heads_up", time.Now(), &err)
+	tag, err := tx.Exec(ctx, `UPDATE subscriptions SET heads_up_for = $2
+		WHERE id = $1 AND next_order_at = $2 AND heads_up_for IS DISTINCT FROM $2`, id, nextOrderAt)
+	if err != nil {
+		return false, fmt.Errorf("claim heads-up: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// ReleaseHeadsUp undoes a claim whose send failed.
+func (s *SubscriptionStore) ReleaseHeadsUp(ctx context.Context, tx pgx.Tx, id uuid.UUID) (err error) {
+	defer trackQuery(s.metrics, "subscriptions.release_heads_up", time.Now(), &err)
+	if _, err := tx.Exec(ctx, `UPDATE subscriptions SET heads_up_for = NULL WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("release heads-up: %w", err)
+	}
+	return nil
+}

@@ -9,9 +9,15 @@
     <span style="color:#F5F0E6;font-size:20px;font-weight:bold;">{{.StoreName}}</span>
   </td></tr>
   <tr><td style="padding:32px 24px;">
+    {{if .Retail}}
+    <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">You&rsquo;re in.</h1>
+    <p style="margin:0 0 8px;">Thanks for the order. Here&rsquo;s what happens next.</p>
+    <p style="margin:0 0 24px;">{{if .Pickup}}We roast your {{.Coffees}}, and we&rsquo;ll email you when it&rsquo;s waiting at the shop.{{else if .DeliveryDate}}We roast your {{.Coffees}}. It rides the van on {{.DeliveryDate}}.{{else}}We roast your {{.Coffees}}. It ships within 1 to 3 business days, and you&rsquo;ll get a tracking email the moment it leaves.{{end}}</p>
+    {{else}}
     <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">Order Confirmed</h1>
     <p style="margin:0 0 8px;">Hi {{.CustomerName}},</p>
     <p style="margin:0 0 24px;">Thanks for your order. Here's what we've got:</p>
+    {{end}}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
       <tr style="background-color:#F5F0E6;">
@@ -67,6 +73,22 @@
         {{if .PickupInstructions}}<p style="margin:0;font-size:13px;color:#666;">{{.PickupInstructions}}</p>{{end}}
       </td></tr>
     </table>
+    {{end}}
+    {{if .Retail}}
+    {{if .NextBags}}
+    <p style="margin:0 0 8px;">{{range .NextBags}}Your next bag is set for <strong>{{date .On}}</strong> at {{cents .Amount}} plus shipping.<br>{{end}}
+    Skip, swap or pause anytime from <a href="{{.AccountURL}}" style="color:#C0271D;">your account</a>.</p>
+    {{end}}
+    {{if .ReferralLink}}
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;border:2px solid #1A1612;background-color:#F5F0E6;">
+      <tr><td style="padding:16px 20px;">
+        <p style="margin:0 0 8px;font-weight:bold;">Know somebody who&rsquo;d like this?</p>
+        <p style="margin:0 0 8px;">Send them your link: <a href="{{.ReferralLink}}" style="color:#C0271D;word-break:break-all;">{{.ReferralLink}}</a></p>
+        <p style="margin:0;font-size:14px;color:#444;">They get {{.ReferralOffer}} their first order. You get a free bag when they join.</p>
+      </td></tr>
+    </table>
+    {{end}}
+    <p style="margin:24px 0 0;">Kagen<br>{{.StoreName}}</p>
     {{end}}
   </td></tr>
   <tr><td style="background-color:#F5F0E6;padding:16px 24px;text-align:center;font-size:12px;color:#666;">

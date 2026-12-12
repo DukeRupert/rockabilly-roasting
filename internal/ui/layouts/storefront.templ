@@ -39,6 +39,11 @@ type StorefrontProps struct {
 	Description  string
 	CartCount    int
 	CartURL      string // defaults to "/cart" if empty
+	// SyncCartBadge: CartCount is the real count, so a boosted navigation
+	// to this page also refreshes the header's cart badge (out of band, as
+	// the page's htmx partial always did). Only pages that load the cart set
+	// it: elsewhere CartCount may be left at 0.
+	SyncCartBadge bool
 	CanonicalURL string // full URL, e.g. "https://rockabillyroasting.com/about"
 	OGImage      string // share image: a full URL, or a /static path; defaults to the site's share image
 	OGType       string // "website", "product", etc.; defaults to "website"
@@ -119,6 +124,11 @@ templ Storefront(props StorefrontProps) {
 	if BoostedPage(ctx) {
 		<title>{ props.fullTitle() }</title>
 		{ children... }
+		// Not on a history restore: htmx pastes that answer in whole, so an
+		// out-of-band badge would land in the page as a stray "· 2".
+		if props.SyncCartBadge && !HistoryRestore(ctx) {
+			@CartBadgeOOB(props.CartCount)
+		}
 	} else {
 		@storefrontDocument(props) {
 			{ children... }
@@ -431,7 +441,7 @@ templ storefrontDocument(props StorefrontProps) {
 			</header>
 			<!-- Main content -->
 			<main>
-				<div id="main-content" class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
+				<div id="main-content" hx-history-elt class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
 					{ children... }
 				</div>
 			</main>

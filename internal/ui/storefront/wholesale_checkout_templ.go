@@ -1101,9 +1101,10 @@ func WholesaleCheckoutPage(props WholesaleCheckoutProps) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = layouts.Storefront(layouts.StorefrontProps{
-			Title:     "Review Order",
-			CartURL:   "/wholesale/checkout",
-			CartCount: props.CartCount,
+			Title:         "Review Order",
+			CartURL:       "/wholesale/checkout",
+			CartCount:     props.CartCount,
+			SyncCartBadge: true,
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var50), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

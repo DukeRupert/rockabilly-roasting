@@ -70,7 +70,7 @@ func TestSendRenewalHeadsUps(t *testing.T) {
 	loc, err := time.LoadLocation("America/Los_Angeles")
 	require.NoError(t, err)
 	// Far ahead, so no other test's subscription renews in the window.
-	now := time.Date(2031, 3, 10, 8, 0, 0, 0, loc)  // a Monday
+	now := time.Date(2031, 3, 10, 8, 0, 0, 0, loc)    // a Monday
 	renews := time.Date(2031, 3, 13, 2, 0, 0, 0, loc) // Thursday, three days on
 
 	customer, addr := committedCustomer(t)

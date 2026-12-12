@@ -43,6 +43,12 @@ type StorefrontProps struct {
 	OGImage      string // full URL to share image; falls back to logo
 	OGType       string // "website", "product", etc.; defaults to "website"
 	PreloadImage string // <link rel=preload as=image> — set for LCP asset on above-the-fold images
+	// Preloads are responsive preload links, each scoped to the breakpoint
+	// whose image it fetches (a phone hero and a desktop hero, say).
+	Preloads []Preload
+	// HidePromoStrip leaves the offer strip off: the Daily Grind page puts
+	// the offer in its hero instead.
+	HidePromoStrip bool
 }
 
 func (p StorefrontProps) cartURL() string {
@@ -303,6 +309,9 @@ templ Storefront(props StorefrontProps) {
 			if props.PreloadImage != "" {
 				<link rel="preload" as="image" href={ props.PreloadImage } fetchpriority="high"/>
 			}
+			for _, p := range props.Preloads {
+				<link rel="preload" as="image" href={ p.Href } type={ p.Type } media={ p.Media } fetchpriority="high"/>
+			}
 			<link rel="icon" type="image/svg+xml" href="/static/rockabilly-logo.svg"/>
 			<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png"/>
 			<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png"/>
@@ -323,7 +332,16 @@ templ Storefront(props StorefrontProps) {
 				Skip to main content
 			</a>
 			@holidayCutoffBar()
-			@promoStrip(promoBanners(ctx))
+			<!--
+				Rendered on every page, hidden on pages that hide it. The strip sits
+				outside #main-content, so an hx-boost navigation keeps whatever the
+				first page loaded: promoStripSync re-reads the page's choice after
+				each swap and history restore.
+			-->
+			<div id="promo-strip" class={ templ.KV("hidden", props.HidePromoStrip) }>
+				@promoStrip(promoBanners(ctx))
+			</div>
+			@promoStripSync()
 			<!-- Header -->
 			<header class="sticky top-0 z-40 bg-ink border-b-2 border-ink-soft">
 				<nav class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
@@ -780,6 +798,28 @@ templ holidayCutoffBar() {
 // scrolls away and the header keeps its height. Outside #main-content too, so
 // boosted navigation leaves it as the page first rendered it, like the account
 // menu beside it.
+// HidePromoStripMarker goes in a page's content when that page hides the
+// offer strip; promoStripSync looks for it after every boosted swap.
+templ HidePromoStripMarker() {
+	<div data-hide-promo-strip hidden></div>
+}
+
+templ promoStripSync() {
+	<script>
+		(function() {
+			if (window.__rrPromoStripSync) return;
+			window.__rrPromoStripSync = true;
+			function sync() {
+				var strip = document.getElementById('promo-strip');
+				if (!strip) return;
+				strip.classList.toggle('hidden', !!document.querySelector('#main-content [data-hide-promo-strip]'));
+			}
+			document.addEventListener('htmx:afterSettle', sync);
+			document.addEventListener('htmx:historyRestore', sync);
+		})();
+	</script>
+}
+
 templ promoStrip(banners []domain.PromoBanner) {
 	if len(banners) > 0 {
 		<aside aria-label="Current offers" class="bg-candle text-ink border-b-2 border-ink">

@@ -92,10 +92,14 @@ type Deps struct {
 	Newsletter    *newsletter.Client
 	SecureCookies bool
 	BaseURL       string // public site URL, e.g. "https://rockabillyroasting.com"
-	Mailer        email.Sender
-	EmailFrom     string         // sender address for transactional emails
-	StaffEmail    string         // staff notification recipient
-	MerchantTZ    *time.Location // local timezone for day-bounded queries (e.g. "today's revenue")
+	// DailyGrindVideoBaseURL is where the Daily Grind page's hero video and
+	// film are served (R2), ending in a slash. Empty leaves both off: the
+	// page then shows the still and the film's words without a player.
+	DailyGrindVideoBaseURL string
+	Mailer                 email.Sender
+	EmailFrom              string         // sender address for transactional emails
+	StaffEmail             string         // staff notification recipient
+	MerchantTZ             *time.Location // local timezone for day-bounded queries (e.g. "today's revenue")
 	// ReminderScheduleNote is the human sentence describing when the weekly
 	// wholesale order reminder fires, built from the same env config the
 	// scheduler uses so the admin page can never drift from reality.

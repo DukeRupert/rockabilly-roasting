@@ -494,13 +494,35 @@ func (d *Deps) handleSubscriptionsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	discountPct := 0
+	for _, p := range plans {
+		discountPct = max(discountPct, p.DiscountPct)
+	}
+	var costs storefront.GrindCosts
+	var offer *storefront.GrindOffer
+	// Best-effort: the page renders without the cost figures or the offer
+	// line rather than failing.
+	if err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		costs = d.grindCosts(ctx, tx, cards, discountPct)
+		offer = d.grindOffer(ctx, tx, r, discountedPrice(costs.BagCents, discountPct))
+		return nil
+	}); err != nil {
+		logging.FromContext(ctx).WarnContext(ctx, "daily grind: costs and offer", "error", err)
+	}
+
 	props := storefront.SubscriptionsPageProps{
 		Products:     cards,
 		Plans:        plans,
+		Offer:        offer,
+		Costs:        costs,
+		VideoBaseURL: d.DailyGrindVideoBaseURL,
 		CartCount:    d.cartItemCountFromCookie(r),
 		CanonicalURL: d.BaseURL + r.URL.Path,
 	}
 
+	// The response differs with HX-Request (content alone vs the whole page).
+	w.Header().Add("Vary", "HX-Request")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if IsHTMX(r) {
 		storefront.SubscriptionsContent(props).Render(ctx, w) //nolint:errcheck
 		return
@@ -1275,6 +1297,13 @@ func buildCoffeeAttrs(vals []domain.ProductAttributeValue) *storefront.CoffeeAtt
 			if len(v.Values) > 0 {
 				attrs.BrewMethods = v.Values
 				attrs.IsEspressoOnly = espressoOnly(v.Values)
+				found = true
+			}
+		case "is-blend":
+			// Production keys blends with is-blend; origin-type above is the
+			// name this code first read.
+			if v.BoolValue() {
+				attrs.OriginType = "blend"
 				found = true
 			}
 		case "is-decaf":

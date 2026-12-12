@@ -3,6 +3,7 @@ package storefront
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -123,4 +124,16 @@ func TestMobileBuyBarAbsentWithoutVariants(t *testing.T) {
 	html := renderProduct(t, props)
 
 	assert.NotContains(t, html, `id="mobile-buy-bar"`)
+}
+
+// The image column must fill its grid cell. mx-auto alone shrinks it to its
+// content, which for a single-image product (no thumbnail strip) is nothing:
+// the Holiday Blend launched with its bag shot collapsed to 4px on desktop.
+func TestProductImageColumnFillsItsCell(t *testing.T) {
+	props := newCoffeeFixture("holiday-blend", "Holiday Blend", []string{"12oz"}, map[string]int{"12oz": 1900}).props
+	props.Media = []domain.ProductMedia{{R2Key: "products/x", AltText: "bag"}}
+	html := renderProduct(t, props)
+	m := regexp.MustCompile(`id="product-image-column" class="([^"]*)"`).FindStringSubmatch(html)
+	require.NotNil(t, m, "image column not found")
+	assert.Contains(t, strings.Fields(m[1]), "w-full")
 }

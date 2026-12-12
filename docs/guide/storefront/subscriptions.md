@@ -89,7 +89,7 @@ You land on the order confirmation page, which also shows your referral link whi
 
 ## Share the Daily Grind
 
-If you have an active subscription, your subscriptions page shows your own referral code. Give it to a friend: they get money off their first subscription order, and once their first order is paid, we send you a free bag. Use **Copy code** to copy it, or read it out -- it's your first name and four characters, like LOGAN-7KQ2. The card also shows how many friends have joined with your code. Your own code can't be used on your own orders.
+If you have an active subscription, your subscriptions page shows your own referral code. Give it to a friend: they get money off their first subscription order, and once their first order is paid, we send you a free bag. Use **Copy code** to copy it, or read it out -- it's your first name and four characters, like LOGAN-7KQ2. Use **Copy my link** to send a friend straight to the offer: the link opens the Daily Grind page with your code already applied and your first name on the offer. The card also shows how many friends have joined with your code. Your own code can't be used on your own orders.
 
 ## Managing Your Subscription
 

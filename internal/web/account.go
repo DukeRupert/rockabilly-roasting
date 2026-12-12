@@ -775,6 +775,7 @@ func (d *Deps) accountReferral(ctx context.Context, customer *domain.Customer) *
 		}
 		card = &storefront.AccountReferral{
 			Code:    code.Code,
+			Link:    d.referralLink(code.Code),
 			Offer:   referralOfferLabel(offer),
 			Friends: friends,
 		}

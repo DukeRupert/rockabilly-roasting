@@ -204,8 +204,8 @@ banned phrase comes back.
 ### 8. Referral rule
 - [ ] Reward after the friend's **second** paid delivery, not the first
       capture; one per shipping address
-- [ ] "Copy my link" beside "Copy code"; the linked page greets with the
-      member's first name
+- [x] "Copy my link" beside "Copy code" on the account card; the linked
+      page greets with the member's first name (built in item 5)
 
 ### 9. Tracking
 - [ ] Purchase value = subtotal after discount (today it is the order total

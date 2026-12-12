@@ -286,6 +286,30 @@ templ buyBoxScript() {
 			});
 			box.addEventListener('change', changed);
 
+			// begin_checkout for the product page to subscribe page step (the
+			// cart's checkout page sends its own). Value is the member price.
+			function beginSubscribe(r, p) {
+				var node = document.getElementById('ga-product-data');
+				if (!node || !window.rrTrack) return;
+				var data;
+				try { data = JSON.parse(node.textContent); } catch (e) { return; }
+				var v = (data.variants || {})[r.variant] || {};
+				var price = member(r.base, p.pct) / 100;
+				window.rrTrack('begin_checkout', {
+					currency: data.currency || 'USD',
+					value: price,
+					order_type: 'subscription',
+					items: [{
+						item_id: data.item_id,
+						item_name: data.item_name,
+						item_variant: v.sku || undefined,
+						item_category: data.item_category || undefined,
+						price: price,
+						quantity: 1
+					}]
+				});
+			}
+
 			var form = box.querySelector('#onetime-form form');
 			document.querySelectorAll('[data-buy-action]').forEach(function(btn) {
 				btn.addEventListener('click', function(evt) {
@@ -294,7 +318,10 @@ templ buyBoxScript() {
 					if (mode() === 'grind') {
 						evt.preventDefault();
 						var r = resolve(), p = plan();
-						if (r.variant && p) window.location.href = '/subscribe?line=' + encodeURIComponent(p.id + ':' + r.variant + ':1');
+						if (r.variant && p) {
+							beginSubscribe(r, p);
+							window.location.href = '/subscribe?line=' + encodeURIComponent(p.id + ':' + r.variant + ':1');
+						}
 						return;
 					}
 					// The in-page button submits its own form; the bar's drives it.

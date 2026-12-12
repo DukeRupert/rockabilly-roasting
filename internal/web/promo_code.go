@@ -16,11 +16,19 @@ import (
 // cart checkout applies it, the subscribe page fills it in — so it survives
 // the browsing between the link and the checkout.
 //
-// "promo", not "code": OAuth callbacks (QuickBooks, Stripe) already put
-// ?code= on their own URLs.
+// ?code=CODE works the same (the ads-launch spec's links use it). OAuth
+// callbacks put their own ?code= on the URL, but the only one this app
+// receives is QuickBooks', under /admin, which promoLinkPath never treats as a
+// promo link.
 const (
 	promoParam      = "promo"
+	promoParamAlias = "code"
 	promoCookieName = "rr_promo"
+	// offerLinkCookieName tells the page's analytics a code just arrived by
+	// link, for GA4's offer_applied (source "link"). Readable by script,
+	// short-lived, and cleared by the page once sent.
+	offerLinkCookieName   = "rr_offer_link"
+	offerLinkCookieMaxAge = 5 * 60
 	// promoCookieMaxAge outlasts a holiday campaign without keeping a stale
 	// code around into the next one.
 	promoCookieMaxAge = 30 * 24 * 60 * 60
@@ -37,11 +45,15 @@ func normalizePromo(raw string) string { return domain.NormalizePromoCode(raw) }
 func capturePromoParam(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		if r.Method != http.MethodGet || !q.Has(promoParam) || !promoLinkPath(r.URL.Path) {
+		if r.Method != http.MethodGet || (!q.Has(promoParam) && !q.Has(promoParamAlias)) || !promoLinkPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if code := normalizePromo(q.Get(promoParam)); code != "" {
+		raw := q.Get(promoParam)
+		if raw == "" {
+			raw = q.Get(promoParamAlias)
+		}
+		if code := normalizePromo(raw); code != "" {
 			http.SetCookie(w, &http.Cookie{
 				Name:     promoCookieName,
 				Value:    code,
@@ -51,8 +63,16 @@ func capturePromoParam(next http.Handler) http.Handler {
 				// Lax still sends it on the top-level navigation from an email.
 				SameSite: http.SameSiteLaxMode,
 			})
+			http.SetCookie(w, &http.Cookie{
+				Name:     offerLinkCookieName,
+				Value:    code,
+				Path:     "/",
+				MaxAge:   offerLinkCookieMaxAge,
+				SameSite: http.SameSiteLaxMode,
+			})
 		}
 		q.Del(promoParam)
+		q.Del(promoParamAlias)
 		clean := *r.URL
 		clean.RawQuery = q.Encode()
 		// This runs before ServeMux cleans the path, so the redirect is built

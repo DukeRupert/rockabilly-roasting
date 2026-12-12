@@ -14,10 +14,20 @@ import (
 	"github.com/dukerupert/hiri/internal/platform/logging"
 	"github.com/dukerupert/hiri/internal/platform/routing"
 	"github.com/dukerupert/hiri/internal/ui/components/toast"
+	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
 // IsHTMX returns true if the request was made by htmx.
+//
+// A boosted page load (see boostedPages) is not one: it gets the page, which
+// the storefront layout trims to its title and content.
 func IsHTMX(r *http.Request) bool {
+	return hxRequest(r) && !layouts.BoostedPage(r.Context())
+}
+
+// hxRequest reports whether htmx sent the request at all, boosted page loads
+// included: whoever answers it can use htmx's response headers.
+func hxRequest(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
 }
 
@@ -43,7 +53,7 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 		writeAPIError(w, r, status, msg)
 		return
 	}
-	if IsHTMX(r) {
+	if hxRequest(r) {
 		// The toast is a single root element carrying hx-swap-oob, and htmx
 		// lifts every top-level OOB element out of the response before the
 		// normal swap runs. What is left is an empty fragment — so a form that

@@ -1,0 +1,73 @@
+package web
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
+
+// boostedPages answers an hx-boost navigation with the page's own <title>.
+//
+// The storefront body boosts every link into #main-content, and a handler
+// answers an htmx request with its content partial, which has no <title>: so
+// after the first page the browser tab, and every GA4 page_view, kept naming
+// the page the visit started on. Rather than teach some ninety handler
+// branches the title, a boosted page load is treated as an ordinary page load
+// (IsHTMX is false for it), and the Storefront layout, seeing the mark this
+// sets, renders just the <title> and the content instead of the whole
+// document. htmx takes that <title> as the document's title.
+//
+// Only a boosted GET aimed at #main-content: a filter swap into another target,
+// a poller re-rendering #main-content without boost, a form post and a
+// history restore all keep the partial they get today. The admin has its own
+// layout, and the driver's route page is its own document, so neither is
+// marked.
+//
+// A redirect from a marked request becomes HX-Redirect. A handler that saw
+// IsHTMX would have sent HX-Redirect itself (a full navigation); answering
+// with a plain 302 instead would have htmx follow it in the background and
+// swap the destination into #main-content under the old address.
+func boostedPages(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isBoostedPageLoad(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(&boostedRedirectWriter{ResponseWriter: w}, r.WithContext(layouts.WithBoostedPage(r.Context())))
+	})
+}
+
+func isBoostedPageLoad(r *http.Request) bool {
+	if r.Method != http.MethodGet ||
+		r.Header.Get("HX-Request") != "true" ||
+		r.Header.Get("HX-Boosted") != "true" ||
+		r.Header.Get("HX-Target") != "main-content" ||
+		r.Header.Get("HX-History-Restore-Request") == "true" {
+		return false
+	}
+	for _, prefix := range []string{"/admin", "/api/", "/webhooks/", "/static/", "/routes/"} {
+		if strings.HasPrefix(r.URL.Path, prefix) {
+			return false
+		}
+	}
+	return true
+}
+
+// boostedRedirectWriter turns a redirect into HX-Redirect; see boostedPages.
+type boostedRedirectWriter struct {
+	http.ResponseWriter
+}
+
+func (w *boostedRedirectWriter) WriteHeader(status int) {
+	if status >= 300 && status < 400 {
+		if loc := w.Header().Get("Location"); loc != "" {
+			w.Header().Del("Location")
+			w.Header().Set("HX-Redirect", loc)
+			status = http.StatusOK
+		}
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *boostedRedirectWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }

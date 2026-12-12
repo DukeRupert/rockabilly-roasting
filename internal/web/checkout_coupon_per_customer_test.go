@@ -96,6 +96,15 @@ func TestLoadOrderAnalytics_Coupon(t *testing.T) {
 	got, err := d.loadOrderAnalytics(ctx, withCode)
 	require.NoError(t, err)
 	assert.Equal(t, f.code, got.Coupon)
+	assert.Equal(t, "one_time", got.OrderType)
+
+	// The purchase value is what the coffee sold for: subtotal after the
+	// discount, without tax and shipping.
+	var subtotal, discount, total int
+	require.NoError(t, testPool.QueryRow(ctx,
+		`SELECT subtotal, discount_total, total FROM orders WHERE number = $1`, withCode).Scan(&subtotal, &discount, &total))
+	require.Positive(t, discount, "the fixture's order carries a discount")
+	assert.Equal(t, subtotal-discount, got.ValueCents)
 
 	got, err = d.loadOrderAnalytics(ctx, without)
 	require.NoError(t, err)

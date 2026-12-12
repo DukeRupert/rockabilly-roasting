@@ -1535,7 +1535,14 @@ func (d *Deps) loadOrderAnalytics(ctx context.Context, orderNumber string) (*sto
 
 		analytics.TransactionID = order.Number
 		analytics.Currency = order.CurrencyCode
-		analytics.ValueCents = order.Total
+		// The value the ads are judged on is what the coffee sold for: the
+		// subtotal after the discount, without tax and shipping (ads-launch
+		// spec, tracking step 14).
+		analytics.ValueCents = order.Subtotal - order.DiscountTotal
+		analytics.OrderType = "one_time"
+		if app.IsSubscriptionSignupOrder(order.Metadata) {
+			analytics.OrderType = "subscription"
+		}
 		analytics.TaxCents = order.TaxTotal
 		analytics.ShippingCents = order.ShippingTotal
 		analytics.Items = items

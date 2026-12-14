@@ -70,6 +70,11 @@ func unassignedSets(allSets, assignedSets []domain.AttributeSet) []domain.Attrib
 	return result
 }
 
+// removeSetFormID names the standalone form a set's "Remove set" button submits.
+func removeSetFormID(setID string) string {
+	return "remove-set-" + setID
+}
+
 templ AttributesPanel(props AttributesPanelProps) {
 	<div id="attributes-panel">
 		<!-- Assigned sets & value entry -->
@@ -85,17 +90,10 @@ templ AttributesPanel(props AttributesPanelProps) {
 					<div class="border border-rr-border bg-rr-surface mb-4">
 						<div class="px-4 py-3 sm:px-6 flex items-center justify-between bg-rr-raised border-b border-rr-border">
 							<h4 class="text-sm font-semibold text-rr-heading">{ set.Name }</h4>
-							<form
-								method="post"
-								action={ templ.SafeURL(fmt.Sprintf("/admin/catalog/%s/attributes/remove", props.Product.ID)) }
-								hx-post={ fmt.Sprintf("/admin/catalog/%s/attributes/remove", props.Product.ID) }
-								hx-target="#attributes-panel"
-								hx-swap="outerHTML"
-								class="inline"
-							>
-								<input type="hidden" name="attribute_set_id" value={ set.ID.String() }/>
-								<button type="submit" class="text-xs text-rr-red hover:text-rr-red-lt">Remove set</button>
-							</form>
+							<!-- Submits its own form, rendered after the save form: a form nested
+							     in another is dropped by the HTML parser on a full page load, which
+							     left the save form unable to post anything. -->
+							<button type="submit" form={ removeSetFormID(set.ID.String()) } class="text-xs text-rr-red hover:text-rr-red-lt">Remove set</button>
 						</div>
 						<div class="px-4 py-4 sm:px-6 space-y-4">
 							for _, key := range set.Keys {
@@ -197,6 +195,19 @@ templ AttributesPanel(props AttributesPanelProps) {
 					</button>
 				</div>
 			</form>
+			for _, set := range props.AssignedSets {
+				<form
+					id={ removeSetFormID(set.ID.String()) }
+					method="post"
+					action={ templ.SafeURL(fmt.Sprintf("/admin/catalog/%s/attributes/remove", props.Product.ID)) }
+					hx-post={ fmt.Sprintf("/admin/catalog/%s/attributes/remove", props.Product.ID) }
+					hx-target="#attributes-panel"
+					hx-swap="outerHTML"
+					class="hidden"
+				>
+					<input type="hidden" name="attribute_set_id" value={ set.ID.String() }/>
+				</form>
+			}
 		} else {
 			<div class="border border-dashed border-rr-border p-8 text-center mb-4">
 				<h3 class="text-sm font-semibold text-rr-heading">No attribute sets assigned</h3>

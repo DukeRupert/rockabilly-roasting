@@ -101,26 +101,23 @@ The Subscriptions page shows all of your coffee subscriptions. For a full guide 
 
 ### What You See
 
-Each subscription card displays:
+Coffees that ship together sit under one heading with the ship date and the address (street and city), and a **Change address** link. Each coffee's card shows:
 
-- **Plan name** and delivery frequency (e.g., "Every 30 Days -- Monthly")
-- **Quantity** per delivery
-- **Status badge:**
-  - **Active** (teal) -- Your subscription is running normally
-  - **Paused** (amber) -- Deliveries are on hold
-  - **Cancelled** (gray) -- The subscription has ended
-  - **Past Due** (red) -- A payment issue needs attention
-  - **On Hold** (amber) -- The subscription has been placed on hold by staff
-  - **Expired** (gray) -- The subscription has reached the end of its term
+- The coffee, its grind and size
+- How often it comes, how many bags, and the price per shipment
+- A status badge: **Active**, **Paused**, **Past due**, **Cancelled** or **Expired**
 
-Note: Status badges display lowercase values as stored in the system (e.g., "active", "paused", "past_due") rather than formatted labels.
-- **Next order date** (for active subscriptions)
+Paused coffees are listed under **Not shipping right now**.
 
 ### Actions You Can Take
 
+- **Skip next shipment** -- Push the next one back a cycle. The confirm names the date you skip and the date it ships instead; **Pick a different date** lets you choose your own.
+- **Change** -- Switch grind or size, how many bags, or how often.
 - **Pause** -- Temporarily stop deliveries. Click Pause, then confirm.
 - **Resume** -- Restart a paused subscription. Click Resume, then confirm. Your next order goes out on the next roasting run. The card names that date before you commit; if the page has been open a while, check the date on the card afterwards, which is the one we booked.
 - **Cancel** -- Permanently end the subscription. Click Cancel, then confirm.
+
+After each one, the page confirms what happened, with the next shipment date where there is one.
 
 If you do not have any subscriptions yet, you will see a link to browse available subscription plans.
 

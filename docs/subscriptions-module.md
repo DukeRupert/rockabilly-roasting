@@ -86,7 +86,9 @@ means this one only.
   show as one box from the first deploy; nothing was backfilled.
 - **Skip does not drag.** Skipping or pausing one subscription leaves its
   box-mates where they are; it simply moves to another box. The customer is told
-  what separate days cost (below) and offered a whole-box action instead.
+  what separate days cost (below) and offered a whole-box action instead. The
+  card's skip confirm says so before the skip, too, when the box holds others.
+  A one-item box shows no whole-box skip or pause: the card's own do the same.
 - **Whole-box skip is by date only.** Skipping a number of shipments walks each
   member's own cadence, so a weekly and a four-weekly that coincide today would
   land on different days — the box split by the action meant to keep it whole.

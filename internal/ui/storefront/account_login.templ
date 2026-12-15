@@ -15,13 +15,6 @@ templ AccountLoginContent(props AccountLoginProps) {
 		<!-- Paper grain overlay -->
 		<div class="absolute inset-0 opacity-[0.05] pointer-events-none" style="background-image: radial-gradient(circle, rgba(14,13,12,0.6) 1px, transparent 1px); background-size: 3px 3px;"></div>
 		<div class="relative mx-auto max-w-md lg:max-w-xl w-full px-6 sm:px-10 lg:px-14 py-14 sm:py-20">
-			<!-- Daily Grind migration notice (temporary — remove ~2026-09-24) -->
-			<aside class="mb-6 border border-ink/40 bg-paper-warm px-4 py-3" role="note" aria-label="Daily Grind member notice">
-				<p class="font-oswald text-ink text-xs leading-relaxed" style="letter-spacing:0.02em;">
-					<span class="font-bold uppercase" style="letter-spacing:0.14em;">Daily Grind:</span>
-					only subscribers active on <span class="font-bold whitespace-nowrap">March 24, 2026</span> carried over. Everyone else, place an order &mdash; checkout creates your account.
-				</p>
-			</aside>
 			<!-- Page heading -->
 			<div class="text-center mb-8">
 				<p class="font-oswald text-chrome-deep text-xs font-semibold" style="letter-spacing:0.24em; text-transform:uppercase;">
@@ -31,9 +24,6 @@ templ AccountLoginContent(props AccountLoginProps) {
 					Sign
 					<span class="font-script text-rust normal-case inline-block align-baseline" style="font-size:1.1em; letter-spacing:0;">in.</span>
 				</h1>
-				<p class="font-oswald text-ink-soft text-sm mt-3 max-w-xs mx-auto leading-relaxed">
-					Enter your email. Add your password to sign in directly, or leave it blank and we'll email you a one-tap link.
-				</p>
 			</div>
 			<!-- Card -->
 			<div class="border-2 border-ink bg-cream-hi shadow-stamp p-6 sm:p-8">
@@ -70,7 +60,7 @@ templ AccountLoginContent(props AccountLoginProps) {
 							/>
 						</div>
 						<div>
-							<label for="password" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Password</label>
+							<label for="password" class="font-oswald font-bold text-ink text-[11px] mb-2 block" style="letter-spacing:0.2em; text-transform:uppercase;">Password (optional)</label>
 							<input
 								type="password"
 								name="password"

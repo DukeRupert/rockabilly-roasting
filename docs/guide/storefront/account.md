@@ -6,15 +6,17 @@ Your Rockabilly Roasting account gives you access to your order history, subscri
 
 ## Signing In
 
-Rockabilly Roasting uses **magic link** sign-in for retail customers. There is no password to create or remember.
+Rockabilly Roasting signs retail customers in with a **magic link** by email. A password is optional: set one on the **Security** page if you'd rather type it.
 
 ### How Magic Link Login Works
 
 1. Go to the **Sign In** page (click "Sign In" in the site header, or visit `/account/login`).
-2. Enter the email address associated with your account.
-3. Click **Send sign-in link**.
+2. Enter the email address associated with your account. Leave **Password (optional)** blank.
+3. Click **Sign in**.
 4. Check your email inbox. You will receive a message with a sign-in link.
 5. Click the link in the email. You are now signed in and taken to your account.
+
+If you have set a password, enter it in step 2 and you are signed in straight away.
 
 A few things to keep in mind:
 
@@ -34,12 +36,13 @@ A few things to keep in mind:
 
 ## Navigating Your Account
 
-Once signed in, your account has four sections accessible from the sidebar (on desktop) or the navigation pills at the top (on mobile):
+Once signed in, you land on your subscriptions if you have any, or your orders if you don't. Your account has five sections, in the sidebar (on desktop) or the navigation pills at the top (on mobile):
 
-- **Settings** -- Update your name and email
-- **Orders** -- View your order history
 - **Subscriptions** -- Manage your coffee subscriptions
+- **Orders** -- View your order history
 - **Addresses** -- Add, edit, and manage shipping addresses
+- **Settings** -- Update your name and email
+- **Security** -- Set or change a password
 
 ---
 

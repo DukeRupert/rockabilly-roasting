@@ -301,6 +301,8 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 	var followOnSubscribers int
 	var followOnSeasonal bool
 	var pickRules map[uuid.UUID]domain.PickRule
+	var roastedAs map[uuid.UUID]uuid.UUID
+	var roastedAsChoices []admin.WhiteLabelBaseOption
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
@@ -421,7 +423,26 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 				return txErr
 			}
 			pickRules, txErr = d.DealersChoiceService.ListRulesByProduct(ctx, tx, id)
-			return txErr
+			if txErr != nil {
+				return txErr
+			}
+			// "Roasted as": which coffee each variant is a bag of, and the
+			// coffees it may be pointed at (every active product but this one).
+			roastedAs, txErr = d.CatalogService.ListVariantRoastedAs(ctx, tx, id)
+			if txErr != nil {
+				return txErr
+			}
+			active := domain.ProductStatusActive
+			coffees, cErr := d.CatalogService.ListProducts(ctx, tx, store.ProductFilter{Status: &active, Limit: 500})
+			if cErr != nil {
+				return cErr
+			}
+			for _, c := range coffees {
+				if c.ID != id {
+					roastedAsChoices = append(roastedAsChoices, admin.WhiteLabelBaseOption{ID: c.ID, Title: c.Title})
+				}
+			}
+			return nil
 
 		case "pricing":
 			// The pricing tab shows base and every price list side by side, so it
@@ -510,6 +531,8 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 		FollowOnSeasonal:      followOnSeasonal,
 		WhiteLabelChildren:    whiteLabelChildren,
 		PickRules:             pickRules,
+		RoastedAs:             roastedAs,
+		RoastedAsChoices:      roastedAsChoices,
 	}
 
 	// htmx request (sidebar nav or tab click via hx-boost): return page content
@@ -900,6 +923,44 @@ func (d *Deps) handleAdminProductFollowOn(w http.ResponseWriter, r *http.Request
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("/admin/catalog/%s?flash=Follow-on+coffee+updated", id), http.StatusSeeOther)
+}
+
+// handleAdminVariantRoastedAs links a variant to the coffee it is a bag of, or
+// with an empty choice makes it roast as its own product again. Only the roast
+// forecast reads the link.
+func (d *Deps) handleAdminVariantRoastedAs(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	productID, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	variantID, err := uuid.Parse(r.PathValue("variantID"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	var coffee *uuid.UUID
+	if raw := r.PostFormValue("roasted_as_product_id"); raw != "" {
+		parsed, pErr := uuid.Parse(raw)
+		if pErr != nil {
+			Error(w, r, app.ErrProductNotFound)
+			return
+		}
+		coffee = &parsed
+	}
+
+	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		return d.CatalogService.SetVariantRoastedAs(ctx, tx, productID, variantID, coffee, staffActor(r))
+	})
+	if err != nil {
+		Error(w, r, err)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/admin/catalog/%s?tab=variants&flash=Roasted-as+coffee+saved", productID), http.StatusSeeOther)
 }
 
 // handleAdminProductVisibilityUpdate sets a product's visibility tier and, when the tier

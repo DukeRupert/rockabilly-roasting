@@ -309,7 +309,9 @@ func mapError(err error) (int, string) {
 		return http.StatusConflict, err.Error()
 
 	case errors.Is(err, app.ErrFollowOnSelf),
-		errors.Is(err, app.ErrFollowOnNotSeasonal):
+		errors.Is(err, app.ErrFollowOnNotSeasonal),
+		errors.Is(err, app.ErrRoastedAsSelf),
+		errors.Is(err, app.ErrRoastedAsArchived):
 		return http.StatusBadRequest, err.Error()
 
 	case errors.Is(err, app.ErrNotWhiteLabelProduct):

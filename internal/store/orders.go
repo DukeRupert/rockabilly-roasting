@@ -1100,13 +1100,19 @@ func (s *OrderStore) TopProducts(ctx context.Context, tx pgx.Tx, from, to time.T
 // (single and batched) stamp metadata.subscription_renewal, so that flag is the
 // test; signup orders carry no such flag and stay in.
 //
+// Sales roll up by the coffee in the bag, not the product sold: a variant
+// linked in variant_roasted_as (a Retail 12oz Bag of Chop Top) counts as that
+// coffee, and a white-label product counts as its base coffee. Anything else
+// is its own coffee. ForecastRenewals resolves the same way, so the two merge
+// line for line.
+//
 // Ordered heaviest first, like ForecastRenewals, though the caller re-sorts
 // once renewals are merged in.
 func (s *OrderStore) SalesRunRate(ctx context.Context, tx pgx.Tx, from, to time.Time) (_ []domain.SalesRunRateLine, err error) {
 	defer trackQuery(s.metrics, "orders.sales_run_rate", time.Now(), &err)
 
 	const query = `
-		SELECT p.id, p.title,
+		SELECT c.id, c.title,
 		       COALESCE(SUM(li.quantity) FILTER (WHERE o.channel = 'wholesale'), 0)::int                               AS wholesale_units,
 		       COALESCE(SUM(li.quantity * COALESCE(v.weight_grams, 0)) FILTER (WHERE o.channel = 'wholesale'), 0)::int AS wholesale_grams,
 		       COALESCE(SUM(li.quantity) FILTER (WHERE o.channel = 'retail'), 0)::int                                  AS retail_units,
@@ -1116,13 +1122,17 @@ func (s *OrderStore) SalesRunRate(ctx context.Context, tx pgx.Tx, from, to time.
 		JOIN orders   o ON o.id = li.order_id
 		JOIN variants v ON v.id = li.variant_id
 		JOIN products p ON p.id = v.product_id
+		LEFT JOIN variant_roasted_as ra ON ra.variant_id = v.id
+		LEFT JOIN products wl ON p.metadata->>'source' = 'white_label_onboarding'
+		                     AND wl.id::text = p.metadata->>'base_product_id'
+		JOIN products c ON c.id = COALESCE(ra.product_id, wl.id, p.id)
 		WHERE o.placed_at >= $1
 		  AND o.placed_at <  $2
 		  AND o.status NOT IN ('cancelled', 'refunded')
 		  AND NOT (o.status = 'pending' AND o.payment_status = 'awaiting')
 		  AND NOT (o.metadata @> '{"subscription_renewal": true}'::jsonb)
-		GROUP BY p.id, p.title
-		ORDER BY SUM(li.quantity * COALESCE(v.weight_grams, 0)) DESC, p.title ASC`
+		GROUP BY c.id, c.title
+		ORDER BY SUM(li.quantity * COALESCE(v.weight_grams, 0)) DESC, c.title ASC`
 
 	rows, err := tx.Query(ctx, query, from, to)
 	if err != nil {

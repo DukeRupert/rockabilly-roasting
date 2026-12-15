@@ -18,6 +18,8 @@ import (
 	"github.com/dukerupert/hiri/internal/platform/logging"
 	mediapkg "github.com/dukerupert/hiri/internal/platform/media"
 	"github.com/dukerupert/hiri/internal/store"
+	"github.com/dukerupert/hiri/internal/ui/components/toast"
+	"github.com/dukerupert/hiri/internal/ui/layouts"
 	"github.com/dukerupert/hiri/internal/ui/storefront"
 )
 
@@ -345,6 +347,7 @@ func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request
 		thumbs := map[uuid.UUID]string{}
 
 		rows = make([]storefront.AccountSubscriptionRow, 0, len(subs))
+		now := time.Now()
 		for i := range subs {
 			sub := subs[i]
 			row := storefront.AccountSubscriptionRow{Subscription: sub, ShipTo: shipTo[sub.ShippingAddressID]}
@@ -412,6 +415,13 @@ func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request
 			if label, lErr := d.CatalogService.VariantLabel(ctx, tx, variant.ID); lErr == nil {
 				row.VariantLabel = label
 			}
+			// The date the skip confirm quotes, from the service's own
+			// arithmetic, so it is the date the skip then sets.
+			if row.Plan != nil {
+				if to, ok := d.SubscriptionService.SkipOrderDate(sub, *row.Plan, 1, now); ok {
+					row.SkipNextTo = to
+				}
+			}
 
 			rows = append(rows, row)
 		}
@@ -443,11 +453,49 @@ func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request
 	props.ResumeOrderOn = d.SubscriptionService.ResumeOrderDate(time.Now())
 	props.Referral = d.accountReferral(ctx, customer)
 
+	// What the last action did, when it redirected here to say so. The key
+	// maps to fixed copy; the subscription is looked up in this customer's
+	// own rows, so another's id finds nothing.
+	notice, hasNotice := storefront.SubscriptionOutcomeMessage(
+		r.URL.Query().Get("done"), subscriptionInRows(rows, r.URL.Query().Get("sub")), d.MerchantTZ)
+
+	// Said as a toast whenever htmx asked, which after an action is always:
+	// the forms are boosted, so the page they redirect to comes back as a
+	// boosted page load. Not a line at the top, because the list keeps the
+	// reader's scroll after a save and the top is out of view; the toast
+	// region is a live region already on the page, so it is announced. The
+	// address bar drops the key, so a reload does not say it again. A history
+	// restore applies no out-of-band swaps, so it gets the line instead.
+	toastIt := hasNotice && hxRequest(r) && !layouts.HistoryRestore(ctx)
+	w.Header().Set("Vary", "HX-Request")
+	if toastIt {
+		w.Header().Set("HX-Push-Url", "/account/subscriptions")
+	} else if hasNotice {
+		props.Notice = notice
+	}
 	if IsHTMX(r) {
 		storefront.AccountSubscriptionsContent(props).Render(ctx, w) //nolint:errcheck
-		return
+	} else {
+		storefront.AccountSubscriptionsPage(props).Render(ctx, w) //nolint:errcheck
 	}
-	storefront.AccountSubscriptionsPage(props).Render(ctx, w) //nolint:errcheck
+	if toastIt {
+		toast.Toast(toast.VariantSuccess, notice).Render(ctx, w) //nolint:errcheck
+	}
+}
+
+// subscriptionInRows finds the subscription an outcome names among the
+// customer's own rows. nil when the id is missing, malformed or not theirs.
+func subscriptionInRows(rows []storefront.AccountSubscriptionRow, id string) *domain.Subscription {
+	want, err := uuid.Parse(id)
+	if err != nil {
+		return nil
+	}
+	for i := range rows {
+		if rows[i].Subscription.ID == want {
+			return &rows[i].Subscription
+		}
+	}
+	return nil
 }
 
 func (d *Deps) handleAccountSubscriptionPause(w http.ResponseWriter, r *http.Request) {
@@ -475,7 +523,7 @@ func (d *Deps) handleAccountSubscriptionPause(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomePaused, id), http.StatusSeeOther)
 }
 
 func (d *Deps) handleAccountSubscriptionResume(w http.ResponseWriter, r *http.Request) {
@@ -503,7 +551,7 @@ func (d *Deps) handleAccountSubscriptionResume(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeResumed, id), http.StatusSeeOther)
 }
 
 // enqueueResumeEmail queues the customer's resume notification in the same
@@ -536,6 +584,7 @@ func (d *Deps) handleAccountSubscriptionRetry(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	retried := false
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		sub, txErr := d.SubscriptionService.GetSubscriptionByCustomer(ctx, tx, id, customer.ID)
 		if txErr != nil {
@@ -562,9 +611,10 @@ func (d *Deps) handleAccountSubscriptionRetry(w http.ResponseWriter, r *http.Req
 			// the redirect below tells them the same thing either way. Logged
 			// because "I clicked retry and nothing happened" is otherwise
 			// unanswerable from support's side.
-			d.Logger.Info("customer renewal retry rode on an existing attempt",
+			logging.FromContext(ctx).InfoContext(ctx, "customer renewal retry rode on an existing attempt",
 				"subscription_id", sub.ID, "customer_id", customer.ID)
 		}
+		retried = true
 		return nil
 	})
 	if err != nil {
@@ -572,7 +622,11 @@ func (d *Deps) handleAccountSubscriptionRetry(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	if !retried {
+		http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeRetried, id), http.StatusSeeOther)
 }
 
 // handleAccountBillingPortal opens a Stripe-hosted Billing Portal session for
@@ -633,7 +687,7 @@ func (d *Deps) handleAccountSubscriptionCancel(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeCancelled, id), http.StatusSeeOther)
 }
 
 // --- Addresses ---

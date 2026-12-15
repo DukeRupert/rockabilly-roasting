@@ -14,6 +14,7 @@ import (
 	"github.com/dukerupert/hiri/internal/jobs"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/store"
+	"github.com/dukerupert/hiri/internal/ui/storefront"
 )
 
 // parseSkipForm reads a skip request off a submitted form. Two shapes are
@@ -22,19 +23,15 @@ import (
 // timezone so "September 3rd" means the roastery's September 3rd, not UTC's.
 // Range checks live in the service — this only turns strings into values.
 func parseSkipForm(r *http.Request, tz *time.Location) (app.SkipSubscriptionParams, error) {
-	if err := r.ParseForm(); err != nil {
-		return app.SkipSubscriptionParams{}, err
-	}
-
-	switch r.FormValue("skip_mode") {
+	switch r.PostFormValue("skip_mode") {
 	case "date":
-		day, err := time.ParseInLocation("2006-01-02", r.FormValue("resume_on"), tz)
+		day, err := time.ParseInLocation("2006-01-02", r.PostFormValue("resume_on"), tz)
 		if err != nil {
 			return app.SkipSubscriptionParams{}, app.ErrSkipDateOutOfRange
 		}
 		return app.SkipSubscriptionParams{ResumeOn: &day}, nil
 	case "intervals":
-		n, err := strconv.Atoi(r.FormValue("intervals"))
+		n, err := strconv.Atoi(r.PostFormValue("intervals"))
 		if err != nil || n < 1 {
 			return app.SkipSubscriptionParams{}, app.ErrSkipIntervalsOutOfRange
 		}
@@ -79,7 +76,7 @@ func (d *Deps) handleAccountSubscriptionSkip(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeSkipped, id), http.StatusSeeOther)
 }
 
 // handleAdminSubscriptionSkip is the staff counterpart, for when a customer
@@ -151,7 +148,7 @@ func (d *Deps) handleAccountSubscriptionUndoSkip(w http.ResponseWriter, r *http.
 		return
 	}
 
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeSkipUndone, id), http.StatusSeeOther)
 }
 
 // handleAdminSubscriptionUndoSkip lets staff take back a skip they just made.

@@ -60,6 +60,7 @@ func BuildAccountSubscriptionsProps(customer *domain.Customer, rows []AccountSub
 			row := byID[m.Subscription.ID]
 			row.ShipsSeparately = m.ShipsSeparately
 			row.InBox = true
+			row.BoxSize = len(box.Members)
 			if b.ShipTo == nil {
 				b.ShipTo = row.ShipTo
 			}

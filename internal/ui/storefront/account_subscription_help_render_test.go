@@ -38,11 +38,13 @@ func TestAccountSubscriptions_HelpNamesWhatTheCustomerCanChange(t *testing.T) {
 		f.row(f.weekly, f.run, domain.SubscriptionStatusActive, "Coffee"),
 	})
 
+	// The cards explain their own buttons now. The help is left with what the
+	// page cannot show: what cancelling means, moving, switching coffees, and
+	// who to ask.
 	help := helpSection(t, html)
-	for _, want := range []string{"Change", "Add a coffee", "Skip", "Pause", "Resume", "Cancel", "Update payment method", "grind or size"} {
-		assert.Contains(t, help, want)
-	}
+	assert.Contains(t, help, "can't be restarted", "cancel is for good")
 	assert.Contains(t, help, `href="/account/addresses"`, "a move is an address edit")
+	assert.Contains(t, help, "<strong>Add a coffee</strong>", "a switch is add, then cancel")
 	assert.Contains(t, help, `href="mailto:info@rockabillyroasting.com"`, "what they cannot change, the shop can")
 }
 

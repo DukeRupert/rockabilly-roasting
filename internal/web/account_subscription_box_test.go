@@ -135,7 +135,11 @@ func TestAccountSubscriptionBoxSkip(t *testing.T) {
 
 		w := postBoxForm(t, d, d.handleAccountSubscriptionBoxSkip, "/account/subscriptions/box/skip", f.form(resume), f.customer)
 		require.Equal(t, http.StatusSeeOther, w.Code, w.Body.String())
-		assert.Equal(t, "/account/subscriptions", w.Header().Get("Location"))
+		// Says what it did, naming one of the box's members for the date.
+		assert.Contains(t, []string{
+			"/account/subscriptions?done=box-skipped&sub=" + f.subs[0].ID.String(),
+			"/account/subscriptions?done=box-skipped&sub=" + f.subs[1].ID.String(),
+		}, w.Header().Get("Location"))
 
 		a, b := nextOrderOf(t, f.subs[0].ID), nextOrderOf(t, f.subs[1].ID)
 		assert.True(t, a.NextOrderAt.Equal(b.NextOrderAt), "still one box")

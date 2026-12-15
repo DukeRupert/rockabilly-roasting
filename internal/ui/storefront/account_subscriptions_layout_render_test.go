@@ -160,7 +160,7 @@ func TestAccountSubscriptions_CardActions(t *testing.T) {
 	// Active card order: Skip, Change, Pause, Cancel. Change shows only with
 	// something to change to, so look at the three that always render.
 	active := html[strings.Index(html, "Coffee</h3>"):strings.Index(html, "Tea</h3>")]
-	skip := strings.Index(active, "Skip a shipment")
+	skip := strings.Index(active, "Skip next shipment")
 	pause := strings.Index(active, ">Pause</button>")
 	cancel := strings.Index(active, ">Cancel</button>")
 	require.Positive(t, skip)

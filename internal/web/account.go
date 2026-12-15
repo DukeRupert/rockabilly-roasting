@@ -289,6 +289,30 @@ func (d *Deps) handleAccountOrderShow(w http.ResponseWriter, r *http.Request) {
 
 // --- Subscriptions ---
 
+// handleAccountHome sends /account/ to the page the customer most likely came
+// for: their subscriptions if they have any, in any status, otherwise their
+// orders.
+func (d *Deps) handleAccountHome(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	customer, _ := auth.CustomerFromContext(ctx)
+
+	var subscriber bool
+	err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		subs, txErr := d.SubscriptionService.ListSubscriptionsByCustomer(ctx, tx, customer.ID)
+		subscriber = len(subs) > 0
+		return txErr
+	})
+	if err != nil {
+		Error(w, r, err)
+		return
+	}
+	if subscriber {
+		http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/account/orders", http.StatusSeeOther)
+}
+
 func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	customer, _ := auth.CustomerFromContext(ctx)
@@ -303,6 +327,19 @@ func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request
 			return txErr
 		}
 
+		// Where each one ships, for the box heading and the paused cards.
+		// Scoped to the customer: an address that is not theirs is not shown.
+		shipTo := map[uuid.UUID]*domain.Address{}
+		if len(subs) > 0 {
+			addrs, aErr := d.CustomerService.ListAddresses(ctx, tx, customer.ID)
+			if aErr != nil {
+				return aErr
+			}
+			for i := range addrs {
+				shipTo[addrs[i].ID] = &addrs[i]
+			}
+		}
+
 		plans := map[uuid.UUID]*domain.SubscriptionPlan{}
 		products := map[uuid.UUID]*domain.Product{}
 		thumbs := map[uuid.UUID]string{}
@@ -310,7 +347,7 @@ func (d *Deps) handleAccountSubscriptions(w http.ResponseWriter, r *http.Request
 		rows = make([]storefront.AccountSubscriptionRow, 0, len(subs))
 		for i := range subs {
 			sub := subs[i]
-			row := storefront.AccountSubscriptionRow{Subscription: sub}
+			row := storefront.AccountSubscriptionRow{Subscription: sub, ShipTo: shipTo[sub.ShippingAddressID]}
 
 			if plan, ok := plans[sub.PlanID]; ok {
 				row.Plan = plan

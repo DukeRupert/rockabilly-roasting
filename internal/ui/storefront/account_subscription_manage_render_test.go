@@ -122,8 +122,10 @@ func TestAccountSubscriptions_AddACoffee(t *testing.T) {
 func TestAccountSubscriptions_SavingDoesNotScrollToTheTop(t *testing.T) {
 	f := newBoxPageFixture(t)
 	decaf := []SubscriptionChoice{{VariantID: uuid.New(), ProductID: uuid.New(), ProductTitle: "Decaf", BasePrice: 1900}}
+	// Two in the box: a one-item box offers no whole-box skip.
 	html := renderWithChoices(t, f, []AccountSubscriptionRow{
 		f.row(f.month, f.run, domain.SubscriptionStatusActive, "Coffee"),
+		f.row(f.month, f.run, domain.SubscriptionStatusActive, "Tea"),
 	}, decaf)
 
 	list := strings.Index(html, `hx-swap="innerHTML show:none"`)

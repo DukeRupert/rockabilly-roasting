@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/dukerupert/hiri/internal/domain"
@@ -167,45 +168,78 @@ func urgentGroupTotal(groups []UrgentOrderGroup) int {
 	return n
 }
 
-// RenewalForecastProps backs the roast-forecast card: which coffees upcoming
-// subscription renewals will call for, and how much of each.
+// RoastForecastProps backs the roast-forecast card: how much of each coffee
+// to roast for the window ahead, across every channel.
 //
-// This is the only forward-looking number on the dashboard. Everything else
-// reports what already happened; this one is actionable precisely because it
-// isn't history — every active subscription already carries the date it bills,
-// so the week's roast is knowable before the orders exist.
-type RenewalForecastProps struct {
-	Days  int // 7, 14, or 30
-	Lines []domain.RenewalForecastLine
+// This is the only forward-looking number on the dashboard. Renewals are known
+// exactly (every active subscription carries the date it bills); wholesale and
+// one-off retail are the same number of days just gone, read forward as a run
+// rate; and a fixed share of retail covers counter sales the site never sees.
+type RoastForecastProps struct {
+	Days       int // 7, 14, or 30
+	InStorePct int // the in-store allowance, as a percent of retail
+	Lines      []domain.RoastForecastLine
 }
 
-// totalGrams is the whole window's green requirement.
-func (p RenewalForecastProps) totalGrams() int {
+func (p RoastForecastProps) sum(f func(domain.RoastForecastLine) int) int {
 	total := 0
 	for _, l := range p.Lines {
-		total += l.WeightGrams
+		total += f(l)
 	}
 	return total
 }
 
-// totalSubscriptions is how many renewals the window covers.
-func (p RenewalForecastProps) totalSubscriptions() int {
-	total := 0
-	for _, l := range p.Lines {
-		total += l.Subscriptions
-	}
-	return total
+// totalGrams is the whole window's roast: the sum of the lines, so the headline
+// and the breakdown can never disagree.
+func (p RoastForecastProps) totalGrams() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.TotalGrams })
+}
+
+func (p RoastForecastProps) wholesaleGrams() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.WholesaleGrams })
+}
+
+// retailGrams is renewals due plus the one-off retail run rate.
+func (p RoastForecastProps) retailGrams() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.RenewalGrams + l.RetailGrams })
+}
+
+func (p RoastForecastProps) renewalGrams() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.RenewalGrams })
+}
+
+func (p RoastForecastProps) inStoreGrams() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.InStoreGrams })
+}
+
+func (p RoastForecastProps) totalRenewals() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.Renewals })
 }
 
 // missingWeightUnits counts bags the weight total could not account for. Any
 // non-zero value makes the headline poundage an undercount, and the card says
 // so — a roast plan that is quietly short is worse than one that flags itself.
-func (p RenewalForecastProps) missingWeightUnits() int {
-	total := 0
-	for _, l := range p.Lines {
-		total += l.UnitsMissingWeight
+func (p RoastForecastProps) missingWeightUnits() int {
+	return p.sum(func(l domain.RoastForecastLine) int { return l.UnitsMissingWeight })
+}
+
+// roastLineDetail is the small print under one coffee: where its pounds come
+// from, naming only the channels that contribute.
+func roastLineDetail(l domain.RoastForecastLine) string {
+	var parts []string
+	if l.WholesaleGrams > 0 {
+		parts = append(parts, formatLoadPounds(l.WholesaleGrams)+" wholesale")
 	}
-	return total
+	if retail := l.RenewalGrams + l.RetailGrams; retail > 0 {
+		parts = append(parts, formatLoadPounds(retail)+" retail")
+	}
+	if l.InStoreGrams > 0 {
+		parts = append(parts, formatLoadPounds(l.InStoreGrams)+" in-store")
+	}
+	if len(parts) == 0 {
+		return "no weight set"
+	}
+	return strings.Join(parts, " · ")
 }
 
 type DashboardProps struct {
@@ -289,10 +323,10 @@ type DashboardProps struct {
 	TopProducts     []charts.LabeledValue // top 5 by selected metric, last 30 days
 	TopBy           string                // "units" (default) or "weight"
 
-	// Renewals is the roast forecast: what upcoming subscription renewals will
-	// need, by coffee. Lives above the analytics charts because it is work to
+	// Roast is the roast forecast: how much of each coffee to roast for the
+	// window ahead. Lives above the analytics charts because it is work to
 	// plan, not a trend to read.
-	Renewals RenewalForecastProps
+	Roast RoastForecastProps
 
 	// Merchant local timezone for date display.
 	MerchantTZ *time.Location
@@ -521,7 +555,7 @@ templ DashboardContent(props DashboardProps) {
 	<div class="mt-12">
 		<p class="label-font text-rr-muted">Coming up</p>
 		<div class="mt-4">
-			@RenewalForecastCard(props.Renewals)
+			@RoastForecastCard(props.Roast)
 		</div>
 	</div>
 	<!-- Analytics zone: trend reporting, demoted below the day's work. -->
@@ -953,13 +987,14 @@ func pickupWaitDetail(oldest, now time.Time) string {
 	return fmt.Sprintf("Oldest was ready %d day%s ago — coffee is going stale.", days, pluralS(days))
 }
 
-// RenewalForecastCard answers "what do we need to roast." The headline is total
-// pounds, because that is the number a roaster plans around; the per-coffee
-// breakdown underneath is what actually goes on the schedule.
+// RoastForecastCard answers "what do we need to roast." The headline is total
+// pounds, because that is the number a roaster plans around; under it, the
+// three sources that make it up (so the roaster can check the sum by hand), and
+// then the per-coffee lines that actually go on the schedule.
 //
 // htmx swaps the whole card on the window toggle, so #renewal-forecast-card is
 // the stable target — same pattern as the analytics cards.
-templ RenewalForecastCard(props RenewalForecastProps) {
+templ RoastForecastCard(props RoastForecastProps) {
 	<div id="renewal-forecast-card" class="border border-rr-border bg-rr-surface px-6 py-5">
 		<div class="flex items-baseline justify-between gap-3">
 			<p class="label-font text-rr-muted">{ fmt.Sprintf("Roast forecast · next %d days", props.Days) }</p>
@@ -970,28 +1005,41 @@ templ RenewalForecastCard(props RenewalForecastProps) {
 			</div>
 		</div>
 		if len(props.Lines) == 0 {
-			<p class="mt-3 text-sm text-rr-muted">No subscription renewals due in this window.</p>
+			<p class="mt-3 text-sm text-rr-muted">{ fmt.Sprintf("No renewals due, and nothing sold in the last %d days.", props.Days) }</p>
 		} else {
 			<div class="mt-3 flex items-baseline gap-3 flex-wrap">
 				<p class="text-2xl font-bold tabular-nums text-rr-heading">
 					{ formatLoadPounds(props.totalGrams()) }
 					<span class="text-sm font-semibold text-rr-muted">lb</span>
 				</p>
-				<span class="text-xs text-rr-muted">
-					{ fmt.Sprintf("across %d renewal%s", props.totalSubscriptions(), pluralS(props.totalSubscriptions())) }
-				</span>
+				<span class="text-xs text-rr-muted">to roast</span>
 			</div>
+			<dl class="mt-3 grid grid-cols-3 gap-3 text-xs">
+				<div>
+					<dt class="text-rr-muted">Wholesale</dt>
+					<dd class="font-semibold tabular-nums text-rr-heading">{ formatLoadPounds(props.wholesaleGrams()) } lb</dd>
+				</div>
+				<div>
+					<dt class="text-rr-muted">Retail</dt>
+					<dd class="font-semibold tabular-nums text-rr-heading">{ formatLoadPounds(props.retailGrams()) } lb</dd>
+					<dd class="text-rr-muted">
+						{ fmt.Sprintf("%s lb from %d renewal%s", formatLoadPounds(props.renewalGrams()), props.totalRenewals(), pluralS(props.totalRenewals())) }
+					</dd>
+				</div>
+				<div>
+					<dt class="text-rr-muted">{ fmt.Sprintf("In-store +%d%%", props.InStorePct) }</dt>
+					<dd class="font-semibold tabular-nums text-rr-heading">{ formatLoadPounds(props.inStoreGrams()) } lb</dd>
+				</div>
+			</dl>
 			<div class="mt-4 divide-y divide-rr-border border-t border-rr-border">
 				for _, line := range props.Lines {
 					<div class="flex items-baseline justify-between gap-4 py-2">
 						<div class="min-w-0">
 							<p class="truncate text-sm font-semibold text-rr-heading">{ line.Title }</p>
-							<p class="text-xs text-rr-muted">
-								{ fmt.Sprintf("%d bag%s · %d subscription%s", line.Units, pluralS(line.Units), line.Subscriptions, pluralS(line.Subscriptions)) }
-							</p>
+							<p class="text-xs text-rr-muted">{ roastLineDetail(line) }</p>
 						</div>
 						<p class="shrink-0 text-sm font-semibold tabular-nums text-rr-heading">
-							{ formatLoadPounds(line.WeightGrams) }
+							{ formatLoadPounds(line.TotalGrams) }
 							<span class="text-xs font-normal text-rr-muted">lb</span>
 						</p>
 					</div>
@@ -1002,7 +1050,9 @@ templ RenewalForecastCard(props RenewalForecastProps) {
 					{ fmt.Sprintf("%d bag%s have no weight set — the total above is short by that much.", props.missingWeightUnits(), pluralS(props.missingWeightUnits())) }
 				</p>
 			}
-			<p class="mt-3 text-xs text-rr-muted">Active subscriptions only. Paused, cancelled and past-due renewals are excluded.</p>
+			<p class="mt-3 text-xs text-rr-muted">
+				{ fmt.Sprintf("Wholesale and one-off retail are the last %d days' sales, read forward. Renewals are active subscriptions due in the window (paused, cancelled and past-due left out). In-store adds %d%% of retail for counter sales the site doesn't see.", props.Days, props.InStorePct) }
+			</p>
 		}
 	</div>
 }

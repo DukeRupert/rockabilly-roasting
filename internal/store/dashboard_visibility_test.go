@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/testutil"
 )
@@ -248,4 +249,78 @@ func TestForecastRenewalsFlagsMissingWeight(t *testing.T) {
 	assert.Equal(t, 4, lines[0].Units)
 	assert.Zero(t, lines[0].WeightGrams, "no weight to add")
 	assert.Equal(t, 4, lines[0].UnitsMissingWeight, "and the shortfall says so")
+}
+
+// orderWithLine writes an order and one line item, which is all the run-rate
+// query reads: channel, status, placed_at, metadata, variant and quantity.
+func orderWithLine(t *testing.T, tx pgx.Tx, customerID, addressID, variantID uuid.UUID, quantity int,
+	placedAt time.Time, metadata string, opts ...testutil.OrderOption) {
+	t.Helper()
+	order := testutil.CreateOrder(t, tx, customerID, addressID, addressID,
+		append([]testutil.OrderOption{testutil.WithPlacedAt(placedAt)}, opts...)...)
+	_, err := tx.Exec(t.Context(),
+		`UPDATE orders SET metadata = $2::jsonb WHERE id = $1`, order.ID, metadata)
+	require.NoError(t, err)
+	_, err = tx.Exec(t.Context(),
+		`INSERT INTO line_items (order_id, variant_id, quantity, unit_price, subtotal, total)
+		 VALUES ($1, $2, $3, 1000, 1000, 1000)`, order.ID, variantID, quantity)
+	require.NoError(t, err)
+}
+
+// The roast forecast's run rate: last N days of sales by coffee, wholesale and
+// retail apart. Renewal orders must stay out, because the forecast counts
+// renewals from the subscriptions' own billing dates and would otherwise roast
+// for them twice. Signup orders stay in: nothing else predicts next week's.
+func TestSalesRunRate(t *testing.T) {
+	tx := testutil.NewTestTx(t, testPool)
+	ctx := t.Context()
+	orders := store.NewOrderStore(nil)
+
+	from := time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC)
+	to := from.AddDate(0, 0, 7)
+	mid := from.AddDate(0, 0, 3)
+
+	customer := testutil.CreateCustomer(t, tx)
+	addr := testutil.CreateAddress(t, tx, customer.ID)
+
+	product := testutil.CreateProduct(t, tx, testutil.WithProductTitle("Rebel Blend"))
+	twelveOz := testutil.CreateVariant(t, tx, product.ID)
+	setVariantWeight(t, tx, twelveOz.ID, 340)
+	fivePound := testutil.CreateVariant(t, tx, product.ID)
+	setVariantWeight(t, tx, fivePound.ID, 2270)
+
+	unweighed := testutil.CreateProduct(t, tx, testutil.WithProductTitle("Unweighed"))
+	mystery := testutil.CreateVariant(t, tx, unweighed.ID)
+
+	wholesale := testutil.WithOrderChannel(domain.OrderChannelWholesale)
+
+	// Counted: two wholesale five-pounders, one-off retail, and a signup order.
+	orderWithLine(t, tx, customer.ID, addr.ID, fivePound.ID, 2, mid, `{}`, wholesale)
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 1, mid, `{}`)
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 2, from, `{}`) // window start is inclusive
+	orderWithLine(t, tx, customer.ID, addr.ID, mystery.ID, 4, mid, `{}`)
+
+	// Not counted.
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 9, mid, `{"subscription_renewal": true}`)
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 9, mid, `{"subscription_renewal": true, "batch_size": 2}`)
+	orderWithLine(t, tx, customer.ID, addr.ID, fivePound.ID, 9, mid, `{}`, wholesale,
+		testutil.WithOrderStatus(domain.OrderStatusCancelled))
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 9, to, `{}`)                     // window end is exclusive
+	orderWithLine(t, tx, customer.ID, addr.ID, twelveOz.ID, 9, from.Add(-time.Second), `{}`) // before the window
+
+	lines, err := orders.SalesRunRate(ctx, tx, from, to)
+	require.NoError(t, err)
+	require.Len(t, lines, 2)
+
+	rebel := lines[0]
+	assert.Equal(t, "Rebel Blend", rebel.Title, "heaviest first")
+	assert.Equal(t, 2, rebel.WholesaleUnits)
+	assert.Equal(t, 2*2270, rebel.WholesaleGrams)
+	assert.Equal(t, 3, rebel.RetailUnits, "one-off and signup, not renewals")
+	assert.Equal(t, 3*340, rebel.RetailGrams)
+	assert.Zero(t, rebel.UnitsMissingWeight)
+
+	assert.Equal(t, "Unweighed", lines[1].Title)
+	assert.Equal(t, 4, lines[1].UnitsMissingWeight, "counted, and flagged as weighing nothing")
+	assert.Zero(t, lines[1].RetailGrams)
 }

@@ -577,6 +577,10 @@ type AccountSubscriptionRow struct {
 	// others in it, the card's skip warns that they go without this one.
 	InBox   bool
 	BoxSize int
+	// BoxOffersSkip is set when the box heading shows Skip this shipment, so
+	// the card's split warning points to it only when it is there: a box with
+	// a past-due member, or past the 60-day skip window, has none.
+	BoxOffersSkip bool
 	// SkipNextTo is when the next order would be placed if the next shipment
 	// were skipped now, from SubscriptionService.SkipOrderDate, so the skip
 	// confirm names the date the skip will set. Zero when there is none to
@@ -1092,7 +1096,10 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 							     it, which the separate-charges notice only reported once
 							     it was done. -->
 							<p class="w-full font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;" data-split-warning>
-								The rest of this shipment still goes out on { formatDateIn(sub.NextOrderAt, tz) } without it. To move everything together, use Skip this shipment above.
+								The rest of this shipment still goes out on { formatDateIn(sub.NextOrderAt, tz) } without it.
+								if row.BoxOffersSkip {
+									To move everything together, use Skip this shipment above.
+								}
 							</p>
 						}
 						<button type="submit" class={ "btn-stamp bg-candle px-3 py-1.5 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, skip</button>

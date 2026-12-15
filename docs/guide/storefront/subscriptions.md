@@ -136,7 +136,7 @@ Still have beans on the shelf, or heading out of town for a couple of weeks? Ski
 
 Want a different date? Click **Pick a different date**, choose the day you want deliveries to start again, and click **Set date**. Restart dates run from the day after your next scheduled shipment up to 60 days out -- a date before that shipment would move your charge earlier, not later.
 
-If the coffee shares a shipment with others, the confirm tells you they still go out without it. To move the whole shipment, click **Skip this shipment** above it instead: it moves everything to the next date together, or to a date you pick. (A shipment with only one coffee does not show it; the coffee's own Skip does the same.)
+If the coffee shares a shipment with others, the confirm tells you they still go out without it. To move the whole shipment, click **Skip this shipment** above it instead: it moves everything to the next date together, or to a date you pick. It shows on shipments of two or more coffees when every one of them is active and the shipment is within the 60-day skip window; a one-coffee shipment doesn't need it, since the coffee's own Skip does the same.
 
 Nothing is charged for a skipped shipment -- you only pay for coffee we actually send. Your next order date updates right away, and the normal cadence continues from there. Need a longer break than 60 days? Pause instead.
 

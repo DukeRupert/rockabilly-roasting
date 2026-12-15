@@ -84,6 +84,10 @@ func BuildAccountSubscriptionsProps(customer *domain.Customer, rows []AccountSub
 		if b.SkipDefault == "" {
 			b.CanSkip = false
 		}
+		// The card's skip points to the box's; only when the heading shows it.
+		for i := range b.Rows {
+			b.Rows[i].BoxOffersSkip = b.showsBoxSkipAndPause() && b.CanSkip
+		}
 		props.Boxes = append(props.Boxes, b)
 	}
 	for _, row := range rows {

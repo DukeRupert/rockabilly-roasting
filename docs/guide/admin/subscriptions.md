@@ -55,8 +55,6 @@ On their account page, a customer can:
 - **Skip this shipment** -- move every coffee in a shipment to a new date together, so they keep shipping as one.
 - **Pause all** -- pause every coffee in a shipment.
 - Skip, pause, resume or cancel a single coffee. A single-coffee skip is one tap to the next cycle, with a date picker behind it; in a shipment with others, the confirm warns that they go out without it.
-
-The two whole-shipment buttons appear only on shipments with two or more coffees; on a one-coffee shipment the coffee's own Skip and Pause do the same. After every action the page confirms what it did.
 - **Change** a coffee: its size or grind, how many bags, and how often. Nothing is charged; it applies from the next shipment, and a new schedule starts after the shipment already booked.
 - **Add a coffee** to a shipment. It becomes a new subscription that ships and is charged with that shipment. If every coffee in the shipment has grandfathered free shipping, the new one gets it too, so the shipment keeps shipping free.
 - Update the card on file.
@@ -64,6 +62,8 @@ The two whole-shipment buttons appear only on shipments with two or more coffees
 Each change shows in the subscription's activity like a staff change does, marked as the customer's, and the customer gets an email listing what changed. Switching to a different coffee altogether is still add, then cancel.
 
 If one coffee in a shipment is past due, the customer can't skip or pause the whole shipment until the payment is sorted.
+
+The two whole-shipment buttons appear only on shipments with two or more coffees; on a one-coffee shipment the coffee's own Skip and Pause do the same. Skip this shipment also needs the shipment to be within the 60-day skip window. After every action the page confirms what it did.
 
 ### Finding the subscriptions behind an order
 

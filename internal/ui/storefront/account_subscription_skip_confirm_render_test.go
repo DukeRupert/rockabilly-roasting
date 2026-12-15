@@ -54,7 +54,28 @@ func TestSubscriptionCard_SkipWarnsBeforeSplittingABox(t *testing.T) {
 		})
 		assert.Equal(t, 2, strings.Count(html, "data-split-warning"), "on each card's confirm")
 		assert.Contains(t, html, "The rest of this shipment still goes out on "+formatDateIn(f.run, f.tz)+" without it.")
+		assert.Equal(t, 2, strings.Count(html, "use Skip this shipment above"), "the box offers it, so point to it")
+		assert.Contains(t, html, ">Skip this shipment</button>")
 	})
+
+	// The pointer only when the box button is there to press.
+	for name, rows := range map[string][]AccountSubscriptionRow{
+		"a past-due box-mate": {
+			f.row(f.weekly, f.run, domain.SubscriptionStatusActive, "Coffee"),
+			f.row(f.weekly, f.run, domain.SubscriptionStatusPastDue, "Tea"),
+		},
+		"past the skip window": {
+			f.row(f.weekly, f.run.AddDate(0, 0, 75), domain.SubscriptionStatusActive, "Coffee"),
+			f.row(f.weekly, f.run.AddDate(0, 0, 75), domain.SubscriptionStatusActive, "Tea"),
+		},
+	} {
+		t.Run(name+": warned, no pointer", func(t *testing.T) {
+			html := renderAccountSubscriptions(t, f, rows)
+			require.Contains(t, html, "data-split-warning")
+			assert.NotContains(t, html, ">Skip this shipment</button>")
+			assert.NotContains(t, html, "use Skip this shipment above")
+		})
+	}
 
 	t.Run("alone in the box: nothing to split", func(t *testing.T) {
 		html := renderAccountSubscriptions(t, f, []AccountSubscriptionRow{

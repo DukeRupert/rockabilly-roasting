@@ -84,6 +84,7 @@ func (d *Deps) handleAccountSubscriptionBoxAdd(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	var added uuid.UUID
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		sub, txErr := d.SubscriptionService.AddToBox(ctx, tx, customer.ID, app.AddToBoxParams{
 			Key: key, VariantID: variantID, PlanID: planID, Quantity: quantity,
@@ -91,6 +92,7 @@ func (d *Deps) handleAccountSubscriptionBoxAdd(w http.ResponseWriter, r *http.Re
 		if txErr != nil {
 			return txErr
 		}
+		added = sub.ID
 		_, txErr = d.RiverClient.InsertTx(ctx, tx, jobs.SubscriptionChangedArgsFrom(app.AddedNotice(sub)), nil)
 		return txErr
 	})
@@ -98,7 +100,7 @@ func (d *Deps) handleAccountSubscriptionBoxAdd(w http.ResponseWriter, r *http.Re
 		Error(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeAdded, added), http.StatusSeeOther)
 }
 
 // parseEditSubscriptionForm reads the Change form. A field left out is left

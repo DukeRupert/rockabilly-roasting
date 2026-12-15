@@ -11,6 +11,7 @@ import (
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/store"
+	"github.com/dukerupert/hiri/internal/ui/storefront"
 )
 
 // Whole-box skip and pause from the account page. A box has no id — it is
@@ -48,13 +49,14 @@ func (d *Deps) handleAccountSubscriptionBoxSkip(w http.ResponseWriter, r *http.R
 	}
 	// By date only — see SubscriptionService.SkipBox — read in the merchant's
 	// zone like the per-row date form.
-	day, err := time.ParseInLocation("2006-01-02", r.FormValue("resume_on"), d.MerchantTZ)
+	day, err := time.ParseInLocation("2006-01-02", r.PostFormValue("resume_on"), d.MerchantTZ)
 	if err != nil {
 		Error(w, r, app.ErrSkipDateOutOfRange)
 		return
 	}
 	params := app.SkipSubscriptionParams{ResumeOn: &day}
 
+	var first uuid.UUID
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		skipped, txErr := d.SubscriptionService.SkipBox(ctx, tx, customer.ID, key, day, customerActor(r))
 		if txErr != nil {
@@ -68,13 +70,16 @@ func (d *Deps) handleAccountSubscriptionBoxSkip(w http.ResponseWriter, r *http.R
 				return txErr
 			}
 		}
+		if len(skipped) > 0 {
+			first = skipped[0].ID
+		}
 		return nil
 	})
 	if err != nil {
 		Error(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeBoxSkipped, first), http.StatusSeeOther)
 }
 
 // handleAccountSubscriptionBoxPause pauses every subscription in a box. No
@@ -97,5 +102,5 @@ func (d *Deps) handleAccountSubscriptionBoxPause(w http.ResponseWriter, r *http.
 		Error(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/account/subscriptions", http.StatusSeeOther)
+	http.Redirect(w, r, storefront.SubscriptionOutcomeURL(storefront.OutcomeBoxPaused, uuid.Nil), http.StatusSeeOther)
 }

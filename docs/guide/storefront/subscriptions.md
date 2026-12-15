@@ -131,8 +131,12 @@ The coffee rides along in that box and is charged when it ships, with no extra s
 Still have beans on the shelf, or heading out of town for a couple of weeks? Skip ahead instead of pausing -- the subscription stays active and picks its rhythm back up on its own.
 
 1. Go to **Account > Subscriptions**.
-2. Find the subscription and click **Skip a shipment**.
-3. Either pick how many upcoming shipments to skip (up to 6) and click **Skip**, or pick the day you want deliveries to start again and click **Set date**. Restart dates run from the day after your next scheduled shipment up to 60 days out -- a date before that shipment would move your charge earlier, not later. If your next shipment is already more than 60 days away there is nothing to push back, so only the shipment-count option is offered.
+2. Find the coffee and click **Skip next shipment**.
+3. The confirm names the shipment you are skipping and the date your next one ships instead. Click **Yes, skip**.
+
+Want a different date? Click **Pick a different date**, choose the day you want deliveries to start again, and click **Set date**. Restart dates run from the day after your next scheduled shipment up to 60 days out -- a date before that shipment would move your charge earlier, not later.
+
+If the coffee shares a shipment with others, the confirm tells you they still go out without it. To move the whole shipment, click **Skip this shipment** above it instead: it moves everything to the next date together, or to a date you pick. It shows on shipments of two or more coffees when every one of them is active and the shipment is within the 60-day skip window; a one-coffee shipment doesn't need it, since the coffee's own Skip does the same.
 
 Nothing is charged for a skipped shipment -- you only pay for coffee we actually send. Your next order date updates right away, and the normal cadence continues from there. Need a longer break than 60 days? Pause instead.
 
@@ -195,7 +199,7 @@ Your subscription runs on a fixed day cycle based on the plan you chose. For exa
 - **Every 14 Days plan:** A new order is placed every 14 days.
 - **Every 30 Days plan:** A new order is placed every 30 days.
 
-The "Next order" date shown on your subscription page tells you exactly when your next delivery will be charged and shipped.
+The ship date at the top of each shipment on your subscriptions page tells you exactly when your next delivery will be charged and shipped.
 
 Three days before each renewal we email you a heads-up: "Your next bag roasts Friday", with the coffee, size and grind, the date, and what the coffee costs (shipping and tax are added on the day). Nothing to do if it's still right; the email links to your account to skip, swap or pause. Skip a renewal and the new date gets its own heads-up.
 
@@ -220,7 +224,7 @@ A different grind or size of the same coffee, yes: click **Change**. For a diffe
 Yes. Click **Change** on the subscription -- see [Changing a Subscription](#changing-a-subscription) above.
 
 **Can I skip just one delivery?**
-Yes. Go to **Account > Subscriptions** and click **Skip a shipment** -- see [Skipping a Shipment](#skipping-a-shipment) above. Nothing is charged for a skipped delivery, and the confirmation email has an undo link.
+Yes. Go to **Account > Subscriptions** and click **Skip next shipment** -- see [Skipping a Shipment](#skipping-a-shipment) above. Nothing is charged for a skipped delivery, and the confirmation email has an undo link.
 
 **Do I need an account to subscribe?**
 An account is created for you automatically when you subscribe (using the email address you provide during checkout). You can sign in anytime using a magic link sent to that email. See the [Account Guide](account.md) for details.

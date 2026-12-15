@@ -73,6 +73,39 @@ func TestSubscriptionService_Skip(t *testing.T) {
 		assert.WithinDuration(t, want, reread.NextOrderAt, time.Second)
 	})
 
+	// The account page's skip confirm names a date before the customer commits.
+	// It must be the date the skip then sets, not a second derivation of it.
+	t.Run("SkipOrderDate previews the date the skip sets", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, pool)
+		sub := setup(t, tx)
+		plan, err := subs.GetPlan(ctx, tx, sub.PlanID)
+		require.NoError(t, err)
+
+		// With the renewal anchor wired, as in production, so the preview
+		// has to snap to the same 2am window the skip books.
+		la, err := time.LoadLocation("America/Los_Angeles")
+		require.NoError(t, err)
+		anchored := app.NewSubscriptionService(
+			store.NewSubscriptionStore(nil),
+			store.NewOrderStore(nil),
+			audit.NewAuditWriter(),
+			metrics.NewRegistry(),
+		).WithRenewalAnchor(la, 2)
+
+		preview, ok := anchored.SkipOrderDate(*sub, *plan, 1, time.Now())
+		require.True(t, ok)
+		updated, err := anchored.SkipSubscription(ctx, tx, sub.ID, app.SkipSubscriptionParams{Intervals: 1}, actor)
+		require.NoError(t, err)
+		assert.WithinDuration(t, updated.NextOrderAt, preview, time.Second)
+		assert.Equal(t, 2, preview.In(la).Hour(), "on the renewal anchor")
+		assert.True(t, preview.After(sub.NextOrderAt), "a skip moves the order later")
+
+		paused := *sub
+		paused.Status = domain.SubscriptionStatusPaused
+		_, ok = anchored.SkipOrderDate(paused, *plan, 1, time.Now())
+		assert.False(t, ok, "no preview for a skip the service would refuse")
+	})
+
 	t.Run("a restart date sets the next order to that day", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, pool)
 		sub := setup(t, tx)

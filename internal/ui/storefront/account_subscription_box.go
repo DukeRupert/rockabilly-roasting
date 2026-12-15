@@ -60,6 +60,7 @@ func BuildAccountSubscriptionsProps(customer *domain.Customer, rows []AccountSub
 			row := byID[m.Subscription.ID]
 			row.ShipsSeparately = m.ShipsSeparately
 			row.InBox = true
+			row.BoxSize = len(box.Members)
 			if b.ShipTo == nil {
 				b.ShipTo = row.ShipTo
 			}
@@ -82,6 +83,10 @@ func BuildAccountSubscriptionsProps(customer *domain.Customer, rows []AccountSub
 		b.SkipMin, b.SkipMax, b.SkipDefault = boxSkipWindow(box.Key.NextOrderAt, box.Day, shortest, tz)
 		if b.SkipDefault == "" {
 			b.CanSkip = false
+		}
+		// The card's skip points to the box's; only when the heading shows it.
+		for i := range b.Rows {
+			b.Rows[i].BoxOffersSkip = b.showsBoxSkipAndPause() && b.CanSkip
 		}
 		props.Boxes = append(props.Boxes, b)
 	}

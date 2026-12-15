@@ -573,8 +573,32 @@ type AccountSubscriptionRow struct {
 	ShipTo *domain.Address
 	// InBox is set by BuildAccountSubscriptionsProps on a card drawn under a
 	// box heading, which already names the ship day and address, so the card
-	// does not repeat them.
-	InBox bool
+	// does not repeat them. BoxSize is how many items that box holds: with
+	// others in it, the card's skip warns that they go without this one.
+	InBox   bool
+	BoxSize int
+	// BoxOffersSkip is set when the box heading shows Skip this shipment, so
+	// the card's split warning points to it only when it is there: a box with
+	// a past-due member, or past the 60-day skip window, has none.
+	BoxOffersSkip bool
+	// SkipNextTo is when the next order would be placed if the next shipment
+	// were skipped now, from SubscriptionService.SkipOrderDate, so the skip
+	// confirm names the date the skip will set. Zero when there is none to
+	// quote, and the confirm leaves it out.
+	SkipNextTo time.Time
+}
+
+// dayLabel is a yyyy-mm-dd day, as a date input carries it, written the way
+// the rest of the page writes dates. Empty in, empty out.
+func dayLabel(day string, tz *time.Location) string {
+	if tz == nil {
+		tz = time.UTC
+	}
+	t, err := time.ParseInLocation("2006-01-02", day, tz)
+	if err != nil {
+		return ""
+	}
+	return formatDateIn(t, tz)
 }
 
 // shipToLine is an address as the subscriptions page names it: street and
@@ -629,6 +653,10 @@ type AccountSubscriptionsProps struct {
 	Plans   []domain.SubscriptionPlan
 	// Referral is the member's code to share; nil when there is none to show.
 	Referral *AccountReferral
+	// Notice confirms the action that just redirected here, on a full page
+	// load (an htmx one gets a toast instead). Fixed copy from
+	// SubscriptionOutcomeMessage, never request text.
+	Notice string
 }
 
 // AccountReferral is a member's referral card.
@@ -664,23 +692,6 @@ func skipUndoOffer(sub domain.Subscription) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return undo.NextOrderAt, true
-}
-
-// skipShipmentOptions lists the shipment counts a customer can skip in one go,
-// with the labels the select shows.
-func skipShipmentOptions() []int {
-	counts := make([]int, 0, domain.SubscriptionMaxSkipIntervals)
-	for n := 1; n <= domain.SubscriptionMaxSkipIntervals; n++ {
-		counts = append(counts, n)
-	}
-	return counts
-}
-
-func skipShipmentLabel(n int) string {
-	if n == 1 {
-		return "1 shipment"
-	}
-	return fmt.Sprintf("%d shipments", n)
 }
 
 // skipRestartBounds returns the first and last day a customer may pick as their
@@ -767,6 +778,9 @@ func intervalLabel(interval domain.SubscriptionInterval) string {
 templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 	@accountLayout("/account/subscriptions", props.Customer) {
 		@accountPageHeading("The daily grind", "Your subscriptions")
+		if props.Notice != "" {
+			<p role="status" class="mb-6 border-2 border-ink bg-cream-hi px-4 py-3 font-oswald text-ink text-sm" style="letter-spacing:0.04em;" data-subscription-notice>{ props.Notice }</p>
+		}
 		<!-- What is coming first; the card, the help and the referral offer
 		     follow, for whoever needs them. -->
 		if len(props.Rows) == 0 && len(props.Boxes) == 0 {
@@ -877,16 +891,31 @@ templ accountSubscriptionBox(box AccountSubscriptionBox, tz *time.Location, resu
 					}
 				</div>
 				if boxControls && box.CanSkip {
-					<form x-show="confirming === 'skip'" x-cloak method="POST" action="/account/subscriptions/box/skip" class="w-full flex flex-wrap items-end gap-2">
-						<input type="hidden" name="address_id" value={ box.Key.ShippingAddressID.String() }/>
-						<input type="hidden" name="next_order_at" value={ boxInstant }/>
-						<div>
-							<label for={ boxInputID } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Ship everything on</label>
-							<input id={ boxInputID } type="date" name="resume_on" required value={ box.SkipDefault } min={ box.SkipMin } max={ box.SkipMax } class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"/>
-						</div>
-						<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
-						<button type="button" x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
-					</form>
+					<!-- The whole box to the day it most likely means (the next
+					     one at the shortest cadence), in one tap. Another day is a
+					     link further in. -->
+					<div x-show="confirming === 'skip'" x-cloak x-data="{ pickDate: false }" class="w-full" data-box-skip-confirm>
+						<form method="POST" action="/account/subscriptions/box/skip" class="flex flex-wrap items-center gap-2">
+							<input type="hidden" name="address_id" value={ box.Key.ShippingAddressID.String() }/>
+							<input type="hidden" name="next_order_at" value={ boxInstant }/>
+							<input type="hidden" name="resume_on" value={ box.SkipDefault }/>
+							<span class="w-full font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
+								{ moveAllLabel(len(box.Rows)) } to <strong class="text-ink font-special">{ dayLabel(box.SkipDefault, tz) }</strong>? Nothing is charged for the shipment you skip.
+							</span>
+							<button type="submit" class={ "btn-stamp bg-candle px-3 py-1.5 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, skip</button>
+							<button type="button" x-on:click="confirming = ''; pickDate = false" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+						</form>
+						<button type="button" x-show="!pickDate" x-on:click="pickDate = true" class="mt-2 min-h-11 sm:min-h-0 font-oswald text-sm text-rust underline underline-offset-2 hover:text-rust-deep">Pick a different date</button>
+						<form x-show="pickDate" x-cloak method="POST" action="/account/subscriptions/box/skip" class="mt-2 flex flex-wrap items-end gap-2">
+							<input type="hidden" name="address_id" value={ box.Key.ShippingAddressID.String() }/>
+							<input type="hidden" name="next_order_at" value={ boxInstant }/>
+							<div>
+								<label for={ boxInputID } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Ship everything on</label>
+								<input id={ boxInputID } type="date" name="resume_on" required value={ box.SkipDefault } min={ box.SkipMin } max={ box.SkipMax } class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"/>
+							</div>
+							<button type="submit" class={ "btn-stamp bg-paper px-4 py-2 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Set date</button>
+						</form>
+					</div>
 				}
 				if boxControls && box.CanPauseAll {
 					<form x-show="confirming === 'pause'" x-cloak method="POST" action="/account/subscriptions/box/pause" class="w-full flex flex-wrap items-center gap-2">
@@ -1022,7 +1051,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 					</form>
 				}
 				<button x-show="confirming !== 'skip'" x-on:click="confirming = 'skip'" class={ subButtonLead } style="letter-spacing:0.16em; text-transform:uppercase;">
-					Skip a shipment
+					Skip next shipment
 				</button>
 				if canChange(sub) {
 					<button x-show="confirming !== 'change'" x-on:click="confirming = 'change'" class={ subButton } style="letter-spacing:0.16em; text-transform:uppercase;">
@@ -1048,57 +1077,58 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 					<button x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 				{{ minDate, maxDate, canPickRestart := skipRestartBounds(sub, tz) }}
-				<div x-show="confirming === 'skip'" x-cloak class="w-full border-2 border-ink bg-paper p-4 mt-1">
-					<p class="font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.24em; text-transform:uppercase;">Skip a shipment</p>
-					<p class="font-oswald text-ink-soft text-sm mt-1" style="letter-spacing:0.04em;">
-						Still got beans? Push the next one out. Nothing is charged for the skipped window, and your usual rhythm picks back up from the new date.
-					</p>
-					<!-- Two separate forms, not one with two submit buttons: pressing
-					     Enter in the date field would otherwise submit the first
-					     button in the form and silently skip a shipment count the
-					     customer never chose. -->
-					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/skip") } class="mt-4 flex flex-wrap items-end gap-2">
+				<!-- One tap to skip the next one: the confirm names what happens,
+				     and posts the same skip-one-shipment form the count select
+				     used to. A different date is one link further in. -->
+				<div x-show="confirming === 'skip'" x-cloak x-data="{ pickDate: false }" class="w-full border-2 border-ink bg-paper p-4 mt-1" data-skip-confirm>
+					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/skip") } class="flex flex-wrap items-center gap-2">
 						<input type="hidden" name="skip_mode" value="intervals"/>
-						<div>
-							<label for={ "skip-count-" + sub.ID.String() } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Skip the next</label>
-							<select
-								id={ "skip-count-" + sub.ID.String() }
-								name="intervals"
-								class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"
-							>
-								for _, n := range skipShipmentOptions() {
-									<option value={ fmt.Sprintf("%d", n) }>{ skipShipmentLabel(n) }</option>
+						<input type="hidden" name="intervals" value="1"/>
+						<p class="w-full font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
+							Skip <strong class="text-ink font-special">{ formatDateIn(sub.NextOrderAt, tz) }</strong>?
+							if !row.SkipNextTo.IsZero() {
+								Your next one ships <strong class="text-ink font-special">{ formatDateIn(row.SkipNextTo, tz) }</strong>.
+							}
+							Nothing is charged for the one you skip.
+						</p>
+						if row.BoxSize > 1 {
+							<!-- Said before, not after: the rest of the box goes without
+							     it, which the separate-charges notice only reported once
+							     it was done. -->
+							<p class="w-full font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;" data-split-warning>
+								The rest of this shipment still goes out on { formatDateIn(sub.NextOrderAt, tz) } without it.
+								if row.BoxOffersSkip {
+									To move everything together, use Skip this shipment above.
 								}
-							</select>
-						</div>
-						<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
+							</p>
+						}
+						<button type="submit" class={ "btn-stamp bg-candle px-3 py-1.5 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, skip</button>
+						<button type="button" x-on:click="confirming = ''; pickDate = false" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 					</form>
 					if canPickRestart {
-						<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/skip") } class="mt-4 flex flex-wrap items-end gap-2">
-							<input type="hidden" name="skip_mode" value="date"/>
-							<div>
-								<label for={ "skip-date-" + sub.ID.String() } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Or start me up again on</label>
-								<input
-									id={ "skip-date-" + sub.ID.String() }
-									type="date"
-									name="resume_on"
-									required
-									min={ minDate }
-									max={ maxDate }
-									class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"
-								/>
-							</div>
-							<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Set date</button>
-						</form>
-						<p class="font-special text-chrome-deep text-xs mt-3">
-							Any day after { formatDateIn(sub.NextOrderAt, tz) } &mdash; the shipment already booked &mdash; up to { fmt.Sprintf("%d", domain.SubscriptionMaxSkipDays) } days out. Need longer? Pause instead.
-						</p>
-					} else {
-						<p class="font-special text-chrome-deep text-xs mt-3">
-							Need a specific date instead? Your next shipment is already more than { fmt.Sprintf("%d", domain.SubscriptionMaxSkipDays) } days out &mdash; drop us a line and we'll set it by hand.
-						</p>
+						<button type="button" x-show="!pickDate" x-on:click="pickDate = true" class="mt-2 min-h-11 sm:min-h-0 font-oswald text-sm text-rust underline underline-offset-2 hover:text-rust-deep">Pick a different date</button>
+						<div x-show="pickDate" x-cloak>
+							<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/skip") } class="mt-4 flex flex-wrap items-end gap-2">
+								<input type="hidden" name="skip_mode" value="date"/>
+								<div>
+									<label for={ "skip-date-" + sub.ID.String() } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Start me up again on</label>
+									<input
+										id={ "skip-date-" + sub.ID.String() }
+										type="date"
+										name="resume_on"
+										required
+										min={ minDate }
+										max={ maxDate }
+										class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"
+									/>
+								</div>
+								<button type="submit" class={ "btn-stamp bg-paper px-4 py-2 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Set date</button>
+							</form>
+							<p class="font-special text-chrome-deep text-xs mt-3">
+								Any day after { formatDateIn(sub.NextOrderAt, tz) } &mdash; the shipment already booked &mdash; up to { fmt.Sprintf("%d", domain.SubscriptionMaxSkipDays) } days out. Need longer? Pause instead.
+							</p>
+						</div>
 					}
-					<button x-on:click="confirming = ''" class={ "mt-3 " + subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 				if canChange(sub) {
 					@subscriptionChangeForm(row, opts, tz)
@@ -1214,23 +1244,18 @@ func (p AccountSubscriptionsProps) hasControls() bool {
 // <strong>. A test holds the list to exactly what the help quotes, and each
 // label to a button whose own text it still is, so renaming a button without
 // the help fails rather than sending customers looking for it.
-var subscriptionHelpLabels = []string{
-	"Skip a shipment", "Skip this shipment", "Undo skip",
-	"Pause", "Pause all", "Resume", "Cancel",
-	"Update payment method", "Retry payment",
-	"Change", "Add a coffee",
-}
+var subscriptionHelpLabels = []string{"Add a coffee", "Cancel"}
 
-// subscriptionHelp tells the customer what they can change on this page and
-// how, and what to ask the shop for instead. Closed by default: the summary
-// line says the controls are here, and a returning customer is not made to
-// scroll past the detail.
+// subscriptionHelp answers what the page cannot show by itself: what cancel
+// means, moving house, switching to another coffee, and who to ask. The
+// buttons on each card say what they do and confirm before they do it, so the
+// help no longer walks through them. Closed by default.
 templ subscriptionHelp() {
-	<details class="group mb-6 border-2 border-ink bg-paper" data-subscription-help>
+	<details class="group border-2 border-ink bg-paper" data-subscription-help>
 		<summary class="cursor-pointer p-4 flex items-start justify-between gap-3">
 			<span>
-				<span class="block font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.24em; text-transform:uppercase;">Need to change something?</span>
-				<span class="block font-oswald text-ink-soft text-sm mt-1" style="letter-spacing:0.04em;">Change the grind, size, bags or schedule, add a coffee, skip, pause, cancel or swap your card, all right here.</span>
+				<span class="block font-oswald font-bold text-ink text-[11px]" style="letter-spacing:0.24em; text-transform:uppercase;">Questions?</span>
+				<span class="block font-oswald text-ink-soft text-sm mt-1" style="letter-spacing:0.04em;">Cancelling, moving, switching coffees, or anything else.</span>
 			</span>
 			<svg class="size-4 shrink-0 mt-0.5 text-ink transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
 				<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"></path>
@@ -1238,36 +1263,20 @@ templ subscriptionHelp() {
 		</summary>
 		<dl class="px-4 pb-4 space-y-3 font-oswald text-sm text-ink-soft" style="letter-spacing:0.04em;">
 			<div>
-				<dt class="font-bold text-ink">Change a coffee</dt>
-				<dd>Press <strong>Change</strong> on a coffee to switch its grind or size, how many bags, or how often it comes. It applies from your next shipment, and nothing is charged when you change it.</dd>
-			</div>
-			<div>
-				<dt class="font-bold text-ink">Add another coffee</dt>
-				<dd>Press <strong>Add a coffee</strong> above a shipment and it rides along in that box, charged when it ships, with no extra shipping.</dd>
-			</div>
-			<div>
-				<dt class="font-bold text-ink">Skip a shipment</dt>
-				<dd>Still got beans? Press <strong>Skip a shipment</strong> on a coffee to push it back, or <strong>Skip this shipment</strong> above a shipment to move everything in it. Nothing is charged for a skipped shipment. Changed your mind? Press <strong>Undo skip</strong> on the coffee, or use the link in the email we send.</dd>
-			</div>
-			<div>
-				<dt class="font-bold text-ink">Take a break</dt>
-				<dd><strong>Pause</strong> holds a coffee until you <strong>Resume</strong> it, and <strong>Pause all</strong> does the same for a whole shipment. Before you resume, we show the roasting run your next order goes out on.</dd>
-			</div>
-			<div>
 				<dt class="font-bold text-ink">Stop for good</dt>
-				<dd><strong>Cancel</strong> ends it, no fee. A cancelled subscription can't be restarted, but you can start a new one any time.</dd>
-			</div>
-			<div>
-				<dt class="font-bold text-ink">Your card</dt>
-				<dd><strong>Update payment method</strong> opens Stripe's secure page. If a payment didn't go through, update your card, then press <strong>Retry payment</strong>.</dd>
+				<dd><strong>Cancel</strong> ends it, no fee. A cancelled subscription can't be restarted, but you can start a new one any time. Only need a break? Pause instead.</dd>
 			</div>
 			<div>
 				<dt class="font-bold text-ink">Moving</dt>
 				<dd>Edit the address on your <a href="/account/addresses" class="text-rust underline underline-offset-2 hover:text-rust-deep">Addresses</a> page, and every coffee shipping there follows it.</dd>
 			</div>
 			<div>
+				<dt class="font-bold text-ink">Switching coffees</dt>
+				<dd>Press <strong>Add a coffee</strong> above a shipment to add the new one, then cancel the old.</dd>
+			</div>
+			<div>
 				<dt class="font-bold text-ink">Something else</dt>
-				<dd>Switching to a different coffee altogether? Add the new one, then cancel the old. Anything else, email <a href="mailto:info@rockabillyroasting.com" class="text-rust underline underline-offset-2 hover:text-rust-deep">info@rockabillyroasting.com</a> and we'll sort it.</dd>
+				<dd>Email <a href="mailto:info@rockabillyroasting.com" class="text-rust underline underline-offset-2 hover:text-rust-deep">info@rockabillyroasting.com</a> and we'll sort it.</dd>
 			</div>
 		</dl>
 	</details>

@@ -62,6 +62,10 @@
   // default so the first form field stays near the top of a phone screen.
   let summaryOpen = $state(false);
 
+  // This app's outermost element, as mounted: the offer-strip tap handler
+  // works only while it is still on the page.
+  let root = $state<HTMLElement | null>(null);
+
   const steps: { key: Step; label: string }[] = [
     { key: 'information', label: 'Information' },
     { key: 'payment', label: 'Payment' },
@@ -187,9 +191,12 @@
     function onOfferTap(e: MouseEvent) {
       // Nothing unmounts this app when the shopper leaves checkout by a
       // boosted link: htmx swaps #main-content, the offer strip outside it
-      // stays, and this listener with it. Once checkout is gone from the
-      // page, the strip's links are links again.
-      if (!document.getElementById('checkout-app')) return;
+      // stays, and this listener with it. Once this app's own markup is gone
+      // from the page, the strip's links are links again. Its own, not any
+      // #checkout-app: Back after a boosted link restores htmx's cached copy
+      // of /checkout, a lifeless snapshot with the same ids that this app is
+      // not mounted in.
+      if (!root?.isConnected) return;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = (e.target as Element | null)?.closest?.('a[data-promo-code]');
       if (!link) return;
@@ -211,7 +218,7 @@
   // revealCouponBox scrolls the code box the shopper can see (the phone or
   // the desktop copy) into view, so a banner tap shows its result.
   function revealCouponBox() {
-    const box = Array.from(document.querySelectorAll<HTMLElement>('[data-coupon-box]')).find(
+    const box = Array.from(root?.querySelectorAll<HTMLElement>('[data-coupon-box]') ?? []).find(
       (el) => el.offsetParent !== null,
     );
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -312,7 +319,7 @@
 </script>
 
 <!-- Full-bleed paper surface -->
-<section class="-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper min-h-[calc(100vh-4rem)]">
+<section bind:this={root} class="-mx-4 sm:-mx-6 lg:-mx-8 relative bg-paper min-h-[calc(100vh-4rem)]">
   <!-- Paper grain overlay -->
   <div
     class="absolute inset-0 opacity-[0.05] pointer-events-none"

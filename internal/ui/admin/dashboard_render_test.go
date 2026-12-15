@@ -313,58 +313,67 @@ func TestDashboard_NoBackgroundJobsInTheUrgentBand(t *testing.T) {
 	assert.Equal(t, 3, props.urgentCount())
 }
 
-func renderForecast(t *testing.T, props RenewalForecastProps) string {
+func renderForecast(t *testing.T, props RoastForecastProps) string {
 	t.Helper()
 	var buf bytes.Buffer
-	require.NoError(t, RenewalForecastCard(props).Render(context.Background(), &buf))
+	require.NoError(t, RoastForecastCard(props).Render(context.Background(), &buf))
 	return buf.String()
 }
 
-// The headline is pounds because that is what a roaster plans around; the
-// per-coffee split is what goes on the schedule.
-func TestRenewalForecastCard_TotalsAndBreakdown(t *testing.T) {
-	props := RenewalForecastProps{
-		Days: 7,
-		Lines: []domain.RenewalForecastLine{
-			// 4536g ≈ 10.0 lb, 2268g ≈ 5.0 lb
-			{Title: "Chop Top", Subscriptions: 6, Units: 8, WeightGrams: 4536},
-			{Title: "Hot Rod", Subscriptions: 3, Units: 4, WeightGrams: 2268},
+// The headline is pounds because that is what a roaster plans around. Under it
+// sit the three sources Kagen's rule adds up (wholesale, retail, in-store), so
+// the sum can be checked by hand, then the per-coffee split for the schedule.
+func TestRoastForecastCard_TotalsAndBreakdown(t *testing.T) {
+	props := RoastForecastProps{
+		Days:       7,
+		InStorePct: 20,
+		Lines: []domain.RoastForecastLine{
+			// 4536g ≈ 10.0 lb wholesale; 2268g ≈ 5.0 lb retail, of which
+			// 1134g ≈ 2.5 lb is renewals; 454g ≈ 1.0 lb in-store.
+			{Title: "Chop Top", Renewals: 3, WholesaleGrams: 4536, RenewalGrams: 1134, RetailGrams: 1134, InStoreGrams: 454, TotalGrams: 7258},
+			// Retail only: no wholesale line in its detail.
+			{Title: "Hot Rod", Renewals: 2, RenewalGrams: 907, InStoreGrams: 181, TotalGrams: 1088},
 		},
 	}
 	html := renderForecast(t, props)
 
-	assert.Equal(t, 6804, props.totalGrams())
-	assert.Equal(t, 9, props.totalSubscriptions())
+	assert.Equal(t, 8346, props.totalGrams())
+	assert.Equal(t, 4536, props.wholesaleGrams())
+	assert.Equal(t, 3175, props.retailGrams())
+	assert.Equal(t, 635, props.inStoreGrams())
+	assert.Equal(t, props.totalGrams(), props.wholesaleGrams()+props.retailGrams()+props.inStoreGrams(),
+		"the three sources add up to the headline")
 
 	assert.Contains(t, html, "Roast forecast · next 7 days")
-	assert.Contains(t, html, "15.0") // total pounds
-	assert.Contains(t, html, "across 9 renewals")
-	assert.Contains(t, html, "Chop Top")
-	assert.Contains(t, html, "8 bags · 6 subscriptions")
-	assert.Contains(t, html, "10.0")
+	assert.Contains(t, html, "18.4") // total pounds
+	assert.Contains(t, html, "In-store +20%")
+	assert.Contains(t, html, "from 5 renewals")
+	assert.Contains(t, html, "10.0 wholesale · 5.0 retail · 1.0 in-store")
+	assert.Contains(t, html, "2.0 retail · 0.4 in-store")
 
 	assert.Contains(t, html, `id="renewal-forecast-card"`)
 	assert.Contains(t, html, `hx-target="#renewal-forecast-card"`)
 	assert.Contains(t, html, "/admin/dashboard/renewals?days=30")
 
-	// The exclusion has to be stated or the number silently means something
-	// other than what a reader assumes.
-	assert.Contains(t, html, "Active subscriptions only")
+	// How each number was arrived at has to be stated, or the total silently
+	// means something other than what a reader assumes.
+	assert.Contains(t, html, "last 7 days&#39; sales")
+	assert.Contains(t, html, "past-due left out")
 }
 
 // A weightless variant contributes units but no grams, so the poundage is an
 // undercount. Saying nothing would send someone to the roaster short.
-func TestRenewalForecastCard_FlagsMissingWeights(t *testing.T) {
-	withGap := RenewalForecastProps{
+func TestRoastForecastCard_FlagsMissingWeights(t *testing.T) {
+	withGap := RoastForecastProps{
 		Days:  7,
-		Lines: []domain.RenewalForecastLine{{Title: "Mystery", Subscriptions: 2, Units: 3, WeightGrams: 0, UnitsMissingWeight: 3}},
+		Lines: []domain.RoastForecastLine{{Title: "Mystery", Renewals: 2, UnitsMissingWeight: 3}},
 	}
 	assert.Equal(t, 3, withGap.missingWeightUnits())
 	assert.Contains(t, renderForecast(t, withGap), "3 bags have no weight set")
 
-	clean := RenewalForecastProps{
+	clean := RoastForecastProps{
 		Days:  7,
-		Lines: []domain.RenewalForecastLine{{Title: "Chop Top", Subscriptions: 1, Units: 1, WeightGrams: 4536}},
+		Lines: []domain.RoastForecastLine{{Title: "Chop Top", Renewals: 1, RenewalGrams: 4536, TotalGrams: 4536}},
 	}
 	assert.Equal(t, 0, clean.missingWeightUnits())
 	assert.NotContains(t, renderForecast(t, clean), "no weight set")
@@ -372,11 +381,11 @@ func TestRenewalForecastCard_FlagsMissingWeights(t *testing.T) {
 
 // An empty window says so rather than rendering a 0.0 lb headline, which reads
 // like a broken query.
-func TestRenewalForecastCard_EmptyWindow(t *testing.T) {
-	html := renderForecast(t, RenewalForecastProps{Days: 14})
+func TestRoastForecastCard_EmptyWindow(t *testing.T) {
+	html := renderForecast(t, RoastForecastProps{Days: 14, InStorePct: 20})
 
-	assert.Contains(t, html, "No subscription renewals due in this window")
-	assert.NotContains(t, html, "across 0 renewals")
+	assert.Contains(t, html, "No renewals due, and nothing sold in the last 14 days.")
+	assert.NotContains(t, html, "to roast")
 	// The toggle stays usable so staff can widen the window.
 	assert.Contains(t, html, "/admin/dashboard/renewals?days=30")
 }
@@ -385,9 +394,9 @@ func TestRenewalForecastCard_EmptyWindow(t *testing.T) {
 // triage queues.
 func TestDashboard_ForecastSitsAboveAnalytics(t *testing.T) {
 	html := renderDashboard(t, DashboardProps{
-		Renewals: RenewalForecastProps{
+		Roast: RoastForecastProps{
 			Days:  7,
-			Lines: []domain.RenewalForecastLine{{Title: "Chop Top", Subscriptions: 1, Units: 1, WeightGrams: 4536}},
+			Lines: []domain.RoastForecastLine{{Title: "Chop Top", Renewals: 1, RenewalGrams: 4536, TotalGrams: 4536}},
 		},
 	})
 

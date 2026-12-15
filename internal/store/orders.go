@@ -1092,6 +1092,56 @@ func (s *OrderStore) TopProducts(ctx context.Context, tx pgx.Tx, from, to time.T
 	return out, rows.Err()
 }
 
+// SalesRunRate rolls up what each coffee sold over [from, to), split into
+// wholesale and one-off retail and weighed by variant: the run rate the roast
+// forecast projects forward. Same exclusions as TopProducts (cancelled,
+// refunded, unconfirmed), plus subscription renewal orders, which the forecast
+// counts from the subscriptions' own billing dates instead. Both renewal paths
+// (single and batched) stamp metadata.subscription_renewal, so that flag is the
+// test; signup orders carry no such flag and stay in.
+//
+// Ordered heaviest first, like ForecastRenewals, though the caller re-sorts
+// once renewals are merged in.
+func (s *OrderStore) SalesRunRate(ctx context.Context, tx pgx.Tx, from, to time.Time) (_ []domain.SalesRunRateLine, err error) {
+	defer trackQuery(s.metrics, "orders.sales_run_rate", time.Now(), &err)
+
+	const query = `
+		SELECT p.id, p.title,
+		       COALESCE(SUM(li.quantity) FILTER (WHERE o.channel = 'wholesale'), 0)::int                               AS wholesale_units,
+		       COALESCE(SUM(li.quantity * COALESCE(v.weight_grams, 0)) FILTER (WHERE o.channel = 'wholesale'), 0)::int AS wholesale_grams,
+		       COALESCE(SUM(li.quantity) FILTER (WHERE o.channel = 'retail'), 0)::int                                  AS retail_units,
+		       COALESCE(SUM(li.quantity * COALESCE(v.weight_grams, 0)) FILTER (WHERE o.channel = 'retail'), 0)::int    AS retail_grams,
+		       COALESCE(SUM(li.quantity) FILTER (WHERE v.weight_grams IS NULL), 0)::int                                AS units_missing_weight
+		FROM line_items li
+		JOIN orders   o ON o.id = li.order_id
+		JOIN variants v ON v.id = li.variant_id
+		JOIN products p ON p.id = v.product_id
+		WHERE o.placed_at >= $1
+		  AND o.placed_at <  $2
+		  AND o.status NOT IN ('cancelled', 'refunded')
+		  AND NOT (o.status = 'pending' AND o.payment_status = 'awaiting')
+		  AND NOT (o.metadata @> '{"subscription_renewal": true}'::jsonb)
+		GROUP BY p.id, p.title
+		ORDER BY SUM(li.quantity * COALESCE(v.weight_grams, 0)) DESC, p.title ASC`
+
+	rows, err := tx.Query(ctx, query, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("sales run rate: %w", err)
+	}
+	defer rows.Close()
+
+	var out []domain.SalesRunRateLine
+	for rows.Next() {
+		var l domain.SalesRunRateLine
+		if err := rows.Scan(&l.ProductID, &l.Title, &l.WholesaleUnits, &l.WholesaleGrams,
+			&l.RetailUnits, &l.RetailGrams, &l.UnitsMissingWeight); err != nil {
+			return nil, fmt.Errorf("scan sales run rate: %w", err)
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
 // ListDeliveryLoad returns per-product totals across the orders matching the
 // filter — the "how many pounds of each coffee go on the van" rollup behind
 // the fulfillment queue's load list.

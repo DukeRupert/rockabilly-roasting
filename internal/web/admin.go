@@ -213,7 +213,7 @@ func (d *Deps) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		// Roast forecast — what upcoming renewals will need.
+		// Roast forecast — how much of each coffee to roast for the week ahead.
 		//
 		// Always the default window on the full page, never ?days=. Revenue and
 		// subscriptions below already own that key with a different vocabulary
@@ -222,7 +222,7 @@ func (d *Deps) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 		// resetting revenue to 30 — one number quietly wrong on a page nobody
 		// would think to distrust. The toggle swaps the card through
 		// /admin/dashboard/renewals, which reads ?days= on its own.
-		props.Renewals, txErr = d.buildRenewalForecast(ctx, tx, now, defaultRenewalForecastDays)
+		props.Roast, txErr = d.buildRoastForecast(ctx, tx, now, defaultRenewalForecastDays)
 		if txErr != nil {
 			return txErr
 		}
@@ -777,13 +777,23 @@ func renewalForecastDays(r *http.Request) int {
 	}
 }
 
-// buildRenewalForecast assembles the roast-forecast card.
-func (d *Deps) buildRenewalForecast(ctx context.Context, tx pgx.Tx, now time.Time, days int) (admin.RenewalForecastProps, error) {
-	lines, err := d.SubscriptionService.ForecastRenewals(ctx, tx, now, days)
+// buildRoastForecast assembles the roast-forecast card: renewals due in the
+// window ahead, plus the wholesale and one-off retail sold over the same number
+// of days just gone, plus the in-store allowance on retail.
+func (d *Deps) buildRoastForecast(ctx context.Context, tx pgx.Tx, now time.Time, days int) (admin.RoastForecastProps, error) {
+	renewals, err := d.SubscriptionService.ForecastRenewals(ctx, tx, now, days)
 	if err != nil {
-		return admin.RenewalForecastProps{}, err
+		return admin.RoastForecastProps{}, err
 	}
-	return admin.RenewalForecastProps{Days: days, Lines: lines}, nil
+	runRate, err := d.OrderService.SalesRunRate(ctx, tx, now, days)
+	if err != nil {
+		return admin.RoastForecastProps{}, err
+	}
+	return admin.RoastForecastProps{
+		Days:       days,
+		InStorePct: app.InStoreBufferPct,
+		Lines:      app.BuildRoastForecast(renewals, runRate),
+	}, nil
 }
 
 // handleAdminRenewalForecast serves the roast-forecast card on its own for the
@@ -792,17 +802,17 @@ func (d *Deps) handleAdminRenewalForecast(w http.ResponseWriter, r *http.Request
 	ctx := r.Context()
 	now := time.Now().In(d.MerchantTZ)
 
-	var props admin.RenewalForecastProps
+	var props admin.RoastForecastProps
 	err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
-		props, txErr = d.buildRenewalForecast(ctx, tx, now, renewalForecastDays(r))
+		props, txErr = d.buildRoastForecast(ctx, tx, now, renewalForecastDays(r))
 		return txErr
 	})
 	if err != nil {
 		Error(w, r, err)
 		return
 	}
-	admin.RenewalForecastCard(props).Render(ctx, w) //nolint:errcheck
+	admin.RoastForecastCard(props).Render(ctx, w) //nolint:errcheck
 }
 
 // urgentGroupChannels is the order the Urgent band lists channels in. Retail

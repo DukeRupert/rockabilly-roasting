@@ -109,7 +109,7 @@ A discount can be promoted in a strip of offers above the header on every storef
 
 End the line with an asterisk (*) when the offer has limits a shopper should know about, such as a cap on a percentage. Any line with an asterisk adds a small **\*Offer terms** link to the strip, which opens the Offers section of the Terms of Service. That section names the current offers and their caps ($30 for the welcome and referral offers, $50 for the holiday gift) in fixed text, so if you change a cap or start a new capped offer, ask for the terms page to be updated too.
 
-The line links to where the code is used: the shop for one-time orders, the Daily Grind page for a first subscription order, and a member's subscriptions page for the referral offer. When the discount has exactly one shared code, the link carries it, so checkout applies it for the customer (see **Promo Links** below). The card says who will see the line and where it links before you save.
+The line links to where the code is used: the shop for one-time orders, the Daily Grind page for a first subscription order, and a member's subscriptions page for the referral offer. When the discount has exactly one shared code, the link carries it, so checkout applies it for the customer (see **Promo Links** below). On the checkout page itself, tapping a line for a one-time code applies the code right there instead of following the link. The card says who will see the line and where it links before you save.
 
 The banner only shows while the discount is **active and within its dates**, so it goes away when the discount ends. Nobody has to remember to take it down. To stop showing it sooner, empty the line and save, or deactivate the discount.
 

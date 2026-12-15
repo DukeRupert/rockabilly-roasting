@@ -119,7 +119,11 @@ func (s *DiscountService) StorefrontBanners(ctx context.Context, tx pgx.Tx, cust
 			return nil, err
 		}
 		if show {
-			out = append(out, domain.PromoBanner{Text: d.BannerText, Href: bannerHref(d, bd.PromoCode)})
+			out = append(out, domain.PromoBanner{
+				Text:         d.BannerText,
+				Href:         bannerHref(d, bd.PromoCode),
+				CheckoutCode: bannerCheckoutCode(d, bd.PromoCode),
+			})
 		}
 	}
 	return out, nil
@@ -144,4 +148,19 @@ func bannerHref(d domain.Discount, code string) string {
 		return path
 	}
 	return path + "?promo=" + url.QueryEscape(code)
+}
+
+// bannerCheckoutCode is the code a banner line hands to the checkout page,
+// which applies it in place on a tap: only a code cart checkout takes, so the
+// signup offers and the referral offer keep their links. A code that would
+// not survive as a promo link is not offered here either, for the same
+// reason bannerHref leaves it off.
+func bannerCheckoutCode(d domain.Discount, code string) string {
+	if d.IsReferral || d.AppliesTo == domain.DiscountAppliesToSubscriptionSignup {
+		return ""
+	}
+	if code == "" || domain.NormalizePromoCode(code) != code {
+		return ""
+	}
+	return code
 }

@@ -75,6 +75,36 @@ func TestWithPromoBanners(t *testing.T) {
 		assert.Contains(t, page[strip:], text)
 	})
 
+	t.Run("a line with a code checkout takes hands it to the checkout page", func(t *testing.T) {
+		// The checkout app applies data-promo-code in place on a tap instead
+		// of following the link to the catalog.
+		disc, _ := promotedDiscount(t, d)
+		code := "GIFT-" + strings.ToUpper(uuid.NewString()[:6])
+		ctx := context.Background()
+		tx, err := testPool.Begin(ctx)
+		require.NoError(t, err)
+		testutil.CreateCouponCode(t, tx, disc.ID, testutil.WithCouponCode(code))
+		require.NoError(t, tx.Commit(ctx))
+
+		page := renderStorefront(t, d, nil)
+		assert.Contains(t, page, `data-promo-code="`+code+`"`)
+		assert.Contains(t, page, `href="/catalog?promo=`+code+`"`, "the link still works off checkout")
+	})
+
+	t.Run("a signup code is not handed to checkout, which would refuse it", func(t *testing.T) {
+		disc, text := promotedDiscount(t, d, testutil.WithAppliesTo(domain.DiscountAppliesToSubscriptionSignup))
+		code := "JOIN-" + strings.ToUpper(uuid.NewString()[:6])
+		ctx := context.Background()
+		tx, err := testPool.Begin(ctx)
+		require.NoError(t, err)
+		testutil.CreateCouponCode(t, tx, disc.ID, testutil.WithCouponCode(code))
+		require.NoError(t, tx.Commit(ctx))
+
+		page := renderStorefront(t, d, nil)
+		require.Contains(t, page, text)
+		assert.NotContains(t, page, `data-promo-code="`+code+`"`)
+	})
+
 	t.Run("the shopper in the session decides who sees a members-only offer", func(t *testing.T) {
 		_, text := promotedDiscount(t, d, testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
 		member := committedMember(t)

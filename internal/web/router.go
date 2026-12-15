@@ -342,9 +342,7 @@ func NewRouter(deps *Deps) http.Handler {
 
 	// Retail customer account routes — requires authenticated retail customer
 	accountMux := http.NewServeMux()
-	accountMux.HandleFunc("GET /account/{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/account/settings", http.StatusSeeOther)
-	})
+	accountMux.HandleFunc("GET /account/{$}", deps.handleAccountHome)
 	accountMux.HandleFunc("GET /account/settings", deps.handleAccountSettings)
 	accountMux.HandleFunc("POST /account/settings", deps.handleAccountSettingsUpdate)
 	accountMux.HandleFunc("GET /account/orders", deps.handleAccountOrders)

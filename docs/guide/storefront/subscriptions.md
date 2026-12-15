@@ -95,12 +95,13 @@ If you have an active subscription, your subscriptions page shows your own refer
 
 After subscribing, you can manage everything from your account. Go to **Account > Subscriptions** to see all your active subscriptions.
 
-Each subscription shows:
+Coffees that ship together are grouped under a heading with the ship date and the address they go to, with a **Change address** link. Each coffee shows:
 
-- The plan name and delivery frequency
-- Your quantity
-- The current status (Active, Paused, or Cancelled)
-- Your next order date (for active subscriptions)
+- The coffee, its grind and size
+- How often it comes, how many bags, and the price per shipment
+- The current status (Active, Paused, Past due, or Cancelled)
+
+Paused coffees are listed under **Not shipping right now**, with the address they will ship to. The button to update your card sits below your subscriptions.
 
 ### Changing a Subscription
 

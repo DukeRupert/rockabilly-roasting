@@ -25,6 +25,16 @@ type AccountSubscriptionBox struct {
 	// CanAdd offers "Add a coffee". The service refuses a box with a past-due
 	// member or a full one, so the page does not offer it.
 	CanAdd bool
+	// ShipTo is the box's address, from its members (they share one by
+	// definition). nil when it is not the customer's to show.
+	ShipTo *domain.Address
+}
+
+// showsBoxSkipAndPause reports whether the heading offers the whole-box skip
+// and pause. A one-item box does not: the card's own Skip and Pause do the
+// same thing, and two pairs of each read as two different things.
+func (b AccountSubscriptionBox) showsBoxSkipAndPause() bool {
+	return len(b.Rows) > 1 && (b.CanSkip || b.CanPauseAll)
 }
 
 // BuildAccountSubscriptionsProps sorts a customer's subscription rows into the
@@ -49,6 +59,10 @@ func BuildAccountSubscriptionsProps(customer *domain.Customer, rows []AccountSub
 		for _, m := range box.Members {
 			row := byID[m.Subscription.ID]
 			row.ShipsSeparately = m.ShipsSeparately
+			row.InBox = true
+			if b.ShipTo == nil {
+				b.ShipTo = row.ShipTo
+			}
 			b.Rows = append(b.Rows, row)
 			boxed[m.Subscription.ID] = true
 			// The service refuses the whole box when any member cannot go, so

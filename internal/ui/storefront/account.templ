@@ -29,21 +29,21 @@ templ accountNav(activePath string) {
 	<nav class="w-48 shrink-0" aria-label="Account sections">
 		<p class="font-oswald font-bold text-candle text-[11px] mb-3 pb-2 border-b-2 border-ink" style="letter-spacing:0.24em; text-transform:uppercase;">My account</p>
 		<div class="space-y-0.5">
-			<a href="/account/settings" class={ accountNavClass("/account/settings", activePath) } style="letter-spacing:0.04em;">
-				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-				Settings
+			<a href="/account/subscriptions" class={ accountNavClass("/account/subscriptions", activePath) } style="letter-spacing:0.04em;">
+				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182M2.985 19.644l3.181-3.182"></path></svg>
+				Subscriptions
 			</a>
 			<a href="/account/orders" class={ accountNavClass("/account/orders", activePath) } style="letter-spacing:0.04em;">
 				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"></path></svg>
 				Orders
 			</a>
-			<a href="/account/subscriptions" class={ accountNavClass("/account/subscriptions", activePath) } style="letter-spacing:0.04em;">
-				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182M2.985 19.644l3.181-3.182"></path></svg>
-				Subscriptions
-			</a>
 			<a href="/account/addresses" class={ accountNavClass("/account/addresses", activePath) } style="letter-spacing:0.04em;">
 				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"></path></svg>
 				Addresses
+			</a>
+			<a href="/account/settings" class={ accountNavClass("/account/settings", activePath) } style="letter-spacing:0.04em;">
+				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+				Settings
 			</a>
 			<a href="/account/security" class={ accountNavClass("/account/security", activePath) } style="letter-spacing:0.04em;">
 				<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"></path></svg>
@@ -96,10 +96,10 @@ templ accountLayout(activePath string, customer *domain.Customer) {
 			<!-- Mobile nav (horizontal pills) -->
 			<div class="sm:hidden mb-8">
 				<div class="flex gap-2 overflow-x-auto pb-3 border-b-2 border-ink">
-					<a href="/account/settings" class={ mobileNavClass("/account/settings", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Settings</a>
+					<a href="/account/subscriptions" class={ mobileNavClass("/account/subscriptions", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Subscriptions</a>
 					<a href="/account/orders" class={ mobileNavClass("/account/orders", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Orders</a>
-					<a href="/account/subscriptions" class={ mobileNavClass("/account/subscriptions", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Subs</a>
 					<a href="/account/addresses" class={ mobileNavClass("/account/addresses", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Addresses</a>
+					<a href="/account/settings" class={ mobileNavClass("/account/settings", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Settings</a>
 					<a href="/account/security" class={ mobileNavClass("/account/security", activePath) } style="letter-spacing:0.14em; text-transform:uppercase;">Security</a>
 					<form method="POST" action="/account/logout" class="ml-auto shrink-0">
 						<button type="submit" class="whitespace-nowrap font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-3 py-1.5 hover:bg-ink hover:text-paper transition-colors" style="letter-spacing:0.14em; text-transform:uppercase;">
@@ -567,6 +567,34 @@ type AccountSubscriptionRow struct {
 	// is latched on a dead card), so it is its own order with its own shipping
 	// even though it is due with the box.
 	ShipsSeparately bool
+	// ShipTo is the address the subscription ships to, read scoped to the
+	// customer; nil when it is not one of theirs any more. The page shows only
+	// its street and city (shipToLine).
+	ShipTo *domain.Address
+	// InBox is set by BuildAccountSubscriptionsProps on a card drawn under a
+	// box heading, which already names the ship day and address, so the card
+	// does not repeat them.
+	InBox bool
+}
+
+// shipToLine is an address as the subscriptions page names it: street and
+// city, never the name or ZIP. Empty when there is no address to show.
+func shipToLine(a *domain.Address) string {
+	if a == nil || a.Line1 == "" {
+		return ""
+	}
+	if a.City == "" {
+		return a.Line1
+	}
+	return a.Line1 + ", " + a.City
+}
+
+// bagsLabel is a quantity as the card counts it.
+func bagsLabel(n int) string {
+	if n == 1 {
+		return "1 bag"
+	}
+	return fmt.Sprintf("%d bags", n)
 }
 
 type AccountSubscriptionsProps struct {
@@ -739,9 +767,8 @@ func intervalLabel(interval domain.SubscriptionInterval) string {
 templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 	@accountLayout("/account/subscriptions", props.Customer) {
 		@accountPageHeading("The daily grind", "Your subscriptions")
-		if props.Referral != nil {
-			@accountReferralCard(*props.Referral)
-		}
+		<!-- What is coming first; the card, the help and the referral offer
+		     follow, for whoever needs them. -->
 		if len(props.Rows) == 0 && len(props.Boxes) == 0 {
 			<div class="border-2 border-ink bg-cream-hi py-14 px-6 text-center shadow-stamp">
 				<svg class="mx-auto size-10 text-ink mb-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182M2.985 19.644l3.181-3.182"></path></svg>
@@ -755,21 +782,6 @@ templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 				</a>
 			</div>
 		} else {
-			if props.Customer.StripeCustomerID != nil {
-				<div class="mb-4 flex justify-end">
-					<!-- hx-boost="false": this 303s to billing.stripe.com, and a boosted
-					     form posts by XHR where a cross-origin redirect cannot become a
-					     navigation. Same reasoning as the dunning card link. -->
-					<form method="POST" action="/account/billing-portal" hx-boost="false">
-						<button type="submit" class="btn-stamp inline-flex items-center gap-2 border-2 border-ink bg-paper text-ink px-4 py-2 font-oswald font-bold text-[11px]" style="letter-spacing:0.16em; text-transform:uppercase;">
-							<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"></path>
-							</svg>
-							Update payment method
-						</button>
-					</form>
-				</div>
-			}
 			if props.SeparateChargesNotice {
 				<!-- A skip is offered only when the items share a plan: a weekly
 				     and a monthly drift apart again whatever day they are moved to. -->
@@ -783,9 +795,6 @@ templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 						}
 					</p>
 				</div>
-			}
-			if props.hasControls() {
-				@subscriptionHelp()
 			}
 			<!-- The body boosts every form with show:window:top, which suits a
 			     navigation. A save here comes back to this same page, so the
@@ -806,6 +815,27 @@ templ AccountSubscriptionsContent(props AccountSubscriptionsProps) {
 					</div>
 				}
 			</div>
+			if props.Customer.StripeCustomerID != nil {
+				<!-- A quiet line, not a button above the coffee: it is the rare
+				     errand. Past-due cards carry their own prominent one.
+				     hx-boost="false": this 303s to billing.stripe.com, and a
+				     boosted form posts by XHR where a cross-origin redirect cannot
+				     become a navigation. Same reasoning as the dunning card link. -->
+				<form method="POST" action="/account/billing-portal" hx-boost="false" class="mt-8 flex flex-wrap items-baseline gap-x-2 font-oswald text-sm text-ink-soft" style="letter-spacing:0.04em;">
+					<span>Renewals charge the card on file.</span>
+					<button type="submit" class="min-h-11 sm:min-h-0 font-bold text-rust underline underline-offset-2 hover:text-rust-deep">Update payment method</button>
+				</form>
+			}
+			if props.hasControls() {
+				<div class="mt-8">
+					@subscriptionHelp()
+				</div>
+			}
+		}
+		if props.Referral != nil {
+			<div class="mt-10">
+				@accountReferralCard(*props.Referral)
+			</div>
 		}
 	}
 }
@@ -819,27 +849,34 @@ templ accountSubscriptionBox(box AccountSubscriptionBox, tz *time.Location, resu
 	{{ boxInputID := "box-skip-" + box.Key.ShippingAddressID.String() + box.Key.NextOrderAt.UTC().Format("20060102150405") }}
 	<section class="space-y-3" data-subscription-box={ box.Key.ShippingAddressID.String() + "@" + boxInstant }>
 		<div class="border-2 border-ink bg-paper p-4 flex flex-wrap items-center justify-between gap-3" x-data="{ confirming: '' }">
-			<div>
+			{{ boxControls := box.showsBoxSkipAndPause() }}
+			<div class="min-w-0">
 				<h2 class="font-slab uppercase text-ink text-lg leading-[1.0]">Ships { formatDateIn(box.Day, tz) }</h2>
+				if line := shipToLine(box.ShipTo); line != "" {
+					<p class="font-oswald text-ink-soft text-sm mt-1" style="letter-spacing:0.04em;">
+						to <span class="text-ink">{ line }</span>
+						&middot; <a href="/account/addresses" class="text-rust underline underline-offset-2 hover:text-rust-deep">Change address</a>
+					</p>
+				}
 				if len(box.Rows) > 1 {
 					<p class="font-oswald text-ink-soft text-sm mt-1" style="letter-spacing:0.04em;">
 						{ fmt.Sprintf("%d items in one shipment", len(box.Rows)) }
 					</p>
 				}
 			</div>
-			if box.CanSkip || box.CanPauseAll || canAdd {
+			if boxControls || canAdd {
 				<div class="flex flex-wrap items-center gap-2">
 					if canAdd {
-						<button type="button" x-show="confirming !== 'add'" x-on:click="confirming = 'add'" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Add a coffee</button>
+						<button type="button" x-show="confirming !== 'add'" x-on:click="confirming = 'add'" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Add a coffee</button>
 					}
-					if box.CanSkip {
-						<button type="button" x-show="confirming !== 'skip'" x-on:click="confirming = 'skip'" class="font-oswald font-bold text-[11px] border-2 border-ink bg-cream-hi text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Skip this shipment</button>
+					if boxControls && box.CanSkip {
+						<button type="button" x-show="confirming !== 'skip'" x-on:click="confirming = 'skip'" class="min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-cream-hi text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Skip this shipment</button>
 					}
-					if box.CanPauseAll {
-						<button type="button" x-show="confirming !== 'pause'" x-on:click="confirming = 'pause'" class="font-oswald font-bold text-[11px] border-2 border-ink bg-cream-hi text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Pause all</button>
+					if boxControls && box.CanPauseAll {
+						<button type="button" x-show="confirming !== 'pause'" x-on:click="confirming = 'pause'" class="min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-cream-hi text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Pause all</button>
 					}
 				</div>
-				if box.CanSkip {
+				if boxControls && box.CanSkip {
 					<form x-show="confirming === 'skip'" x-cloak method="POST" action="/account/subscriptions/box/skip" class="w-full flex flex-wrap items-end gap-2">
 						<input type="hidden" name="address_id" value={ box.Key.ShippingAddressID.String() }/>
 						<input type="hidden" name="next_order_at" value={ boxInstant }/>
@@ -847,17 +884,17 @@ templ accountSubscriptionBox(box AccountSubscriptionBox, tz *time.Location, resu
 							<label for={ boxInputID } class="block font-oswald font-bold text-chrome-deep text-[10px]" style="letter-spacing:0.2em; text-transform:uppercase;">Ship everything on</label>
 							<input id={ boxInputID } type="date" name="resume_on" required value={ box.SkipDefault } min={ box.SkipMin } max={ box.SkipMax } class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"/>
 						</div>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
-						<button type="button" x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+						<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
+						<button type="button" x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 					</form>
 				}
-				if box.CanPauseAll {
+				if boxControls && box.CanPauseAll {
 					<form x-show="confirming === 'pause'" x-cloak method="POST" action="/account/subscriptions/box/pause" class="w-full flex flex-wrap items-center gap-2">
 						<input type="hidden" name="address_id" value={ box.Key.ShippingAddressID.String() }/>
 						<input type="hidden" name="next_order_at" value={ boxInstant }/>
 						<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Pause everything in this shipment?</span>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, pause all</button>
-						<button type="button" x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+						<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, pause all</button>
+						<button type="button" x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 					</form>
 				}
 				if canAdd {
@@ -899,15 +936,17 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 						} else {
 							<h3 class="font-slab text-ink uppercase text-lg sm:text-xl leading-[1.0]" style="letter-spacing:-0.005em;">Subscription</h3>
 						}
-						if row.Variant != nil && row.Variant.SKU != "" {
-							<p class="font-special text-chrome-deep text-xs mt-1">SKU { row.Variant.SKU }</p>
+						if row.VariantLabel != "" {
+							<p class="font-oswald text-ink text-sm mt-1" style="letter-spacing:0.04em;">{ row.VariantLabel }</p>
 						}
 						if row.Plan != nil {
 							<p class="font-oswald text-ink-soft text-sm mt-1.5" style="letter-spacing:0.04em;">
 								<span class="font-bold text-ink">{ intervalLabel(row.Plan.Interval) }</span>
-								· Qty { fmt.Sprintf("%d", sub.Quantity) }
-								if row.UnitPrice != nil {
-									· { formatCents(*row.UnitPrice) } each
+								if row.BasePrice != nil {
+									{{ base, disc, qty := rowPrice(row) }}
+									· { bagsLabel(qty) } · <span class="font-special text-ink">{ formatCents(lineTotal(base, disc, qty)) }</span> per shipment
+								} else {
+									· Qty { fmt.Sprintf("%d", sub.Quantity) }
 								}
 							</p>
 						} else {
@@ -925,8 +964,9 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 				}
 			</div>
 		</div>
-		<!-- Next order / status line -->
-		if sub.Status == domain.SubscriptionStatusActive {
+		<!-- Next order / status line. A card under a box heading leaves the
+		     date to the heading, which already says it. -->
+		if sub.Status == domain.SubscriptionStatusActive && !row.InBox {
 			<div class="mb-5 pt-4 border-t-2 border-ink/20 flex flex-col sm:flex-row sm:items-baseline sm:gap-6 gap-1">
 				<p class="font-oswald font-bold text-candle text-[11px]" style="letter-spacing:0.24em; text-transform:uppercase;">Next order ships</p>
 				<p class="font-special text-ink text-base">{ formatDateIn(sub.NextOrderAt, tz) }</p>
@@ -943,6 +983,12 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 				<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
 					Paused &mdash; no upcoming orders. Hit resume below whenever you want it back.
 				</p>
+				if line := shipToLine(row.ShipTo); line != "" {
+					<p class="font-oswald text-ink-soft text-sm mt-1.5" style="letter-spacing:0.04em;">
+						Ships to <span class="text-ink">{ line }</span>
+						&middot; <a href="/account/addresses" class="text-rust underline underline-offset-2 hover:text-rust-deep">Change address</a>
+					</p>
+				}
 				if !resumeOrderOn.IsZero() {
 					<p class="font-oswald text-ink-soft text-sm mt-1.5" style="letter-spacing:0.04em;">
 						Resume today and your next order is charged and packed on <span class="font-special text-ink">{ formatDateIn(resumeOrderOn, tz) }</span> &mdash; the next roasting run. Your usual rhythm picks up from there.
@@ -961,65 +1007,45 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 		}
 		<!-- Actions -->
 		if sub.Status == domain.SubscriptionStatusActive {
-			<div class="flex flex-wrap gap-2" x-data="{ confirming: '' }">
-				if canChange(sub) {
-					<button
-						x-show="confirming !== 'change'"
-						x-on:click="confirming = 'change'"
-						class="font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-						style="letter-spacing:0.16em; text-transform:uppercase;"
-					>
-						Change
-					</button>
-				}
-				<button
-					x-show="confirming !== 'pause'"
-					x-on:click="confirming = 'pause'"
-					class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;"
-				>
-					Pause
-				</button>
-				<div x-show="confirming === 'pause'" x-cloak class="flex flex-wrap items-center gap-2">
-					<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Pause this subscription?</span>
-					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/pause") }>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, pause</button>
-					</form>
-					<button x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Nope</button>
-				</div>
+			<!-- Skip first: it is what a subscriber most often came to do.
+			     Cancel is a quiet link, last, on every state. -->
+			<div class="flex flex-wrap items-center gap-2" x-data="{ confirming: '' }">
 				{{ restoreTo, canUndo := skipUndoOffer(sub) }}
 				if canUndo {
 					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/undo-skip") } class="w-full border-2 border-ink bg-paper p-3 mb-1 flex flex-wrap items-center justify-between gap-3">
 						<p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
 							Skipped &mdash; didn't mean to? Put it back to <strong class="text-ink font-special">{ formatDateIn(restoreTo, tz) }</strong>.
 						</p>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-cream-hi text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">
+						<button type="submit" class={ "btn-stamp bg-cream-hi px-4 py-2 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">
 							Undo skip
 						</button>
 					</form>
 				}
-				<button
-					x-show="confirming !== 'skip'"
-					x-on:click="confirming = 'skip'"
-					class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;"
-				>
+				<button x-show="confirming !== 'skip'" x-on:click="confirming = 'skip'" class={ subButtonLead } style="letter-spacing:0.16em; text-transform:uppercase;">
 					Skip a shipment
 				</button>
-				<button
-					x-show="confirming !== 'cancel'"
-					x-on:click="confirming = 'cancel'"
-					class="font-oswald font-bold text-[11px] border-2 border-rust bg-paper text-rust px-4 py-2 hover:bg-rust hover:text-paper transition-colors"
-					style="letter-spacing:0.16em; text-transform:uppercase;"
-				>
-					Cancel
+				if canChange(sub) {
+					<button x-show="confirming !== 'change'" x-on:click="confirming = 'change'" class={ subButton } style="letter-spacing:0.16em; text-transform:uppercase;">
+						Change
+					</button>
+				}
+				<button x-show="confirming !== 'pause'" x-on:click="confirming = 'pause'" class={ subButton } style="letter-spacing:0.16em; text-transform:uppercase;">
+					Pause
 				</button>
-				<div x-show="confirming === 'cancel'" x-cloak class="flex flex-wrap items-center gap-2">
+				<button x-show="confirming !== 'cancel'" x-on:click="confirming = 'cancel'" class={ subCancelLink } style="letter-spacing:0.16em; text-transform:uppercase;">Cancel</button>
+				<div x-show="confirming === 'pause'" x-cloak class="w-full flex flex-wrap items-center gap-2">
+					<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Pause this subscription?</span>
+					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/pause") }>
+						<button type="submit" class={ "btn-stamp bg-candle px-3 py-1.5 " + subButtonBase } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, pause</button>
+					</form>
+					<button x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+				</div>
+				<div x-show="confirming === 'cancel'" x-cloak class="w-full flex flex-wrap items-center gap-2">
 					<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Cancel this subscription?</span>
 					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/cancel") }>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-rust text-paper px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
+						<button type="submit" class={ subConfirmRust } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
 					</form>
-					<button x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+					<button x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 				{{ minDate, maxDate, canPickRestart := skipRestartBounds(sub, tz) }}
 				<div x-show="confirming === 'skip'" x-cloak class="w-full border-2 border-ink bg-paper p-4 mt-1">
@@ -1045,7 +1071,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 								}
 							</select>
 						</div>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
+						<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-candle text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Skip</button>
 					</form>
 					if canPickRestart {
 						<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/skip") } class="mt-4 flex flex-wrap items-end gap-2">
@@ -1062,7 +1088,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 									class="mt-1 border-2 border-ink bg-cream-hi text-ink font-oswald text-sm px-3 py-2"
 								/>
 							</div>
-							<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Set date</button>
+							<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2" style="letter-spacing:0.16em; text-transform:uppercase;">Set date</button>
 						</form>
 						<p class="font-special text-chrome-deep text-xs mt-3">
 							Any day after { formatDateIn(sub.NextOrderAt, tz) } &mdash; the shipment already booked &mdash; up to { fmt.Sprintf("%d", domain.SubscriptionMaxSkipDays) } days out. Need longer? Pause instead.
@@ -1072,7 +1098,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 							Need a specific date instead? Your next shipment is already more than { fmt.Sprintf("%d", domain.SubscriptionMaxSkipDays) } days out &mdash; drop us a line and we'll set it by hand.
 						</p>
 					}
-					<button x-on:click="confirming = ''" class="mt-3 font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+					<button x-on:click="confirming = ''" class={ "mt-3 " + subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 				if canChange(sub) {
 					@subscriptionChangeForm(row, opts, tz)
@@ -1087,7 +1113,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 				<button
 					x-show="confirming === ''"
 					x-on:click="confirming = 'resume'"
-					class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]"
+					class="btn-stamp min-h-11 sm:min-h-0 inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]"
 					style="letter-spacing:0.16em; text-transform:uppercase;"
 				>
 					Resume
@@ -1104,23 +1130,23 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 						}
 					</span>
 					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/resume") }>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-rust text-paper px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, resume</button>
+						<button type="submit" class={ subConfirmRust } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, resume</button>
 					</form>
-					<button x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+					<button x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 				if canChange(sub) {
-					<button x-show="confirming === ''" x-on:click="confirming = 'change'" class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Change</button>
+					<button x-show="confirming === ''" x-on:click="confirming = 'change'" class={ subButton } style="letter-spacing:0.16em; text-transform:uppercase;">Change</button>
 					@subscriptionChangeForm(row, opts, tz)
 				}
 				<!-- Cancel without resuming first: a paused subscription can end
 				     straight from here, with nothing booked on the way out. -->
-				<button x-show="confirming === ''" x-on:click="confirming = 'cancel'" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Cancel</button>
+				<button x-show="confirming === ''" x-on:click="confirming = 'cancel'" class={ subCancelLink } style="letter-spacing:0.16em; text-transform:uppercase;">Cancel</button>
 				<div x-show="confirming === 'cancel'" x-cloak class="flex flex-wrap items-center gap-2">
 					<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Cancel this subscription?</span>
 					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/cancel") }>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-rust text-paper px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
+						<button type="submit" class={ subConfirmRust } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
 					</form>
-					<button x-on:click="confirming = ''" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+					<button x-on:click="confirming = ''" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 			</div>
 		}
@@ -1130,7 +1156,7 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 				     form posts by XHR where a cross-origin redirect cannot become a
 				     navigation. Same reasoning as the dunning card link. -->
 				<form method="POST" action="/account/billing-portal" hx-boost="false">
-					<button type="submit" class="btn-stamp inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]" style="letter-spacing:0.16em; text-transform:uppercase;">
+					<button type="submit" class="btn-stamp min-h-11 sm:min-h-0 inline-flex items-center gap-2 bg-rust text-paper border-2 border-ink px-5 py-2.5 font-oswald font-bold text-[11px]" style="letter-spacing:0.16em; text-transform:uppercase;">
 						Update payment method
 						<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"></path>
@@ -1138,22 +1164,37 @@ templ accountSubscriptionCard(row AccountSubscriptionRow, tz *time.Location, res
 					</button>
 				</form>
 				<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/retry") }>
-					<button type="submit" class="font-oswald font-bold text-[11px] border-2 border-ink bg-paper text-ink px-4 py-2 hover:bg-paper-warm transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">
+					<button type="submit" class={ subButton } style="letter-spacing:0.16em; text-transform:uppercase;">
 						Retry payment
 					</button>
 				</form>
-				<button x-show="!confirming" x-on:click="confirming = true" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-rust transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Cancel</button>
+				<button x-show="!confirming" x-on:click="confirming = true" class={ subCancelLink } style="letter-spacing:0.16em; text-transform:uppercase;">Cancel</button>
 				<div x-show="confirming" x-cloak class="flex flex-wrap items-center gap-2">
 					<span class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">Cancel this subscription?</span>
 					<form method="POST" action={ templ.SafeURL("/account/subscriptions/" + sub.ID.String() + "/cancel") }>
-						<button type="submit" class="btn-stamp font-oswald font-bold text-[11px] border-2 border-ink bg-rust text-paper px-3 py-1.5" style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
+						<button type="submit" class={ subConfirmRust } style="letter-spacing:0.16em; text-transform:uppercase;">Yes, cancel</button>
 					</form>
-					<button x-on:click="confirming = false" class="font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors" style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
+					<button x-on:click="confirming = false" class={ subDismiss } style="letter-spacing:0.16em; text-transform:uppercase;">Never mind</button>
 				</div>
 			</div>
 		}
 	</div>
 }
+
+// Card action classes. Every one is at least 44px tall on a phone, the touch
+// target, and its natural height from sm up.
+const (
+	subButtonBase = "min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink text-ink"
+	// subButtonLead is the card's first action, subButton the rest.
+	subButtonLead = subButtonBase + " bg-candle px-4 py-2 hover:bg-paper-warm transition-colors"
+	subButton     = subButtonBase + " bg-paper px-4 py-2 hover:bg-paper-warm transition-colors"
+	// subCancelLink is Cancel on every state: there, never shouting.
+	subCancelLink = "min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] text-chrome-deep underline underline-offset-2 hover:text-rust transition-colors"
+	// subDismiss is "Never mind", backing out of a confirm.
+	subDismiss       = "min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] text-chrome-deep hover:text-ink transition-colors"
+	// subConfirmRust is the "Yes" of a confirm that ends or charges.
+	subConfirmRust = "btn-stamp min-h-11 sm:min-h-0 font-oswald font-bold text-[11px] border-2 border-ink bg-rust text-paper px-3 py-1.5"
+)
 
 // hasControls reports whether anything on the page can still be changed: a box
 // (active or past due) or a paused card. Cancelled and expired cards cannot.

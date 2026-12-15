@@ -8,9 +8,17 @@ declare global {
   }
 }
 
+// How a code reached the box, when the app is the one to report it: typed,
+// or tapped in the offer strip at checkout (which applies it in place).
+export type OfferSource = 'typed' | 'banner';
+
 export function trackOfferTyped(code: string): void {
+  trackOffer(code, 'typed');
+}
+
+export function trackOffer(code: string, source: OfferSource): void {
   try {
-    window.rrTrack?.('offer_applied', { coupon: code, source: 'typed' });
+    window.rrTrack?.('offer_applied', { coupon: code, source });
   } catch {
     // Analytics never breaks checkout.
   }

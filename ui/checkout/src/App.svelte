@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { trackOfferTyped } from './lib/track';
+  import { trackOffer, type OfferSource } from './lib/track';
   import {
     applyCoupon,
     confirmOrder,
@@ -177,10 +177,47 @@
     applyCouponInput();
   }
 
+  // A tapped offer-strip line whose code checkout takes (data-promo-code, set
+  // by the storefront layout) applies here, in place. Following its link
+  // would leave checkout for the catalog, which is where shoppers on phones
+  // kept landing when they went looking for somewhere to put the code.
+  // Capture phase, and stopped there: hx-boost listens on the link itself and
+  // would otherwise navigate anyway.
+  $effect(() => {
+    function onOfferTap(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.('a[data-promo-code]');
+      if (!link) return;
+      const code = (link.getAttribute('data-promo-code') ?? '').trim().toUpperCase();
+      // No cart on the page (empty, still loading, finalizing): the link's
+      // own promo URL still carries the code to the next checkout.
+      if (!code || !cart?.items.length || finalizing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      revealCouponBox();
+      if (appliedCoupon?.code === code) return;
+      couponInput = code;
+      applyCouponInput('banner');
+    }
+    document.addEventListener('click', onOfferTap, true);
+    return () => document.removeEventListener('click', onOfferTap, true);
+  });
+
+  // revealCouponBox scrolls the code box the shopper can see (the phone or
+  // the desktop copy) into view, so a banner tap shows its result.
+  function revealCouponBox() {
+    const box = Array.from(document.querySelectorAll<HTMLElement>('[data-coupon-box]')).find(
+      (el) => el.offsetParent !== null,
+    );
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   // applyCouponInput applies whatever is in the code box: typed by the
-  // shopper, or filled in from a promo link (see loadCart). Only a typed code
-  // is reported as offer_applied here; a link's was reported when it landed.
-  async function applyCouponInput(source: 'typed' | 'link' = 'typed') {
+  // shopper, tapped in the offer strip, or filled in from a promo link (see
+  // loadCart). A link's code is not reported as offer_applied here; it was
+  // reported when it landed.
+  async function applyCouponInput(source: OfferSource | 'link' = 'typed') {
     if (!cart || !couponInput.trim() || couponBusy) return;
     couponBusy = true;
     couponError = '';
@@ -193,7 +230,7 @@
         return;
       }
       appliedCoupon = { code: couponInput.trim().toUpperCase(), name: result.discount_name || 'Discount' };
-      if (source === 'typed') trackOfferTyped(appliedCoupon.code);
+      if (source !== 'link') trackOffer(appliedCoupon.code, source);
       couponInput = '';
       // Invalidate totals so the Payment step re-prices the order.
       totals = null;
@@ -405,6 +442,60 @@
         </a>
       </div>
     {:else if cart}
+        <!-- The code box. data-coupon-box: a tapped offer banner scrolls the
+             visible copy into view (see the banner handler above). -->
+        {#snippet couponBox(scope: string)}
+          <div data-coupon-box>
+            {#if appliedCoupon}
+              <div class="flex items-center justify-between gap-3" role="status">
+                <p class="font-oswald text-ink text-sm min-w-0" style="letter-spacing:0.04em;">
+                  <span class="font-special text-rust">{appliedCoupon.code}</span>
+                  <span class="text-ink-soft"> · {appliedCoupon.name}</span>
+                </p>
+                <button
+                  type="button"
+                  onclick={handleRemoveCoupon}
+                  disabled={couponBusy}
+                  class="font-oswald font-bold text-[10px] text-chrome-deep hover:text-rust transition-colors disabled:opacity-50"
+                  style="letter-spacing:0.18em; text-transform:uppercase;"
+                >
+                  Remove
+                </button>
+              </div>
+            {:else}
+              <form onsubmit={handleApplyCoupon} class="flex gap-2">
+                <label for={`${scope}-coupon-code`} class="sr-only">Coupon code</label>
+                <input
+                  id={`${scope}-coupon-code`}
+                  type="text"
+                  bind:value={couponInput}
+                  placeholder="Coupon code"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  class="paper-input min-w-0 flex-1 border-2 border-ink bg-paper px-3 py-2 font-special text-sm text-ink uppercase placeholder:normal-case placeholder:font-oswald placeholder:text-chrome-deep focus:outline-none"
+                  style="letter-spacing:0.08em;"
+                />
+                <button
+                  type="submit"
+                  disabled={couponBusy || !couponInput.trim()}
+                  class="font-oswald font-bold text-[11px] text-ink border-2 border-ink bg-paper-warm px-4 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  style="letter-spacing:0.16em; text-transform:uppercase;"
+                >
+                  {couponBusy ? 'Checking…' : 'Apply'}
+                </button>
+              </form>
+            {/if}
+            {#if couponError}
+              <p class="mt-2 font-oswald font-bold text-rust text-xs" role="alert">
+                {couponError}
+                {#if couponSignInUrl}
+                  <a href={couponSignInUrl} class="underline text-ink hover:text-rust">Go to sign in</a>
+                {/if}
+              </p>
+            {/if}
+          </div>
+        {/snippet}
         {#snippet orderSummary(scope: string)}
           <!-- Only rendered inside the `cart` branch below; the guard is for the
                type checker, which does not carry that narrowing into a snippet. -->
@@ -450,57 +541,13 @@
                 </li>
               {/each}
             </ul>
-            <!-- Coupon code -->
-            <div class="mt-4 pt-4 border-t-2 border-ink">
-              {#if appliedCoupon}
-                <div class="flex items-center justify-between gap-3">
-                  <p class="font-oswald text-ink text-sm min-w-0" style="letter-spacing:0.04em;">
-                    <span class="font-special text-rust">{appliedCoupon.code}</span>
-                    <span class="text-ink-soft"> · {appliedCoupon.name}</span>
-                  </p>
-                  <button
-                    type="button"
-                    onclick={handleRemoveCoupon}
-                    disabled={couponBusy}
-                    class="font-oswald font-bold text-[10px] text-chrome-deep hover:text-rust transition-colors disabled:opacity-50"
-                    style="letter-spacing:0.18em; text-transform:uppercase;"
-                  >
-                    Remove
-                  </button>
-                </div>
-              {:else}
-                <form onsubmit={handleApplyCoupon} class="flex gap-2">
-                  <label for={`${scope}-coupon-code`} class="sr-only">Coupon code</label>
-                  <input
-                    id={`${scope}-coupon-code`}
-                    type="text"
-                    bind:value={couponInput}
-                    placeholder="Coupon code"
-                    autocomplete="off"
-                    autocapitalize="characters"
-                    spellcheck="false"
-                    class="paper-input min-w-0 flex-1 border-2 border-ink bg-paper px-3 py-2 font-special text-sm text-ink uppercase placeholder:normal-case placeholder:font-oswald placeholder:text-chrome-deep focus:outline-none"
-                    style="letter-spacing:0.08em;"
-                  />
-                  <button
-                    type="submit"
-                    disabled={couponBusy || !couponInput.trim()}
-                    class="font-oswald font-bold text-[11px] text-ink border-2 border-ink bg-paper-warm px-4 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    style="letter-spacing:0.16em; text-transform:uppercase;"
-                  >
-                    {couponBusy ? 'Checking…' : 'Apply'}
-                  </button>
-                </form>
-              {/if}
-              {#if couponError}
-                <p class="mt-2 font-oswald font-bold text-rust text-xs" role="alert">
-                  {couponError}
-                  {#if couponSignInUrl}
-                    <a href={couponSignInUrl} class="underline text-ink hover:text-rust">Go to sign in</a>
-                  {/if}
-                </p>
-              {/if}
-            </div>
+            <!-- On phones the code box sits outside this collapsed panel; see
+                 the mobile summary below. -->
+            {#if scope === 'desktop'}
+              <div class="mt-4 pt-4 border-t-2 border-ink">
+                {@render couponBox(scope)}
+              </div>
+            {/if}
             <dl class="mt-4 pt-4 border-t-2 border-ink space-y-2">
               <div class="flex items-baseline justify-between">
                 <dt class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
@@ -604,6 +651,11 @@
               </svg>
             </span>
           </button>
+          <!-- The code box stays out of the collapsed panel: shoppers with a
+               code from the offer strip couldn't find it behind the toggle. -->
+          <div class="px-5 pb-4 pt-4 border-t-2 border-ink">
+            {@render couponBox('mobile')}
+          </div>
           <!-- Rendered whether or not it is open, so the button's aria-controls
                reference resolves; hidden collapses it and takes its contents out
                of the tab order. The mobile and desktop copies scope their input

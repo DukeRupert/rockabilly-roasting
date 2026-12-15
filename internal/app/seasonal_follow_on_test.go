@@ -195,6 +195,16 @@ func TestUpdateProductFollowOn(t *testing.T) {
 		assert.ErrorIs(t, err, app.ErrFollowOnSelf)
 	})
 
+	t.Run("only on a seasonal coffee", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		f := newFollowOnFixture(t, tx)
+		_, err := catalog.UpdateProductFollowOn(ctx, tx, f.yearRound.ID, &f.seasonal.ID, actor)
+		assert.ErrorIs(t, err, app.ErrFollowOnNotSeasonal, "the email tells subscribers it sold out for the season")
+		got, err := catalog.UpdateProductFollowOn(ctx, tx, f.yearRound.ID, nil, actor)
+		require.NoError(t, err, "clearing is always allowed")
+		assert.Nil(t, got.FollowOnProductID)
+	})
+
 	t.Run("not an archived coffee", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, testPool)
 		f := newFollowOnFixture(t, tx)
@@ -283,6 +293,41 @@ func TestMoveToFollowOn(t *testing.T) {
 		require.NoError(t, err)
 		_, err = subs.MoveToFollowOn(ctx, tx, f.sub.ID, f.seasonal.ID, actor, nil)
 		assert.ErrorIs(t, err, app.ErrSubscriptionRenewing)
+	})
+
+	t.Run("waits on any past-due subscription, whatever its date", func(t *testing.T) {
+		// A Retry charges a past-due subscription early; one that timed out at
+		// Stripe leaves no claim and next_order_at at the next rung, in the
+		// future, while River waits to resend the same idempotency key.
+		tx := testutil.NewTestTx(t, testPool)
+		f := archived(t, tx)
+		_, err := tx.Exec(ctx, `UPDATE subscriptions SET status = 'past_due', next_order_at = now() + interval '2 days' WHERE id = $1`, f.sub.ID)
+		require.NoError(t, err)
+		_, err = subs.MoveToFollowOn(ctx, tx, f.sub.ID, f.seasonal.ID, actor, nil)
+		assert.ErrorIs(t, err, app.ErrSubscriptionRenewing)
+		assert.Equal(t, f.holWB.ID, reread(t, tx, f.sub.ID).VariantID)
+	})
+
+	t.Run("waits on a renewal holding its claim, though not yet due", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		f := archived(t, tx)
+		_, err := tx.Exec(ctx, `UPDATE subscriptions SET renewal_claimed_at = now() WHERE id = $1`, f.sub.ID)
+		require.NoError(t, err)
+		_, err = subs.MoveToFollowOn(ctx, tx, f.sub.ID, f.seasonal.ID, actor, nil)
+		assert.ErrorIs(t, err, app.ErrSubscriptionRenewing)
+	})
+
+	t.Run("moves no one once the coffee is no longer marked seasonal", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		f := archived(t, tx)
+		_, err := tx.Exec(ctx, `UPDATE product_attribute_values SET value = 'false' WHERE product_id = $1`, f.seasonal.ID)
+		require.NoError(t, err)
+		ids, err := subs.FollowOnSubscriptions(ctx, tx, f.seasonal.ID)
+		require.NoError(t, err)
+		assert.Empty(t, ids)
+		notice, err := subs.MoveToFollowOn(ctx, tx, f.sub.ID, f.seasonal.ID, actor, nil)
+		require.NoError(t, err)
+		assert.Nil(t, notice)
 	})
 
 	t.Run("moves a paused subscription whatever its stale date", func(t *testing.T) {

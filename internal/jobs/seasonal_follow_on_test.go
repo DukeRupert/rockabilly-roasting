@@ -3,6 +3,7 @@ package jobs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ func insertOnlyRiver(t *testing.T) *river.Client[pgx.Tx] {
 	return client
 }
 
-// archivedSeasonal commits a seasonal coffee, archived, with a whole bean 12oz
+// archivedSeasonal commits a seasonal coffee (is-seasonal set), archived, with a whole bean 12oz
 // and a follow-on coffee with the same; and two subscribers on the seasonal
 // one: the first not due, the second due an hour ago. Returns the product, the
 // follow-on's variant, and the two subscriptions.
@@ -75,6 +76,12 @@ func archivedSeasonal(t *testing.T) (product uuid.UUID, target uuid.UUID, later,
 	_, err = tx.Exec(ctx, `UPDATE products SET subscribable = true, status = 'active' WHERE id = $1`, followOn.ID)
 	require.NoError(t, err)
 	_, err = tx.Exec(ctx, `UPDATE products SET subscribable = true, status = 'archived', follow_on_product_id = $2 WHERE id = $1`, seasonal.ID, followOn.ID)
+	require.NoError(t, err)
+	var setID, keyID uuid.UUID
+	slug := "profile-" + uuid.NewString()[:8]
+	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO attribute_sets (name, slug) VALUES ($1, $1) RETURNING id`, slug).Scan(&setID))
+	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO attribute_keys (attribute_set_id, name, slug, value_type) VALUES ($1, 'is seasonal', 'is-seasonal', 'boolean') RETURNING id`, setID).Scan(&keyID))
+	_, err = tx.Exec(ctx, `INSERT INTO product_attribute_values (product_id, attribute_key_id, value) VALUES ($1, $2, 'true')`, seasonal.ID, keyID)
 	require.NoError(t, err)
 
 	subs := store.NewSubscriptionStore(nil)
@@ -167,4 +174,45 @@ func TestSeasonalFollowOnArgs_UniqueWhileQueued(t *testing.T) {
 	assert.True(t, opts.UniqueOpts.ByArgs)
 	assert.Contains(t, opts.UniqueOpts.ByState, rivertype.JobStateScheduled, "a snoozed job is scheduled")
 	assert.NotContains(t, opts.UniqueOpts.ByState, rivertype.JobStateCompleted)
+}
+
+// One subscriber the follow-on can't take fails the job, so River retries it,
+// but does not keep the others on the archived coffee.
+func TestSeasonalFollowOnWorker_CarriesOnPastAFailure(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	subs := app.NewSubscriptionService(store.NewSubscriptionStore(nil), store.NewOrderStore(nil), audit.NewAuditWriter(), metrics.NewRegistry()).
+		WithCatalog(store.NewCatalogStore(), store.NewPricingStore())
+	worker := jobs.NewSeasonalFollowOnWorker(subs, pool, insertOnlyRiver(t))
+	product, target, later, due := archivedSeasonal(t)
+	_, err := pool.Exec(ctx, `UPDATE subscriptions SET next_order_at = now() + interval '20 days' WHERE id = $1`, due)
+	require.NoError(t, err)
+
+	// A variant of the seasonal coffee with no grind or size: nothing on the
+	// follow-on matches it.
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	odd := testutil.CreateVariant(t, tx, product)
+	testutil.SetBasePriceForVariant(t, tx, odd.ID, 1800, "USD")
+	var stranded uuid.UUID
+	require.NoError(t, tx.QueryRow(ctx, `
+		INSERT INTO subscriptions (customer_id, plan_id, variant_id, quantity, status, shipping_address_id,
+		                           current_period_start, current_period_end, next_order_at)
+		SELECT customer_id, plan_id, $2, 1, 'active', shipping_address_id,
+		       current_period_start, current_period_end, next_order_at
+		FROM subscriptions WHERE id = $1
+		RETURNING id`, later, odd.ID).Scan(&stranded))
+	require.NoError(t, tx.Commit(ctx))
+
+	err = worker.Work(ctx, &river.Job[jobs.SeasonalFollowOnArgs]{
+		JobRow: &rivertype.JobRow{ID: 2, Attempt: 1},
+		Args:   jobs.SeasonalFollowOnArgs{ProductID: product},
+	})
+	require.Error(t, err)
+	var snooze *rivertype.JobSnoozeError
+	assert.False(t, errors.As(err, &snooze), "a failure retries; it is not a wait")
+	assert.ErrorIs(t, err, app.ErrFollowOnUnmatched)
+	assert.Equal(t, target, variantOf(t, later))
+	assert.Equal(t, target, variantOf(t, due))
+	assert.Equal(t, odd.ID, variantOf(t, stranded))
 }

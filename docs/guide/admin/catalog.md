@@ -45,7 +45,7 @@ Contains the same form fields as the create page (Title, Slug, Description, Cate
 
 - **Active toggle** -- Switches the product between draft and active status. When active, the product is visible on the storefront. Disabled when the product is archived.
 - **Subscribable toggle** -- When enabled, customers can subscribe for recurring delivery of this product.
-- **Follow-on coffee** -- For seasonal coffees. Pick the coffee subscribers move to when this one is archived. On archiving, each subscriber moves to the follow-on in the same grind and size, keeps their schedule, and gets an email saying what changed and what it costs now. A seasonal coffee that still has subscribers can't be archived until a follow-on is set, and the follow-on must offer every grind and size those subscribers are on. Anyone whose renewal is due at that moment moves shortly after it goes through.
+- **Follow-on coffee** -- For seasonal coffees. Pick the coffee subscribers move to when this one is archived. On archiving, each subscriber moves to the follow-on in the same grind and size, keeps their schedule, and gets an email saying what changed and what it costs now. A seasonal coffee that still has subscribers can't be archived until a follow-on is set, and the follow-on must offer every grind and size those subscribers are on. Anyone whose renewal is due at that moment moves shortly after it goes through; anyone with an unpaid charge moves once it's paid. The setting appears only on coffees marked seasonal (the "is seasonal" attribute).
 - **Archive / Delete** -- Archive hides the product from the storefront but preserves it in the database. Delete permanently removes it (requires confirmation). Archived products can be unarchived back to draft status.
 
 ### Attributes Tab

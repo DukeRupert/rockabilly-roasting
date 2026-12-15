@@ -64,8 +64,9 @@ func NewSeasonalFollowOnWorker(subs *app.SubscriptionService, pool *pgxpool.Pool
 	return &SeasonalFollowOnWorker{subs: subs, pool: pool, client: client}
 }
 
-// Work moves every subscriber it can and snoozes for the ones whose charge is
-// in flight or due.
+// Work moves every subscriber it can. Any it could not move fail the job, so
+// River retries it; otherwise it snoozes for the ones whose charge may be in
+// flight.
 func (w *SeasonalFollowOnWorker) Work(ctx context.Context, job *river.Job[SeasonalFollowOnArgs]) error {
 	var ids []uuid.UUID
 	if err := store.Tx(ctx, w.pool, func(tx pgx.Tx) error {
@@ -79,6 +80,7 @@ func (w *SeasonalFollowOnWorker) Work(ctx context.Context, job *river.Job[Season
 	actor := app.Actor{Type: domain.SystemActor.Type, Name: "seasonal_follow_on_worker"}
 	meta := map[string]any{"river_job_id": job.ID}
 	held := 0
+	var failed []error
 	for _, id := range ids {
 		err := store.Tx(ctx, w.pool, func(tx pgx.Tx) error {
 			notice, err := w.subs.MoveToFollowOn(ctx, tx, id, job.Args.ProductID, actor, meta)
@@ -93,8 +95,13 @@ func (w *SeasonalFollowOnWorker) Work(ctx context.Context, job *river.Job[Season
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("seasonal follow-on: subscription %s: %w", id, err)
+			// Carry on: one subscriber the follow-on can't take must not
+			// keep the rest on a coffee that's gone. The job retries.
+			failed = append(failed, fmt.Errorf("subscription %s: %w", id, err))
 		}
+	}
+	if len(failed) > 0 {
+		return fmt.Errorf("seasonal follow-on: %d of %d not moved: %w", len(failed), len(ids), errors.Join(failed...))
 	}
 	if held > 0 {
 		logging.FromContext(ctx).InfoContext(ctx, "seasonal follow-on waiting on charges",

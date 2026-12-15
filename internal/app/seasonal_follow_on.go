@@ -129,13 +129,21 @@ func followOnTargets(ctx context.Context, tx pgx.Tx, catalog *store.CatalogStore
 	return targets, nil
 }
 
-// checkFollowOnReady refuses to archive a product whose live subscribers would
-// be stranded: a seasonal coffee with subscribers and no follow-on, or a
-// follow-on that cannot take every one of them. A year-round coffee with no
-// follow-on archives as it always has, its subscribers renewing on.
+// checkFollowOnReady refuses to archive a seasonal coffee whose live
+// subscribers would be stranded: no follow-on, or one that cannot take every
+// one of them. A follow-on acts only on a seasonal coffee (the email tells
+// subscribers it sold out for the season, as the terms promise), so a
+// year-round coffee archives as it always has, its subscribers renewing on.
 func (s *CatalogService) checkFollowOnReady(ctx context.Context, tx pgx.Tx, product *domain.Product) error {
 	if s.subscriptions == nil {
 		return fmt.Errorf("archive product: catalog service not wired with subscriptions")
+	}
+	seasonal, err := s.catalog.ProductIsSeasonal(ctx, tx, product.ID)
+	if err != nil {
+		return fmt.Errorf("archive product: %w", err)
+	}
+	if !seasonal {
+		return nil
 	}
 	subs, err := s.subscriptions.ListLiveByProduct(ctx, tx, product.ID)
 	if err != nil {
@@ -145,14 +153,7 @@ func (s *CatalogService) checkFollowOnReady(ctx context.Context, tx pgx.Tx, prod
 		return nil
 	}
 	if product.FollowOnProductID == nil {
-		seasonal, err := s.catalog.ProductIsSeasonal(ctx, tx, product.ID)
-		if err != nil {
-			return fmt.Errorf("archive product: %w", err)
-		}
-		if seasonal {
-			return ErrSeasonalNeedsFollowOn
-		}
-		return nil
+		return ErrSeasonalNeedsFollowOn
 	}
 	variantIDs := make([]uuid.UUID, 0, len(subs))
 	for _, sub := range subs {
@@ -162,9 +163,15 @@ func (s *CatalogService) checkFollowOnReady(ctx context.Context, tx pgx.Tx, prod
 	return err
 }
 
+// IsSeasonal reports whether a product's seasonal attribute is set.
+func (s *CatalogService) IsSeasonal(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
+	return s.catalog.ProductIsSeasonal(ctx, tx, id)
+}
+
 // UpdateProductFollowOn sets, or with nil clears, the coffee a product's
 // subscribers move to when it is archived. Errors: ErrProductNotFound,
-// ErrFollowOnSelf, ErrFollowOnNotSubscribable (an archived follow-on).
+// ErrFollowOnSelf, ErrFollowOnNotSeasonal, ErrFollowOnNotSubscribable (an
+// archived follow-on). Clearing is always allowed.
 // Whether the follow-on has every grind and size is checked at archive time,
 // when the subscribers it must take are known.
 func (s *CatalogService) UpdateProductFollowOn(ctx context.Context, tx pgx.Tx, id uuid.UUID, followOn *uuid.UUID, actor Actor) (*domain.Product, error) {
@@ -172,6 +179,13 @@ func (s *CatalogService) UpdateProductFollowOn(ctx context.Context, tx pgx.Tx, i
 		return nil, ErrFollowOnSelf
 	}
 	if followOn != nil {
+		seasonal, err := s.catalog.ProductIsSeasonal(ctx, tx, id)
+		if err != nil {
+			return nil, fmt.Errorf("update product follow-on: %w", err)
+		}
+		if !seasonal {
+			return nil, ErrFollowOnNotSeasonal
+		}
 		target, err := s.catalog.GetProductByID(ctx, tx, *followOn)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrProductNotFound
@@ -210,8 +224,9 @@ func (s *CatalogService) UpdateProductFollowOn(ctx context.Context, tx pgx.Tx, i
 }
 
 // FollowOnSubscriptions lists the subscriptions an archived product's
-// follow-on should take: its live subscriptions, when it is archived and has a
-// follow-on. Empty otherwise, so a product put back on sale moves no one.
+// follow-on should take: its live subscriptions, when it is archived, seasonal
+// and has a follow-on. Empty otherwise, so a product put back on sale, or no
+// longer marked seasonal, moves no one.
 func (s *SubscriptionService) FollowOnSubscriptions(ctx context.Context, tx pgx.Tx, productID uuid.UUID) ([]uuid.UUID, error) {
 	product, err := s.catalog.GetProductByID(ctx, tx, productID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -222,6 +237,9 @@ func (s *SubscriptionService) FollowOnSubscriptions(ctx context.Context, tx pgx.
 	}
 	if product.Status != domain.ProductStatusArchived || product.FollowOnProductID == nil {
 		return nil, nil
+	}
+	if seasonal, err := s.catalog.ProductIsSeasonal(ctx, tx, productID); err != nil || !seasonal {
+		return nil, err
 	}
 	subs, err := s.subscriptions.ListLiveByProduct(ctx, tx, productID)
 	if err != nil {
@@ -238,12 +256,17 @@ func (s *SubscriptionService) FollowOnSubscriptions(ctx context.Context, tx pgx.
 // grind and size of its follow-on, and returns the notice for the
 // subscriber's email. Nil, nil when there is nothing to move: the
 // subscription has ended, is no longer on the product, or the product is back
-// on sale or lost its follow-on.
+// on sale, lost its follow-on or is no longer marked seasonal.
 //
-// ErrSubscriptionRenewing when a charge is in flight or due (a renewal, or a
-// past-due retry): changing the coffee between a charge that timed out and its
-// retry would make the retry a reused idempotency key with a different amount,
-// as customerCanChange explains. The caller tries again once it has settled.
+// ErrSubscriptionRenewing when a charge may be in flight: a renewal's claim or
+// charge, an active subscription that is due, or any past-due subscription.
+// Changing the coffee between a charge that timed out and its retry would make
+// the retry a reused idempotency key with a different amount, as
+// customerCanChange explains. A past-due one is held whatever its date: a
+// Retry charges it early, and one that timed out leaves no claim and its
+// next_order_at in the future while River waits to resend the same key. The
+// caller tries again once the charge settles or dunning ends the
+// subscription.
 func (s *SubscriptionService) MoveToFollowOn(ctx context.Context, tx pgx.Tx, subID, productID uuid.UUID, actor Actor, meta map[string]any) (*SubscriptionChangeNotice, error) {
 	if s.catalog == nil || s.pricing == nil {
 		return nil, fmt.Errorf("move to follow-on: service not wired with catalog/pricing")
@@ -274,12 +297,19 @@ func (s *SubscriptionService) MoveToFollowOn(ctx context.Context, tx pgx.Tx, sub
 	if product.Status != domain.ProductStatusArchived || product.FollowOnProductID == nil {
 		return nil, nil
 	}
+	seasonal, err := s.catalog.ProductIsSeasonal(ctx, tx, productID)
+	if err != nil {
+		return nil, fmt.Errorf("move to follow-on: %w", err)
+	}
+	if !seasonal {
+		return nil, nil
+	}
 
 	now := time.Now()
-	if renewalHeld(sub, now) {
+	if renewalHeld(sub, now) || sub.Status == domain.SubscriptionStatusPastDue {
 		return nil, ErrSubscriptionRenewing
 	}
-	if sub.Status != domain.SubscriptionStatusPaused && !sub.NextOrderAt.After(now) {
+	if sub.Status == domain.SubscriptionStatusActive && !sub.NextOrderAt.After(now) {
 		return nil, ErrSubscriptionRenewing
 	}
 

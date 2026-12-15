@@ -299,6 +299,7 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 	var followOn *domain.Product
 	var followOnChoices []admin.WhiteLabelBaseOption
 	var followOnSubscribers int
+	var followOnSeasonal bool
 	var pickRules map[uuid.UUID]domain.PickRule
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
@@ -339,8 +340,13 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 				return txErr
 			}
 			// Follow-on choices: the coffees open to subscriptions, other than
-			// this one. Loaded only where the panel shows.
-			if product.Subscribable || product.FollowOnProductID != nil {
+			// this one. Loaded only where the panel shows: seasonal coffees,
+			// and any that already have one.
+			followOnSeasonal, txErr = d.CatalogService.IsSeasonal(ctx, tx, id)
+			if txErr != nil {
+				return txErr
+			}
+			if followOnSeasonal || product.FollowOnProductID != nil {
 				active, subscribable := domain.ProductStatusActive, true
 				choices, cErr := d.CatalogService.ListProducts(ctx, tx, store.ProductFilter{Status: &active, Subscribable: &subscribable, Limit: 500})
 				if cErr != nil {
@@ -501,6 +507,7 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 		FollowOn:              followOn,
 		FollowOnChoices:       followOnChoices,
 		FollowOnSubscribers:   followOnSubscribers,
+		FollowOnSeasonal:      followOnSeasonal,
 		WhiteLabelChildren:    whiteLabelChildren,
 		PickRules:             pickRules,
 	}

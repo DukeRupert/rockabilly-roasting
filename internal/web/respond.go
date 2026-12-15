@@ -308,7 +308,8 @@ func mapError(err error) (int, string) {
 		errors.Is(err, app.ErrFollowOnNotSubscribable):
 		return http.StatusConflict, err.Error()
 
-	case errors.Is(err, app.ErrFollowOnSelf):
+	case errors.Is(err, app.ErrFollowOnSelf),
+		errors.Is(err, app.ErrFollowOnNotSeasonal):
 		return http.StatusBadRequest, err.Error()
 
 	case errors.Is(err, app.ErrNotWhiteLabelProduct):

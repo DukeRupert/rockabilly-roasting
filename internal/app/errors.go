@@ -192,6 +192,7 @@ var (
 	ErrProductHasWhiteLabelChildren = errors.New("product is the base coffee for white-label products")
 	// Seasonal follow-on errors. Their text is shown to staff as it stands.
 	ErrFollowOnSelf            = errors.New("a coffee can't be its own follow-on")
+	ErrFollowOnNotSeasonal     = errors.New("only a seasonal coffee can have a follow-on: mark it seasonal on the Attributes tab first")
 	ErrFollowOnNotSubscribable = errors.New("the follow-on coffee must be active and open to subscriptions")
 	// ErrSeasonalNeedsFollowOn refuses to archive a seasonal coffee that still
 	// has subscribers and nowhere to move them.

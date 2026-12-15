@@ -82,6 +82,9 @@ type ProductEditProps struct {
 	FollowOn            *domain.Product
 	FollowOnChoices     []WhiteLabelBaseOption
 	FollowOnSubscribers int
+	// FollowOnSeasonal is whether the product is marked seasonal. A follow-on
+	// acts only on a seasonal coffee.
+	FollowOnSeasonal bool
 }
 
 // WhiteLabelBaseOption is one coffee a white-label product may be reassigned to.
@@ -1192,23 +1195,28 @@ func followOnSubscribersLabel(n int) string {
 	return fmt.Sprintf("%d subscribers", n)
 }
 
-// FollowOnPanel picks the coffee this product's subscribers move to when it
-// is archived, keeping their grind and size, with an email to each. Shown on
-// coffees open to subscriptions, and on any product that already has one.
-// A seasonal coffee with subscribers cannot be archived without it.
+// FollowOnPanel picks the coffee this seasonal product's subscribers move to
+// when it is archived, keeping their grind and size, with an email to each.
+// Shown on seasonal coffees, and on any product that already has one (to
+// clear it). A seasonal coffee with subscribers cannot be archived without it.
 templ FollowOnPanel(props ProductEditProps) {
-	if props.Product.Subscribable || props.Product.FollowOnProductID != nil {
+	if props.FollowOnSeasonal || props.Product.FollowOnProductID != nil {
 		<div class="border-t border-rr-border pt-6">
 			<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
 				<div class="sm:flex-auto">
 					<p class="text-sm font-medium text-rr-heading">Follow-on coffee</p>
 					<p class="text-sm text-rr-muted">
-						For seasonal coffees. When this coffee is archived, its subscribers move
+						When this seasonal coffee is archived, its subscribers move
 						to the follow-on in the same grind and size, and each gets an email.
 					</p>
 					<p class="mt-1 text-sm text-rr-muted">
 						{ followOnSubscribersLabel(props.FollowOnSubscribers) } on this coffee now.
 					</p>
+					if !props.FollowOnSeasonal {
+						<p class="mt-2 text-sm font-medium text-rr-red">
+							This coffee isn't marked seasonal, so its follow-on won't move anyone. Mark it seasonal on the Attributes tab, or clear the follow-on.
+						</p>
+					}
 					if props.FollowOn != nil && !followOnInChoices(props) {
 						<p class="mt-2 text-sm font-medium text-rr-red">
 							{ props.FollowOn.Title } is not open to subscriptions; pick another.

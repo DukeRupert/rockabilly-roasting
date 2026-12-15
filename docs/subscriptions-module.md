@@ -262,7 +262,8 @@ simply arrives with the next shipment, and one email says what changed.
   promise seasonal subscribers "a similar roast" when theirs runs out; staff
   pick that coffee as the product's follow-on (`products.follow_on_product_id`,
   the Details tab). Archiving then queues `seasonal_follow_on`, in the archive's
-  transaction, which moves every live subscription (active, paused, past due)
+  transaction, which moves every live subscription (active, paused, past due
+  once it is no longer past due)
   to the follow-on's variant with the same options, compared by option name
   and value without case: same grind, same size. Schedule, quantity and plan
   stay; the follow-on's own price applies from the next renewal. Each move is
@@ -272,11 +273,21 @@ simply arrives with the next shipment, and one email says what changed.
     attribute) with live subscribers and no follow-on is refused, and so is a
     follow-on that is not active and open to subscriptions or lacks a grind
     and size someone is on; the refusal names the variants. A year-round coffee
-    with no follow-on archives as before, its subscribers renewing on.
-  - **A charge in flight or due waits.** As with a customer edit: a renewal's
-    claim, a charge without its order, or an active or past-due subscription
-    whose `next_order_at` has passed holds the move, and the job snoozes 30
-    minutes and tries again. That one ships the seasonal coffee once more.
+    archives as before, its subscribers renewing on.
+  - **A charge that may be in flight waits.** As with a customer edit: a
+    renewal's claim, a charge without its order, an active subscription that is
+    due, or any past-due one holds the move, and the job snoozes 30 minutes and
+    tries again. Past due is held whatever its date: a Retry charges early, and
+    one that timed out leaves no claim and `next_order_at` in the future while
+    River waits to resend the same idempotency key, which a new price would
+    break. It moves once dunning recovers it, or never if dunning ends it. A due
+    active one ships the seasonal coffee once more.
+  - **Seasonal only.** A follow-on can be set only on a coffee marked
+    seasonal, and acts only while it is: the email says the coffee sold out
+    for the season, as the terms promise. Unmarking it stops the move.
+  - **One subscriber the follow-on can't take** (it lost a grind, or was
+    archived, since) fails the job after the others have moved; River
+    retries it.
   - **Putting the coffee back on sale stops the move.** The job re-reads the
     product; an unarchived product, or one whose follow-on was cleared, moves
     no one. The job is unique while queued or running, not once finished, so

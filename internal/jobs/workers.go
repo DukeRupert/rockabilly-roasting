@@ -641,8 +641,9 @@ type SubscriptionSkipUndoneArgs struct {
 func (SubscriptionSkipUndoneArgs) Kind() string { return "email:subscription_skip_undone" }
 
 // SubscriptionChangedArgs tells a customer what they changed on a
-// subscription from their account, or that they added a coffee to a box. The
-// old and new values are carried, as app.SubscriptionChangeNotice explains.
+// subscription from their account, that they added a coffee to a box, or that
+// the shop moved them off a sold-out seasonal coffee (FollowOn). The old and
+// new values are carried, as app.SubscriptionChangeNotice explains.
 type SubscriptionChangedArgs struct {
 	SubscriptionID uuid.UUID  `json:"subscription_id"`
 	CustomerID     uuid.UUID  `json:"customer_id"`

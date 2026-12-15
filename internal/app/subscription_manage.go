@@ -408,7 +408,8 @@ func (s *SubscriptionService) activePlan(ctx context.Context, tx pgx.Tx, id uuid
 // rather than read back when the email is sent, so a second change a moment
 // later cannot rewrite what the first email says. A field that did not change
 // is zero (quantities) or nil (ids). Added marks a coffee added to a box; it has
-// only new values.
+// only new values. FollowOn marks a change the shop made rather than the
+// customer: a move off an archived seasonal coffee (MoveToFollowOn).
 type SubscriptionChangeNotice struct {
 	SubscriptionID uuid.UUID
 	CustomerID     uuid.UUID

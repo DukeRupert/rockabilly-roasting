@@ -73,6 +73,27 @@ func TestSubscriptionService_Skip(t *testing.T) {
 		assert.WithinDuration(t, want, reread.NextOrderAt, time.Second)
 	})
 
+	// The account page's skip confirm names a date before the customer commits.
+	// It must be the date the skip then sets, not a second derivation of it.
+	t.Run("SkipOrderDate previews the date the skip sets", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, pool)
+		sub := setup(t, tx)
+		plan, err := subs.GetPlan(ctx, tx, sub.PlanID)
+		require.NoError(t, err)
+
+		preview, ok := subs.SkipOrderDate(*sub, *plan, 1, time.Now())
+		require.True(t, ok)
+		updated, err := subs.SkipSubscription(ctx, tx, sub.ID, app.SkipSubscriptionParams{Intervals: 1}, actor)
+		require.NoError(t, err)
+		assert.WithinDuration(t, updated.NextOrderAt, preview, time.Second)
+		assert.True(t, preview.After(sub.NextOrderAt), "a skip moves the order later")
+
+		paused := *sub
+		paused.Status = domain.SubscriptionStatusPaused
+		_, ok = subs.SkipOrderDate(paused, *plan, 1, time.Now())
+		assert.False(t, ok, "no preview for a skip the service would refuse")
+	})
+
 	t.Run("a restart date sets the next order to that day", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, pool)
 		sub := setup(t, tx)

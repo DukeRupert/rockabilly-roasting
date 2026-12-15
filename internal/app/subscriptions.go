@@ -102,6 +102,23 @@ func (s *SubscriptionService) ResumeOrderDate(t time.Time) time.Time {
 	return s.anchorRenewal(t)
 }
 
+// SkipOrderDate reports when sub's next order would be placed if its next
+// intervals shipments were skipped at now: the date SkipSubscription would set,
+// by the same arithmetic. Exported, like ResumeOrderDate, so the account
+// page's skip confirm can name the date before the customer commits. ok is
+// false when the skip would be refused (not active, or too many intervals).
+// Advisory in the same way: the skip itself recomputes at the instant it runs.
+func (s *SubscriptionService) SkipOrderDate(sub domain.Subscription, plan domain.SubscriptionPlan, intervals int, now time.Time) (time.Time, bool) {
+	if !canSkipSubscription(sub.Status) {
+		return time.Time{}, false
+	}
+	resumeAt, err := resolveSkipResume(&sub, &plan, SkipSubscriptionParams{Intervals: intervals}, now)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return s.anchorRenewal(resumeAt), true
+}
+
 // --- State machine helpers ---
 
 func canPauseSubscription(status domain.SubscriptionStatus) bool {

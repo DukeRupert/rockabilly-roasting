@@ -194,6 +194,10 @@ var (
 	ErrFollowOnSelf            = errors.New("a coffee can't be its own follow-on")
 	ErrFollowOnNotSeasonal     = errors.New("only a seasonal coffee can have a follow-on: mark it seasonal on the Attributes tab first")
 	ErrFollowOnNotSubscribable = errors.New("the follow-on coffee must be active and open to subscriptions")
+	// "Roasted as" errors, for linking a bag variant to the coffee in it. Their
+	// text is shown to staff as it stands.
+	ErrRoastedAsSelf     = errors.New("a variant already roasts as its own product: choose \"Itself\" instead")
+	ErrRoastedAsArchived = errors.New("that coffee is archived: choose an active one")
 	// ErrSeasonalNeedsFollowOn refuses to archive a seasonal coffee that still
 	// has subscribers and nowhere to move them.
 	ErrSeasonalNeedsFollowOn = errors.New("this seasonal coffee still has subscribers: choose a follow-on coffee for them before archiving it")

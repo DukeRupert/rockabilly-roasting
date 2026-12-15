@@ -140,6 +140,10 @@ const (
 	// dealer's choice pack. Recorded against the product.
 	AuditVariantPickRuleUpdated = "variant.pick_rule_updated"
 
+	// AuditVariantRoastedAsUpdated records a variant being linked to (or
+	// unlinked from) the coffee it is a bag of. Recorded against the variant.
+	AuditVariantRoastedAsUpdated = "variant.roasted_as_updated"
+
 	// Subscription actions
 	AuditSubscriptionCreated               = "subscription.created"
 	AuditSubscriptionPaused                = "subscription.paused"

@@ -41,7 +41,12 @@ type ProductEditProps struct {
 	Variants []VariantWithOptions
 	// PickRules marks which variants are dealer's choice packs, keyed by
 	// variant ID. Loaded for the Variants tab only.
-	PickRules          map[uuid.UUID]domain.PickRule
+	PickRules map[uuid.UUID]domain.PickRule
+	// RoastedAs links variants that are bags of another coffee to that coffee,
+	// keyed by variant ID; RoastedAsChoices are the coffees they may point at.
+	// Variants tab only.
+	RoastedAs          map[uuid.UUID]uuid.UUID
+	RoastedAsChoices   []WhiteLabelBaseOption
 	Options            []OptionWithValues
 	WholesaleCustomers []domain.Customer // candidates for a private (white-label) product
 	CustomerAccessIDs  []uuid.UUID       // customers granted access to a private product
@@ -337,6 +342,7 @@ templ productVariantsTab(props ProductEditProps) {
 		@OptionsPanel(props.Product, props.Options)
 		@VariantsPanel(props.Product, props.Variants, props.Options, props.TaxonName, nil)
 		@DealersChoiceSetupPanel(props.Product.ID, props.Variants, props.PickRules)
+		@RoastedAsPanel(props.Product.ID, props.Variants, props.RoastedAs, props.RoastedAsChoices)
 	</div>
 }
 
@@ -1193,6 +1199,73 @@ func followOnSubscribersLabel(n int) string {
 		return "1 subscriber"
 	}
 	return fmt.Sprintf("%d subscribers", n)
+}
+
+// RoastedAsPanel says which coffee each variant is a bag of, for products that
+// package another coffee (the wholesale Retail 12oz Bags sell one variant per
+// flavour). The roast forecast counts a linked variant's pounds on that
+// coffee's line instead of this product's. Collapsed unless a link is set,
+// since an ordinary coffee's variants are bags of itself.
+templ RoastedAsPanel(productID uuid.UUID, variants []VariantWithOptions, links map[uuid.UUID]uuid.UUID, choices []WhiteLabelBaseOption) {
+	<details class="border-t border-rr-border pt-6" open?={ len(links) > 0 }>
+		<summary class="cursor-pointer text-sm font-medium text-rr-heading">Roasted as</summary>
+		<p class="mt-1 text-sm text-rr-muted">
+			If a variant is a bag of another coffee, pick that coffee so the roast forecast counts its pounds there. Leave "Itself" for an ordinary coffee.
+		</p>
+		if len(variants) == 0 {
+			<p class="mt-3 text-sm text-rr-muted">Add variants first.</p>
+		} else {
+			<div class="mt-3 overflow-x-auto border border-rr-border bg-rr-surface">
+				<table class="min-w-full divide-y divide-rr-border">
+					<thead class="bg-rr-raised">
+						<tr>
+							<th scope="col" class="py-2 pl-4 pr-3 text-left text-xs font-semibold text-rr-heading">Variant</th>
+							<th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-rr-heading">Coffee</th>
+							<th scope="col" class="px-3 py-2"><span class="sr-only">Save</span></th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-rr-border">
+						for _, vwo := range variants {
+							if vwo.Variant.ArchivedAt == nil {
+								{{ current, linked := links[vwo.Variant.ID] }}
+								{{ formID := "roasted-as-" + vwo.Variant.ID.String() }}
+								<tr>
+									<td class="py-2 pl-4 pr-3 text-sm text-rr-heading">
+										<form id={ formID } method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/catalog/%s/variants/%s/roasted-as", productID, vwo.Variant.ID)) }></form>
+										{ vwo.Variant.SKU }
+										if len(vwo.OptionValues) > 0 {
+											<span class="text-rr-muted">· { joinOptionValues(vwo.OptionValues) }</span>
+										}
+									</td>
+									<td class="px-3 py-2">
+										<label for={ formID + "-coffee" } class="sr-only">Coffee in { vwo.Variant.SKU }</label>
+										<select
+											id={ formID + "-coffee" }
+											form={ formID }
+											name="roasted_as_product_id"
+											class="rounded-sm bg-rr-surface py-1 pr-8 pl-2 text-sm text-rr-heading outline-1 -outline-offset-1 outline-rr-border focus:outline-2 focus:-outline-offset-2 focus:outline-rr-red"
+										>
+											<option value="" selected?={ !linked }>Itself</option>
+											for _, c := range choices {
+												<option value={ c.ID.String() } selected?={ linked && c.ID == current }>{ c.Title }</option>
+											}
+										</select>
+									</td>
+									<td class="px-3 py-2 text-right">
+										<button
+											type="submit"
+											form={ formID }
+											class="border border-rr-border bg-rr-raised px-2 py-1 text-xs font-medium text-rr-heading hover:bg-rr-border"
+										>Save</button>
+									</td>
+								</tr>
+							}
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	</details>
 }
 
 // FollowOnPanel picks the coffee this seasonal product's subscribers move to

@@ -515,6 +515,7 @@ func NewRouter(deps *Deps) http.Handler {
 	adminMux.HandleFunc("POST /admin/catalog/{id}/variants/{variantID}/channels", deps.handleAdminVariantChannels)
 	adminMux.HandleFunc("POST /admin/catalog/{id}/variants/{variantID}/wholesale-moq", deps.handleAdminVariantWholesaleMOQ)
 	adminMux.Handle("POST /admin/catalog/{id}/variants/{variantID}/picks", deps.requirePermission(auth.PermManageProducts, http.HandlerFunc(deps.handleAdminVariantPickRule)))
+	adminMux.Handle("POST /admin/catalog/{id}/variants/{variantID}/roasted-as", deps.requirePermission(auth.PermManageProducts, http.HandlerFunc(deps.handleAdminVariantRoastedAs)))
 	adminMux.HandleFunc("POST /admin/catalog/{id}/variants/{variantID}/archive", deps.handleAdminVariantArchive)
 	adminMux.HandleFunc("POST /admin/catalog/{id}/variants/{variantID}/unarchive", deps.handleAdminVariantUnarchive)
 	adminMux.HandleFunc("POST /admin/catalog/{id}/variants/{variantID}/delete", deps.handleAdminVariantDelete)

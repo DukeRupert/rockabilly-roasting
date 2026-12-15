@@ -1097,8 +1097,10 @@ func subscriptionFromRow(r sqlcgen.Subscription) *domain.Subscription {
 }
 
 // ForecastRenewals rolls up the subscription renewals due in [from, to) by
-// product: how many subscriptions bill, how many bags that is, and what it
-// weighs. Ordered heaviest first — the roast schedule is built around the big
+// coffee: how many subscriptions bill, how many bags that is, and what it
+// weighs. The coffee is resolved as SalesRunRate does it (a roasted-as link,
+// else a white-label product's base coffee, else the product itself). Ordered
+// heaviest first — the roast schedule is built around the big
 // batches.
 //
 // Only 'active' subscriptions count. ListSubscriptionsDueForRenewal also picks
@@ -1120,7 +1122,7 @@ func (s *SubscriptionStore) ForecastRenewals(ctx context.Context, tx pgx.Tx, fro
 	defer trackQuery(s.metrics, "subscriptions.forecast_renewals", time.Now(), &err)
 
 	const query = `
-		SELECT p.id, p.title,
+		SELECT c.id, c.title,
 		       COUNT(*)::int                                                          AS subscriptions,
 		       COALESCE(SUM(s.quantity), 0)::int                                      AS units,
 		       COALESCE(SUM(s.quantity * COALESCE(v.weight_grams, 0)), 0)::int        AS weight_grams,
@@ -1128,12 +1130,16 @@ func (s *SubscriptionStore) ForecastRenewals(ctx context.Context, tx pgx.Tx, fro
 		FROM subscriptions s
 		JOIN variants v ON v.id = s.variant_id
 		JOIN products p ON p.id = v.product_id
+		LEFT JOIN variant_roasted_as ra ON ra.variant_id = v.id
+		LEFT JOIN products wl ON p.metadata->>'source' = 'white_label_onboarding'
+		                     AND wl.id::text = p.metadata->>'base_product_id'
+		JOIN products c ON c.id = COALESCE(ra.product_id, wl.id, p.id)
 		WHERE s.status = 'active'
 		  AND (s.ends_at IS NULL OR s.ends_at > s.next_order_at)
 		  AND s.next_order_at >= $1
 		  AND s.next_order_at <  $2
-		GROUP BY p.id, p.title
-		ORDER BY weight_grams DESC, units DESC, p.title ASC`
+		GROUP BY c.id, c.title
+		ORDER BY weight_grams DESC, units DESC, c.title ASC`
 
 	rows, err := tx.Query(ctx, query, from, to)
 	if err != nil {

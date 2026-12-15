@@ -30,6 +30,15 @@ func variantIcon(v Variant) string {
 	}
 }
 
+// variantRole is how a screen reader hears the toast: news of a success
+// waits its turn, a failure or warning interrupts.
+func variantRole(v Variant) string {
+	if v == VariantSuccess {
+		return "status"
+	}
+	return "alert"
+}
+
 // Toast renders an OOB-swapped toast notification that targets #toast-container.
 // Animation is handled by the htmx:oobAfterSwap listener in the admin layout.
 templ Toast(variant Variant, message string) {
@@ -38,7 +47,7 @@ templ Toast(variant Variant, message string) {
 			<div
 				class={ "pointer-events-auto max-w-sm rounded-lg p-4 shadow-lg ring-1", variantClasses(variant) }
 				style="transition: transform 300ms ease-out, opacity 300ms ease-out; transform: translateX(100%); opacity: 0;"
-				role="alert"
+				role={ variantRole(variant) }
 				data-toast
 			>
 				<div class="flex items-start">

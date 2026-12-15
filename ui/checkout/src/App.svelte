@@ -185,6 +185,11 @@
   // would otherwise navigate anyway.
   $effect(() => {
     function onOfferTap(e: MouseEvent) {
+      // Nothing unmounts this app when the shopper leaves checkout by a
+      // boosted link: htmx swaps #main-content, the offer strip outside it
+      // stays, and this listener with it. Once checkout is gone from the
+      // page, the strip's links are links again.
+      if (!document.getElementById('checkout-app')) return;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = (e.target as Element | null)?.closest?.('a[data-promo-code]');
       if (!link) return;

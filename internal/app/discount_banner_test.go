@@ -44,15 +44,21 @@ func bannerTexts(t *testing.T, tx pgx.Tx, svc *app.DiscountService, customer *do
 
 func bannerHref(t *testing.T, tx pgx.Tx, svc *app.DiscountService, customer *domain.Customer, text string) string {
 	t.Helper()
+	return bannerLine(t, tx, svc, customer, text).Href
+}
+
+// bannerLine is the strip's line with this text, shown to customer.
+func bannerLine(t *testing.T, tx pgx.Tx, svc *app.DiscountService, customer *domain.Customer, text string) domain.PromoBanner {
+	t.Helper()
 	banners, err := svc.StorefrontBanners(context.Background(), tx, customer)
 	require.NoError(t, err)
 	for _, b := range banners {
 		if b.Text == text {
-			return b.Href
+			return b
 		}
 	}
 	t.Fatalf("no banner %q", text)
-	return ""
+	return domain.PromoBanner{}
 }
 
 func TestStorefrontBanners_Audience(t *testing.T) {
@@ -280,6 +286,54 @@ func TestStorefrontBanners_LinkCarriesTheCode(t *testing.T) {
 		member := newShopper(t, tx)
 		member.subscribe(t, tx, domain.SubscriptionStatusActive)
 		assert.Equal(t, "/account/subscriptions", bannerHref(t, tx, svc, member.customer, text))
+	})
+}
+
+// A banner line hands checkout its code only when cart checkout takes it: the
+// checkout page applies that code in place when the line is tapped, and any
+// other line keeps its link. A shopper on a phone tapped the GIFT20 line at
+// checkout, looking for where to put the code, and landed in the catalog.
+func TestStorefrontBanners_CheckoutCode(t *testing.T) {
+	svc := newDiscountService()
+
+	t.Run("a one-time code is handed to checkout", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		d, text := bannerDiscount(t, tx, svc)
+		code := testutil.CreateCouponCode(t, tx, d.ID, testutil.WithCouponCode("GIFT-"+strings.ToUpper(uuid.NewString()[:6]))).Code
+		line := bannerLine(t, tx, svc, nil, text)
+		assert.Equal(t, code, line.CheckoutCode)
+		assert.Equal(t, "/catalog?promo="+code, line.Href, "the link still carries it everywhere else")
+	})
+
+	t.Run("a members-only one-time code is handed to checkout for a member", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		d, text := bannerDiscount(t, tx, svc, testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
+		code := testutil.CreateCouponCode(t, tx, d.ID, testutil.WithCouponCode("GIFT-"+strings.ToUpper(uuid.NewString()[:6]))).Code
+		member := newShopper(t, tx)
+		member.subscribe(t, tx, domain.SubscriptionStatusActive)
+		assert.Equal(t, code, bannerLine(t, tx, svc, member.customer, text).CheckoutCode)
+	})
+
+	t.Run("a signup code is not: checkout would refuse it, its link leads to the signup", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		d, text := bannerDiscount(t, tx, svc, testutil.WithAppliesTo(domain.DiscountAppliesToSubscriptionSignup))
+		testutil.CreateCouponCode(t, tx, d.ID, testutil.WithCouponCode("JOIN-"+strings.ToUpper(uuid.NewString()[:6])))
+		assert.Empty(t, bannerLine(t, tx, svc, nil, text).CheckoutCode)
+	})
+
+	t.Run("no single code to hand over", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		d, text := bannerDiscount(t, tx, svc)
+		testutil.CreateCouponCode(t, tx, d.ID)
+		testutil.CreateCouponCode(t, tx, d.ID)
+		assert.Empty(t, bannerLine(t, tx, svc, nil, text).CheckoutCode)
+	})
+
+	t.Run("a code a promo link could not hold is not handed over either", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		d, text := bannerDiscount(t, tx, svc)
+		testutil.CreateCouponCode(t, tx, d.ID, testutil.WithCouponCode("GIFT 20 "+uuid.NewString()[:4]))
+		assert.Empty(t, bannerLine(t, tx, svc, nil, text).CheckoutCode)
 	})
 }
 

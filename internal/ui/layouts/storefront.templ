@@ -811,7 +811,14 @@ templ promoStrip(banners []domain.PromoBanner) {
 			<ul class="mx-auto max-w-screen-2xl px-4 py-2 sm:px-6 lg:px-8 flex flex-col items-center gap-y-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-10 text-center font-oswald text-sm font-semibold">
 				for _, b := range banners {
 					<li>
-						<a href={ templ.SafeURL(b.Href) } class="underline decoration-2 underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{ b.Text }</a>
+						// data-promo-code: the checkout page applies the code in
+						// place instead of following the link (ui/checkout App.svelte).
+						<a
+							href={ templ.SafeURL(b.Href) }
+							if b.CheckoutCode != "" {
+								data-promo-code={ b.CheckoutCode }
+							}
+							class="underline decoration-2 underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{ b.Text }</a>
 					</li>
 				}
 				// A banner line with an asterisk points here: its limits, such as

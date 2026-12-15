@@ -148,6 +148,11 @@ const MaxBannerTextLen = 120
 type PromoBanner struct {
 	Text string
 	Href string
+	// CheckoutCode is the code when cart checkout takes it, empty otherwise
+	// (a signup code, the referral offer). The checkout page applies it in
+	// place when the line is tapped, rather than following Href away from
+	// the order the shopper is placing.
+	CheckoutCode string
 }
 
 // CouponCode represents a redeemable coupon tied to a discount.

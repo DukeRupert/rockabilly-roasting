@@ -641,14 +641,18 @@ type SubscriptionSkipUndoneData struct {
 type SubscriptionChangedData struct {
 	CustomerName string
 	Added        bool
-	ProductName  string
-	Rows         []SubscriptionChangeRow
-	PlanChanged  bool
-	Paused       bool
-	NextShipOn   time.Time
-	StoreName    string
-	StoreURL     string
-	AccountURL   string
+	// FollowOn is the shop moving the subscription off a seasonal coffee that
+	// sold out (OldProductName) onto its follow-on (ProductName).
+	FollowOn       bool
+	OldProductName string
+	ProductName    string
+	Rows           []SubscriptionChangeRow
+	PlanChanged    bool
+	Paused         bool
+	NextShipOn     time.Time
+	StoreName      string
+	StoreURL       string
+	AccountURL     string
 }
 
 // SubscriptionChangeRow is one line of SubscriptionChangedData: what the field

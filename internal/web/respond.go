@@ -301,6 +301,17 @@ func mapError(err error) (int, string) {
 	case errors.Is(err, app.ErrProductHasWhiteLabelChildren):
 		return http.StatusConflict, err.Error()
 
+	// Archiving a seasonal coffee its subscribers can't leave: the message says
+	// what to fix, and for a missing grind or size names the variants.
+	case errors.Is(err, app.ErrSeasonalNeedsFollowOn),
+		errors.Is(err, app.ErrFollowOnUnmatched),
+		errors.Is(err, app.ErrFollowOnNotSubscribable):
+		return http.StatusConflict, err.Error()
+
+	case errors.Is(err, app.ErrFollowOnSelf),
+		errors.Is(err, app.ErrFollowOnNotSeasonal):
+		return http.StatusBadRequest, err.Error()
+
 	case errors.Is(err, app.ErrNotWhiteLabelProduct):
 		return http.StatusBadRequest, "this product has no base coffee to reassign"
 

@@ -17,6 +17,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/jobs"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/ui/admin"
 	"github.com/dukerupert/hiri/internal/ui/components/toast"
@@ -295,6 +296,10 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 	var whiteLabelBase *domain.Product
 	var whiteLabelBaseChoices []admin.WhiteLabelBaseOption
 	var whiteLabelChildren []domain.Product
+	var followOn *domain.Product
+	var followOnChoices []admin.WhiteLabelBaseOption
+	var followOnSubscribers int
+	var followOnSeasonal bool
 	var pickRules map[uuid.UUID]domain.PickRule
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
@@ -333,6 +338,33 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 			whiteLabelChildren, txErr = d.WhiteLabelService.ListChildren(ctx, tx, id)
 			if txErr != nil {
 				return txErr
+			}
+			// Follow-on choices: the coffees open to subscriptions, other than
+			// this one. Loaded only where the panel shows: seasonal coffees,
+			// and any that already have one.
+			followOnSeasonal, txErr = d.CatalogService.IsSeasonal(ctx, tx, id)
+			if txErr != nil {
+				return txErr
+			}
+			if followOnSeasonal || product.FollowOnProductID != nil {
+				active, subscribable := domain.ProductStatusActive, true
+				choices, cErr := d.CatalogService.ListProducts(ctx, tx, store.ProductFilter{Status: &active, Subscribable: &subscribable, Limit: 500})
+				if cErr != nil {
+					return cErr
+				}
+				for _, c := range choices {
+					if c.ID != id {
+						followOnChoices = append(followOnChoices, admin.WhiteLabelBaseOption{ID: c.ID, Title: c.Title})
+					}
+				}
+				if product.FollowOnProductID != nil {
+					// A deleted follow-on reads as none set.
+					followOn, _ = d.CatalogService.GetProduct(ctx, tx, *product.FollowOnProductID)
+				}
+				followOnSubscribers, txErr = d.SubscriptionService.CountLiveOnProduct(ctx, tx, id)
+				if txErr != nil {
+					return txErr
+				}
 			}
 			if domain.IsWhiteLabelSubmission(product.Metadata) {
 				choices, cErr := d.WhiteLabelService.BaseCoffeeChoices(ctx, tx)
@@ -472,6 +504,10 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 
 		WhiteLabelBase:        whiteLabelBase,
 		WhiteLabelBaseChoices: whiteLabelBaseChoices,
+		FollowOn:              followOn,
+		FollowOnChoices:       followOnChoices,
+		FollowOnSubscribers:   followOnSubscribers,
+		FollowOnSeasonal:      followOnSeasonal,
 		WhiteLabelChildren:    whiteLabelChildren,
 		PickRules:             pickRules,
 	}
@@ -748,10 +784,30 @@ func (d *Deps) handleAdminProductStatusUpdate(w http.ResponseWriter, r *http.Req
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
 		product, txErr = d.CatalogService.UpdateProductStatus(ctx, tx, id, status, staffActor(r))
+		if txErr != nil {
+			return txErr
+		}
+		// Archiving a coffee with a follow-on moves its subscribers onto it.
+		// The job is enqueued with the archive, so one never happens without
+		// the other; with no subscribers it finds nothing to do.
+		if product.Status == domain.ProductStatusArchived && product.FollowOnProductID != nil {
+			_, txErr = d.RiverClient.InsertTx(ctx, tx, jobs.SeasonalFollowOnArgs{ProductID: product.ID}, nil)
+		}
 		return txErr
 	})
 	if err != nil {
 		if IsHTMX(r) {
+			// The Active toggle swaps #status-panel and gets it back unchanged.
+			// The Archive button is a boosted form swapping the whole body:
+			// leave the page, and its address, as they are and show only the
+			// toast.
+			if r.Header.Get("HX-Target") != "status-panel" {
+				w.Header().Set("HX-Reswap", "none")
+				w.Header().Set("HX-Push-Url", "false")
+				_, msg := mapError(err)
+				toast.Toast(toast.VariantError, msg).Render(ctx, w) //nolint:errcheck
+				return
+			}
 			var current *domain.Product
 			_ = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 				current, _ = d.CatalogService.GetProduct(ctx, tx, id)
@@ -811,6 +867,39 @@ func (d *Deps) handleAdminProductWhiteLabelBase(w http.ResponseWriter, r *http.R
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("/admin/catalog/%s?flash=Base+coffee+updated", id), http.StatusSeeOther)
+}
+
+// handleAdminProductFollowOn sets, or with an empty choice clears, the coffee
+// this product's subscribers move to when it is archived.
+func (d *Deps) handleAdminProductFollowOn(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	var followOn *uuid.UUID
+	if raw := r.PostFormValue("follow_on_product_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			Error(w, r, app.ErrProductNotFound)
+			return
+		}
+		followOn = &parsed
+	}
+
+	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+		_, txErr := d.CatalogService.UpdateProductFollowOn(ctx, tx, id, followOn, staffActor(r))
+		return txErr
+	})
+	if err != nil {
+		Error(w, r, err)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/admin/catalog/%s?flash=Follow-on+coffee+updated", id), http.StatusSeeOther)
 }
 
 // handleAdminProductVisibilityUpdate sets a product's visibility tier and, when the tier

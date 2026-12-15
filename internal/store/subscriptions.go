@@ -560,6 +560,33 @@ func (s *SubscriptionStore) LockForCustomer(ctx context.Context, tx pgx.Tx, id, 
 	return subscriptionFromRow(row), nil
 }
 
+// Lock returns a subscription with its row locked until the transaction ends,
+// for a staff or system change. pgx.ErrNoRows when there is no such
+// subscription.
+func (s *SubscriptionStore) Lock(ctx context.Context, tx pgx.Tx, id uuid.UUID) (_ *domain.Subscription, err error) {
+	defer trackQuery(s.metrics, "subscriptions.lock", time.Now(), &err)
+	row, err := sqlcgen.New(tx).LockSubscription(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("lock subscription %s: %w", id, err)
+	}
+	return subscriptionFromRow(row), nil
+}
+
+// ListLiveByProduct returns the subscriptions still renewing (active, paused,
+// past due) on any variant of a product.
+func (s *SubscriptionStore) ListLiveByProduct(ctx context.Context, tx pgx.Tx, productID uuid.UUID) (_ []domain.Subscription, err error) {
+	defer trackQuery(s.metrics, "subscriptions.list_live_by_product", time.Now(), &err)
+	rows, err := sqlcgen.New(tx).ListLiveSubscriptionsByProduct(ctx, productID)
+	if err != nil {
+		return nil, fmt.Errorf("list live subscriptions by product %s: %w", productID, err)
+	}
+	subs := make([]domain.Subscription, 0, len(rows))
+	for _, r := range rows {
+		subs = append(subs, *subscriptionFromRow(r))
+	}
+	return subs, nil
+}
+
 // LockBox returns the members of one of a customer's boxes, with their rows
 // locked until the transaction ends: the active and past-due subscriptions at
 // one address on one renewal instant. Empty when there is no such box.

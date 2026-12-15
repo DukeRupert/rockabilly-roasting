@@ -164,7 +164,7 @@ INSERT INTO orders (id, number, customer_id, status, payment_status, fulfillment
                     shipping_method, requested_delivery_date, channel, scheduled_delivery_date,
                     delivery_run_date)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type CreateOrderParams struct {
@@ -265,6 +265,8 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -382,7 +384,7 @@ func (q *Queries) GetLineItem(ctx context.Context, id uuid.UUID) (LineItem, erro
 }
 
 const getOrderByID = `-- name: GetOrderByID :one
-SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date FROM orders WHERE id = $1
+SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at FROM orders WHERE id = $1
 `
 
 func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error) {
@@ -425,12 +427,14 @@ func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
 
 const getOrderByIDForUpdate = `-- name: GetOrderByIDForUpdate :one
-SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date FROM orders WHERE id = $1 FOR UPDATE
+SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at FROM orders WHERE id = $1 FOR UPDATE
 `
 
 // Same as GetOrderByID but takes a row-level lock, so a manual payment-status
@@ -476,12 +480,14 @@ func (q *Queries) GetOrderByIDForUpdate(ctx context.Context, id uuid.UUID) (Orde
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
 
 const getOrderByNumber = `-- name: GetOrderByNumber :one
-SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date FROM orders WHERE number = $1
+SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at FROM orders WHERE number = $1
 `
 
 func (q *Queries) GetOrderByNumber(ctx context.Context, number string) (Order, error) {
@@ -524,12 +530,14 @@ func (q *Queries) GetOrderByNumber(ctx context.Context, number string) (Order, e
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
 
 const getOrderByStripePaymentIntentID = `-- name: GetOrderByStripePaymentIntentID :one
-SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date FROM orders WHERE stripe_payment_intent_id = $1
+SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at FROM orders WHERE stripe_payment_intent_id = $1
 `
 
 func (q *Queries) GetOrderByStripePaymentIntentID(ctx context.Context, stripePaymentIntentID *string) (Order, error) {
@@ -572,12 +580,14 @@ func (q *Queries) GetOrderByStripePaymentIntentID(ctx context.Context, stripePay
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
 
 const getOrderByStripePaymentIntentIDForUpdate = `-- name: GetOrderByStripePaymentIntentIDForUpdate :one
-SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date FROM orders WHERE stripe_payment_intent_id = $1 FOR UPDATE
+SELECT id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at FROM orders WHERE stripe_payment_intent_id = $1 FOR UPDATE
 `
 
 // Same as GetOrderByStripePaymentIntentID but takes a row-level lock.
@@ -625,6 +635,8 @@ func (q *Queries) GetOrderByStripePaymentIntentIDForUpdate(ctx context.Context, 
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -742,7 +754,7 @@ SET shipping_method = 'pickup',
     updated_at = now()
 WHERE id = $1
   AND shipping_method = 'local_delivery'
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 // Moves a local-delivery order to pickup and drops the delivery promise in one
@@ -791,6 +803,8 @@ func (q *Queries) SwitchOrderToPickup(ctx context.Context, id uuid.UUID) (Order,
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -891,7 +905,7 @@ const updateOrderFulfillmentStatus = `-- name: UpdateOrderFulfillmentStatus :one
 UPDATE orders
 SET fulfillment_status = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderFulfillmentStatusParams struct {
@@ -939,6 +953,8 @@ func (q *Queries) UpdateOrderFulfillmentStatus(ctx context.Context, arg UpdateOr
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -947,7 +963,7 @@ const updateOrderInternalNote = `-- name: UpdateOrderInternalNote :one
 UPDATE orders
 SET internal_note = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderInternalNoteParams struct {
@@ -995,6 +1011,8 @@ func (q *Queries) UpdateOrderInternalNote(ctx context.Context, arg UpdateOrderIn
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1003,7 +1021,7 @@ const updateOrderPaymentStatus = `-- name: UpdateOrderPaymentStatus :one
 UPDATE orders
 SET payment_status = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderPaymentStatusParams struct {
@@ -1051,6 +1069,8 @@ func (q *Queries) UpdateOrderPaymentStatus(ctx context.Context, arg UpdateOrderP
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1059,7 +1079,7 @@ const updateOrderRequestedDeliveryDate = `-- name: UpdateOrderRequestedDeliveryD
 UPDATE orders
 SET requested_delivery_date = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderRequestedDeliveryDateParams struct {
@@ -1107,6 +1127,8 @@ func (q *Queries) UpdateOrderRequestedDeliveryDate(ctx context.Context, arg Upda
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1119,7 +1141,7 @@ WHERE o.id = $2
     SELECT 1 FROM addresses a
     WHERE a.id = $1 AND a.customer_id = o.customer_id
   )
-RETURNING o.id, o.number, o.customer_id, o.status, o.payment_status, o.fulfillment_status, o.currency_code, o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.total, o.shipping_address_id, o.billing_address_id, o.subscription_id, o.draft_by_user_id, o.tax_exempt, o.tax_exempt_reason, o.stripe_tax_id, o.notes, o.metadata, o.placed_at, o.created_at, o.updated_at, o.stripe_payment_intent_id, o.customer_po_number, o.internal_note, o.qb_invoice_id, o.qb_invoice_no, o.qb_synced_at, o.shipping_method, o.requested_delivery_date, o.overdue_reminder_stage, o.channel, o.scheduled_delivery_date, o.delivery_run_date
+RETURNING o.id, o.number, o.customer_id, o.status, o.payment_status, o.fulfillment_status, o.currency_code, o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.total, o.shipping_address_id, o.billing_address_id, o.subscription_id, o.draft_by_user_id, o.tax_exempt, o.tax_exempt_reason, o.stripe_tax_id, o.notes, o.metadata, o.placed_at, o.created_at, o.updated_at, o.stripe_payment_intent_id, o.customer_po_number, o.internal_note, o.qb_invoice_id, o.qb_invoice_no, o.qb_synced_at, o.shipping_method, o.requested_delivery_date, o.overdue_reminder_stage, o.channel, o.scheduled_delivery_date, o.delivery_run_date, o.heard_about, o.first_delivery_emailed_at
 `
 
 type UpdateOrderShippingAddressParams struct {
@@ -1170,6 +1192,8 @@ func (q *Queries) UpdateOrderShippingAddress(ctx context.Context, arg UpdateOrde
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1178,7 +1202,7 @@ const updateOrderShippingMethod = `-- name: UpdateOrderShippingMethod :one
 UPDATE orders
 SET shipping_method = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderShippingMethodParams struct {
@@ -1226,6 +1250,8 @@ func (q *Queries) UpdateOrderShippingMethod(ctx context.Context, arg UpdateOrder
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1234,7 +1260,7 @@ const updateOrderStatus = `-- name: UpdateOrderStatus :one
 UPDATE orders
 SET status = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderStatusParams struct {
@@ -1282,6 +1308,8 @@ func (q *Queries) UpdateOrderStatus(ctx context.Context, arg UpdateOrderStatusPa
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }
@@ -1290,7 +1318,7 @@ const updateOrderStripePaymentIntentID = `-- name: UpdateOrderStripePaymentInten
 UPDATE orders
 SET stripe_payment_intent_id = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date
+RETURNING id, number, customer_id, status, payment_status, fulfillment_status, currency_code, subtotal, discount_total, shipping_total, tax_total, total, shipping_address_id, billing_address_id, subscription_id, draft_by_user_id, tax_exempt, tax_exempt_reason, stripe_tax_id, notes, metadata, placed_at, created_at, updated_at, stripe_payment_intent_id, customer_po_number, internal_note, qb_invoice_id, qb_invoice_no, qb_synced_at, shipping_method, requested_delivery_date, overdue_reminder_stage, channel, scheduled_delivery_date, delivery_run_date, heard_about, first_delivery_emailed_at
 `
 
 type UpdateOrderStripePaymentIntentIDParams struct {
@@ -1338,6 +1366,8 @@ func (q *Queries) UpdateOrderStripePaymentIntentID(ctx context.Context, arg Upda
 		&i.Channel,
 		&i.ScheduledDeliveryDate,
 		&i.DeliveryRunDate,
+		&i.HeardAbout,
+		&i.FirstDeliveryEmailedAt,
 	)
 	return i, err
 }

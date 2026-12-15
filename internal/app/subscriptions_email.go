@@ -701,6 +701,9 @@ func (s *SubscriptionService) SendChangeEmail(ctx context.Context, pool *pgxpool
 	if n.Added {
 		subject = "Added to your next shipment"
 	}
+	if n.FollowOn {
+		subject = fmt.Sprintf("%s has sold out: your subscription is now %s", data.OldProductName, data.ProductName)
+	}
 	html, text, err := s.email.Renderer.Render("subscription_changed", data)
 	if err != nil {
 		s.metrics.EmailsSent.WithLabelValues("subscription_changed", "failed").Inc()
@@ -751,6 +754,10 @@ func (s *SubscriptionService) changeEmailData(ctx context.Context, tx pgx.Tx, su
 		return plan.Name, nil
 	}
 
+	if n.FollowOn {
+		return s.followOnEmailData(ctx, tx, sub, n, data)
+	}
+
 	if n.Added {
 		plan, err := planName(n.NewPlanID)
 		if err != nil {
@@ -790,6 +797,59 @@ func (s *SubscriptionService) changeEmailData(ctx context.Context, tx pgx.Tx, su
 			return data, err
 		}
 		data.Rows = append(data.Rows, emailtemplates.SubscriptionChangeRow{Label: "How often", Was: was, Now: now})
+	}
+	return data, nil
+}
+
+// followOnEmailData names the sold-out coffee and its follow-on, and the price
+// per bag at the subscription's plan discount when the follow-on's differs.
+// Prices are read when the email sends, as the coffee names are.
+func (s *SubscriptionService) followOnEmailData(ctx context.Context, tx pgx.Tx, sub *domain.Subscription, n SubscriptionChangeNotice, data emailtemplates.SubscriptionChangedData) (emailtemplates.SubscriptionChangedData, error) {
+	data.FollowOn = true
+	title := func(variantID uuid.UUID) (string, error) {
+		v, err := s.catalog.GetVariantByID(ctx, tx, variantID)
+		if err != nil {
+			return "", fmt.Errorf("get variant %s: %w", variantID, err)
+		}
+		p, err := s.catalog.GetProductByID(ctx, tx, v.ProductID)
+		if err != nil {
+			return "", fmt.Errorf("get product %s: %w", v.ProductID, err)
+		}
+		return p.Title, nil
+	}
+	var err error
+	if data.OldProductName, err = title(*n.OldVariantID); err != nil {
+		return data, err
+	}
+	if data.ProductName, err = title(*n.NewVariantID); err != nil {
+		return data, err
+	}
+	was, err := s.coffeeName(ctx, tx, *n.OldVariantID)
+	if err != nil {
+		return data, err
+	}
+	now, err := s.coffeeName(ctx, tx, *n.NewVariantID)
+	if err != nil {
+		return data, err
+	}
+	data.Rows = []emailtemplates.SubscriptionChangeRow{{Label: "Coffee", Was: was, Now: now}}
+
+	plan, err := s.subscriptions.GetPlanByID(ctx, tx, sub.PlanID)
+	if err != nil {
+		return data, fmt.Errorf("get plan %s: %w", sub.PlanID, err)
+	}
+	_, oldBase, err := s.variantWithPrice(ctx, tx, *n.OldVariantID)
+	if err != nil {
+		return data, err
+	}
+	_, newBase, err := s.variantWithPrice(ctx, tx, *n.NewVariantID)
+	if err != nil {
+		return data, err
+	}
+	oldUnit, newUnit := planUnitPrice(oldBase, plan.DiscountPct), planUnitPrice(newBase, plan.DiscountPct)
+	if oldUnit != newUnit {
+		dollars := func(c int) string { return fmt.Sprintf("$%d.%02d", c/100, c%100) }
+		data.Rows = append(data.Rows, emailtemplates.SubscriptionChangeRow{Label: "Price per bag", Was: dollars(oldUnit), Now: dollars(newUnit)})
 	}
 	return data, nil
 }

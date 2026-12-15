@@ -151,7 +151,7 @@ INSERT INTO subscriptions (id, customer_id, plan_id, variant_id, quantity, statu
                            current_period_start, current_period_end, next_order_at, ends_at,
                            stripe_payment_method_id, metadata)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation
+RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for
 `
 
 type CreateSubscriptionParams struct {
@@ -209,6 +209,7 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -275,7 +276,7 @@ func (q *Queries) CreateSubscriptionPlan(ctx context.Context, arg CreateSubscrip
 }
 
 const getSubscriptionByID = `-- name: GetSubscriptionByID :one
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions WHERE id = $1
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions WHERE id = $1
 `
 
 func (q *Queries) GetSubscriptionByID(ctx context.Context, id uuid.UUID) (Subscription, error) {
@@ -303,12 +304,13 @@ func (q *Queries) GetSubscriptionByID(ctx context.Context, id uuid.UUID) (Subscr
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
 
 const getSubscriptionByIDAndCustomer = `-- name: GetSubscriptionByIDAndCustomer :one
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions WHERE id = $1 AND customer_id = $2
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions WHERE id = $1 AND customer_id = $2
 `
 
 type GetSubscriptionByIDAndCustomerParams struct {
@@ -341,6 +343,7 @@ func (q *Queries) GetSubscriptionByIDAndCustomer(ctx context.Context, arg GetSub
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -362,6 +365,59 @@ func (q *Queries) GetSubscriptionPlanByID(ctx context.Context, id uuid.UUID) (Su
 		&i.DiscountPct,
 	)
 	return i, err
+}
+
+const listLiveSubscriptionsByProduct = `-- name: ListLiveSubscriptionsByProduct :many
+SELECT s.id, s.customer_id, s.plan_id, s.status, s.shipping_address_id, s.current_period_start, s.current_period_end, s.next_order_at, s.cancelled_at, s.pause_until, s.metadata, s.created_at, s.updated_at, s.variant_id, s.quantity, s.ends_at, s.stripe_payment_method_id, s.renewal_claimed_at, s.renewal_payment_intent_id, s.renewal_refunding, s.renewal_key_generation, s.heads_up_for FROM subscriptions s
+JOIN variants v ON v.id = s.variant_id
+WHERE v.product_id = $1
+  AND s.status IN ('active', 'paused', 'past_due')
+ORDER BY s.created_at, s.id
+`
+
+// Subscriptions that still renew (active, paused, past due) on any variant of
+// a product, archived variants included.
+func (q *Queries) ListLiveSubscriptionsByProduct(ctx context.Context, productID uuid.UUID) ([]Subscription, error) {
+	rows, err := q.db.Query(ctx, listLiveSubscriptionsByProduct, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Subscription{}
+	for rows.Next() {
+		var i Subscription
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerID,
+			&i.PlanID,
+			&i.Status,
+			&i.ShippingAddressID,
+			&i.CurrentPeriodStart,
+			&i.CurrentPeriodEnd,
+			&i.NextOrderAt,
+			&i.CancelledAt,
+			&i.PauseUntil,
+			&i.Metadata,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.VariantID,
+			&i.Quantity,
+			&i.EndsAt,
+			&i.StripePaymentMethodID,
+			&i.RenewalClaimedAt,
+			&i.RenewalPaymentIntentID,
+			&i.RenewalRefunding,
+			&i.RenewalKeyGeneration,
+			&i.HeadsUpFor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listSubscriptionOrdersBySubscription = `-- name: ListSubscriptionOrdersBySubscription :many
@@ -428,7 +484,7 @@ func (q *Queries) ListSubscriptionPlans(ctx context.Context) ([]SubscriptionPlan
 }
 
 const listSubscriptionsByCustomer = `-- name: ListSubscriptionsByCustomer :many
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions
 WHERE customer_id = $1
 ORDER BY created_at DESC
 `
@@ -464,6 +520,7 @@ func (q *Queries) ListSubscriptionsByCustomer(ctx context.Context, customerID uu
 			&i.RenewalPaymentIntentID,
 			&i.RenewalRefunding,
 			&i.RenewalKeyGeneration,
+			&i.HeadsUpFor,
 		); err != nil {
 			return nil, err
 		}
@@ -476,7 +533,7 @@ func (q *Queries) ListSubscriptionsByCustomer(ctx context.Context, customerID uu
 }
 
 const listSubscriptionsByOrder = `-- name: ListSubscriptionsByOrder :many
-SELECT s.id, s.customer_id, s.plan_id, s.status, s.shipping_address_id, s.current_period_start, s.current_period_end, s.next_order_at, s.cancelled_at, s.pause_until, s.metadata, s.created_at, s.updated_at, s.variant_id, s.quantity, s.ends_at, s.stripe_payment_method_id, s.renewal_claimed_at, s.renewal_payment_intent_id, s.renewal_refunding, s.renewal_key_generation FROM subscriptions s
+SELECT s.id, s.customer_id, s.plan_id, s.status, s.shipping_address_id, s.current_period_start, s.current_period_end, s.next_order_at, s.cancelled_at, s.pause_until, s.metadata, s.created_at, s.updated_at, s.variant_id, s.quantity, s.ends_at, s.stripe_payment_method_id, s.renewal_claimed_at, s.renewal_payment_intent_id, s.renewal_refunding, s.renewal_key_generation, s.heads_up_for FROM subscriptions s
 JOIN subscription_orders so ON so.subscription_id = s.id
 WHERE so.order_id = $1
 ORDER BY s.created_at, s.id
@@ -515,6 +572,7 @@ func (q *Queries) ListSubscriptionsByOrder(ctx context.Context, orderID uuid.UUI
 			&i.RenewalPaymentIntentID,
 			&i.RenewalRefunding,
 			&i.RenewalKeyGeneration,
+			&i.HeadsUpFor,
 		); err != nil {
 			return nil, err
 		}
@@ -527,7 +585,7 @@ func (q *Queries) ListSubscriptionsByOrder(ctx context.Context, orderID uuid.UUI
 }
 
 const listSubscriptionsDueForRenewal = `-- name: ListSubscriptionsDueForRenewal :many
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions
 WHERE status IN ('active', 'past_due') AND next_order_at <= now()
   AND (ends_at IS NULL OR ends_at > now())
 ORDER BY next_order_at ASC
@@ -568,6 +626,7 @@ func (q *Queries) ListSubscriptionsDueForRenewal(ctx context.Context) ([]Subscri
 			&i.RenewalPaymentIntentID,
 			&i.RenewalRefunding,
 			&i.RenewalKeyGeneration,
+			&i.HeadsUpFor,
 		); err != nil {
 			return nil, err
 		}
@@ -579,8 +638,46 @@ func (q *Queries) ListSubscriptionsDueForRenewal(ctx context.Context) ([]Subscri
 	return items, nil
 }
 
+const lockSubscription = `-- name: LockSubscription :one
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions
+WHERE id = $1
+FOR UPDATE
+`
+
+// Staff and system changes read the row under a lock, for the reason
+// LockSubscriptionForCustomer gives.
+func (q *Queries) LockSubscription(ctx context.Context, id uuid.UUID) (Subscription, error) {
+	row := q.db.QueryRow(ctx, lockSubscription, id)
+	var i Subscription
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.PlanID,
+		&i.Status,
+		&i.ShippingAddressID,
+		&i.CurrentPeriodStart,
+		&i.CurrentPeriodEnd,
+		&i.NextOrderAt,
+		&i.CancelledAt,
+		&i.PauseUntil,
+		&i.Metadata,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.VariantID,
+		&i.Quantity,
+		&i.EndsAt,
+		&i.StripePaymentMethodID,
+		&i.RenewalClaimedAt,
+		&i.RenewalPaymentIntentID,
+		&i.RenewalRefunding,
+		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
+	)
+	return i, err
+}
+
 const lockSubscriptionBox = `-- name: LockSubscriptionBox :many
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions
 WHERE customer_id = $1
   AND shipping_address_id = $2
   AND next_order_at = $3
@@ -630,6 +727,7 @@ func (q *Queries) LockSubscriptionBox(ctx context.Context, arg LockSubscriptionB
 			&i.RenewalPaymentIntentID,
 			&i.RenewalRefunding,
 			&i.RenewalKeyGeneration,
+			&i.HeadsUpFor,
 		); err != nil {
 			return nil, err
 		}
@@ -642,7 +740,7 @@ func (q *Queries) LockSubscriptionBox(ctx context.Context, arg LockSubscriptionB
 }
 
 const lockSubscriptionForCustomer = `-- name: LockSubscriptionForCustomer :one
-SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation FROM subscriptions
+SELECT id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for FROM subscriptions
 WHERE id = $1 AND customer_id = $2
 FOR UPDATE
 `
@@ -680,6 +778,7 @@ func (q *Queries) LockSubscriptionForCustomer(ctx context.Context, arg LockSubsc
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -808,7 +907,7 @@ SET plan_id = $2,
     next_order_at = $4,
     updated_at = now()
 WHERE id = $1
-RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation
+RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for
 `
 
 type UpdateSubscriptionPlanParams struct {
@@ -848,6 +947,7 @@ func (q *Queries) UpdateSubscriptionPlan(ctx context.Context, arg UpdateSubscrip
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -884,7 +984,7 @@ const updateSubscriptionQuantity = `-- name: UpdateSubscriptionQuantity :one
 UPDATE subscriptions
 SET quantity = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation
+RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for
 `
 
 type UpdateSubscriptionQuantityParams struct {
@@ -917,6 +1017,7 @@ func (q *Queries) UpdateSubscriptionQuantity(ctx context.Context, arg UpdateSubs
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -925,7 +1026,7 @@ const updateSubscriptionStatus = `-- name: UpdateSubscriptionStatus :one
 UPDATE subscriptions
 SET status = $1, updated_at = now()
 WHERE id = $2 AND status = $3
-RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation
+RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for
 `
 
 type UpdateSubscriptionStatusParams struct {
@@ -962,6 +1063,7 @@ func (q *Queries) UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscr
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }
@@ -986,7 +1088,7 @@ const updateSubscriptionVariant = `-- name: UpdateSubscriptionVariant :one
 UPDATE subscriptions
 SET variant_id = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation
+RETURNING id, customer_id, plan_id, status, shipping_address_id, current_period_start, current_period_end, next_order_at, cancelled_at, pause_until, metadata, created_at, updated_at, variant_id, quantity, ends_at, stripe_payment_method_id, renewal_claimed_at, renewal_payment_intent_id, renewal_refunding, renewal_key_generation, heads_up_for
 `
 
 type UpdateSubscriptionVariantParams struct {
@@ -1019,6 +1121,7 @@ func (q *Queries) UpdateSubscriptionVariant(ctx context.Context, arg UpdateSubsc
 		&i.RenewalPaymentIntentID,
 		&i.RenewalRefunding,
 		&i.RenewalKeyGeneration,
+		&i.HeadsUpFor,
 	)
 	return i, err
 }

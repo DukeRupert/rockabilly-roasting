@@ -483,42 +483,44 @@ type Module struct {
 }
 
 type Order struct {
-	ID                    uuid.UUID          `json:"id"`
-	Number                string             `json:"number"`
-	CustomerID            *uuid.UUID         `json:"customer_id"`
-	Status                string             `json:"status"`
-	PaymentStatus         string             `json:"payment_status"`
-	FulfillmentStatus     string             `json:"fulfillment_status"`
-	CurrencyCode          string             `json:"currency_code"`
-	Subtotal              int32              `json:"subtotal"`
-	DiscountTotal         int32              `json:"discount_total"`
-	ShippingTotal         int32              `json:"shipping_total"`
-	TaxTotal              int32              `json:"tax_total"`
-	Total                 int32              `json:"total"`
-	ShippingAddressID     uuid.UUID          `json:"shipping_address_id"`
-	BillingAddressID      uuid.UUID          `json:"billing_address_id"`
-	SubscriptionID        *uuid.UUID         `json:"subscription_id"`
-	DraftByUserID         *uuid.UUID         `json:"draft_by_user_id"`
-	TaxExempt             bool               `json:"tax_exempt"`
-	TaxExemptReason       *string            `json:"tax_exempt_reason"`
-	StripeTaxID           *string            `json:"stripe_tax_id"`
-	Notes                 *string            `json:"notes"`
-	Metadata              json.RawMessage    `json:"metadata"`
-	PlacedAt              time.Time          `json:"placed_at"`
-	CreatedAt             time.Time          `json:"created_at"`
-	UpdatedAt             time.Time          `json:"updated_at"`
-	StripePaymentIntentID *string            `json:"stripe_payment_intent_id"`
-	CustomerPoNumber      *string            `json:"customer_po_number"`
-	InternalNote          *string            `json:"internal_note"`
-	QbInvoiceID           *string            `json:"qb_invoice_id"`
-	QbInvoiceNo           *string            `json:"qb_invoice_no"`
-	QbSyncedAt            pgtype.Timestamptz `json:"qb_synced_at"`
-	ShippingMethod        string             `json:"shipping_method"`
-	RequestedDeliveryDate pgtype.Timestamptz `json:"requested_delivery_date"`
-	OverdueReminderStage  int16              `json:"overdue_reminder_stage"`
-	Channel               string             `json:"channel"`
-	ScheduledDeliveryDate pgtype.Date        `json:"scheduled_delivery_date"`
-	DeliveryRunDate       pgtype.Date        `json:"delivery_run_date"`
+	ID                     uuid.UUID          `json:"id"`
+	Number                 string             `json:"number"`
+	CustomerID             *uuid.UUID         `json:"customer_id"`
+	Status                 string             `json:"status"`
+	PaymentStatus          string             `json:"payment_status"`
+	FulfillmentStatus      string             `json:"fulfillment_status"`
+	CurrencyCode           string             `json:"currency_code"`
+	Subtotal               int32              `json:"subtotal"`
+	DiscountTotal          int32              `json:"discount_total"`
+	ShippingTotal          int32              `json:"shipping_total"`
+	TaxTotal               int32              `json:"tax_total"`
+	Total                  int32              `json:"total"`
+	ShippingAddressID      uuid.UUID          `json:"shipping_address_id"`
+	BillingAddressID       uuid.UUID          `json:"billing_address_id"`
+	SubscriptionID         *uuid.UUID         `json:"subscription_id"`
+	DraftByUserID          *uuid.UUID         `json:"draft_by_user_id"`
+	TaxExempt              bool               `json:"tax_exempt"`
+	TaxExemptReason        *string            `json:"tax_exempt_reason"`
+	StripeTaxID            *string            `json:"stripe_tax_id"`
+	Notes                  *string            `json:"notes"`
+	Metadata               json.RawMessage    `json:"metadata"`
+	PlacedAt               time.Time          `json:"placed_at"`
+	CreatedAt              time.Time          `json:"created_at"`
+	UpdatedAt              time.Time          `json:"updated_at"`
+	StripePaymentIntentID  *string            `json:"stripe_payment_intent_id"`
+	CustomerPoNumber       *string            `json:"customer_po_number"`
+	InternalNote           *string            `json:"internal_note"`
+	QbInvoiceID            *string            `json:"qb_invoice_id"`
+	QbInvoiceNo            *string            `json:"qb_invoice_no"`
+	QbSyncedAt             pgtype.Timestamptz `json:"qb_synced_at"`
+	ShippingMethod         string             `json:"shipping_method"`
+	RequestedDeliveryDate  pgtype.Timestamptz `json:"requested_delivery_date"`
+	OverdueReminderStage   int16              `json:"overdue_reminder_stage"`
+	Channel                string             `json:"channel"`
+	ScheduledDeliveryDate  pgtype.Date        `json:"scheduled_delivery_date"`
+	DeliveryRunDate        pgtype.Date        `json:"delivery_run_date"`
+	HeardAbout             *string            `json:"heard_about"`
+	FirstDeliveryEmailedAt pgtype.Timestamptz `json:"first_delivery_emailed_at"`
 }
 
 type Price struct {
@@ -548,22 +550,23 @@ type PriceSet struct {
 }
 
 type Product struct {
-	ID            uuid.UUID          `json:"id"`
-	Slug          string             `json:"slug"`
-	Title         string             `json:"title"`
-	Description   string             `json:"description"`
-	Status        string             `json:"status"`
-	ProductTypeID *uuid.UUID         `json:"product_type_id"`
-	TaxonID       *uuid.UUID         `json:"taxon_id"`
-	Metadata      json.RawMessage    `json:"metadata"`
-	AvailableOn   pgtype.Timestamptz `json:"available_on"`
-	DiscontinueOn pgtype.Timestamptz `json:"discontinue_on"`
-	CreatedAt     time.Time          `json:"created_at"`
-	UpdatedAt     time.Time          `json:"updated_at"`
-	Subscribable  bool               `json:"subscribable"`
-	Visibility    string             `json:"visibility"`
-	TaxExempt     bool               `json:"tax_exempt"`
-	IsFeatured    bool               `json:"is_featured"`
+	ID                uuid.UUID          `json:"id"`
+	Slug              string             `json:"slug"`
+	Title             string             `json:"title"`
+	Description       string             `json:"description"`
+	Status            string             `json:"status"`
+	ProductTypeID     *uuid.UUID         `json:"product_type_id"`
+	TaxonID           *uuid.UUID         `json:"taxon_id"`
+	Metadata          json.RawMessage    `json:"metadata"`
+	AvailableOn       pgtype.Timestamptz `json:"available_on"`
+	DiscontinueOn     pgtype.Timestamptz `json:"discontinue_on"`
+	CreatedAt         time.Time          `json:"created_at"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	Subscribable      bool               `json:"subscribable"`
+	Visibility        string             `json:"visibility"`
+	TaxExempt         bool               `json:"tax_exempt"`
+	IsFeatured        bool               `json:"is_featured"`
+	FollowOnProductID *uuid.UUID         `json:"follow_on_product_id"`
 }
 
 type ProductAttributeSet struct {
@@ -940,6 +943,7 @@ type Subscription struct {
 	RenewalPaymentIntentID *string            `json:"renewal_payment_intent_id"`
 	RenewalRefunding       bool               `json:"renewal_refunding"`
 	RenewalKeyGeneration   int32              `json:"renewal_key_generation"`
+	HeadsUpFor             pgtype.Timestamptz `json:"heads_up_for"`
 }
 
 type SubscriptionOrder struct {

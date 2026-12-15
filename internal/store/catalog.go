@@ -127,6 +127,57 @@ func (s *CatalogStore) UpdateProductStatus(ctx context.Context, tx pgx.Tx, id uu
 	return productFromRow(row), nil
 }
 
+// UpdateProductFollowOn sets the product a product's subscribers move to when
+// it is archived. Nil clears it.
+func (s *CatalogStore) UpdateProductFollowOn(ctx context.Context, tx pgx.Tx, id uuid.UUID, followOn *uuid.UUID) (*domain.Product, error) {
+	row, err := sqlcgen.New(tx).UpdateProductFollowOn(ctx, sqlcgen.UpdateProductFollowOnParams{
+		ID:                id,
+		FollowOnProductID: followOn,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("update product follow-on: %w", err)
+	}
+	return productFromRow(row), nil
+}
+
+// ProductIsSeasonal reports whether a product's seasonal attribute is set.
+func (s *CatalogStore) ProductIsSeasonal(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
+	seasonal, err := sqlcgen.New(tx).ProductIsSeasonal(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("product is seasonal: %w", err)
+	}
+	return seasonal, nil
+}
+
+// ListVariantOptionsByProduct returns every variant of a product, archived ones
+// included, with its option values keyed by option name. Names and values are
+// as stored; callers compare them as they need.
+func (s *CatalogStore) ListVariantOptionsByProduct(ctx context.Context, tx pgx.Tx, productID uuid.UUID) ([]domain.VariantOptions, error) {
+	rows, err := sqlcgen.New(tx).ListVariantOptionPairsByProduct(ctx, productID)
+	if err != nil {
+		return nil, fmt.Errorf("list variant options by product: %w", err)
+	}
+	var out []domain.VariantOptions
+	index := map[uuid.UUID]int{}
+	for _, r := range rows {
+		i, ok := index[r.VariantID]
+		if !ok {
+			i = len(out)
+			index[r.VariantID] = i
+			out = append(out, domain.VariantOptions{
+				VariantID:       r.VariantID,
+				Archived:        r.ArchivedAt.Valid,
+				RetailAvailable: r.RetailAvailable,
+				Options:         map[string]string{},
+			})
+		}
+		if r.OptionName != nil && r.OptionValue != nil {
+			out[i].Options[*r.OptionName] = *r.OptionValue
+		}
+	}
+	return out, nil
+}
+
 // UpdateProductSubscribable updates whether a product is eligible for subscriptions.
 func (s *CatalogStore) UpdateProductSubscribable(ctx context.Context, tx pgx.Tx, id uuid.UUID, subscribable bool) (*domain.Product, error) {
 	row, err := sqlcgen.New(tx).UpdateProductSubscribable(ctx, sqlcgen.UpdateProductSubscribableParams{
@@ -441,7 +492,7 @@ func (s *CatalogStore) ListProducts(ctx context.Context, tx pgx.Tx, f ProductFil
 // never drift apart.
 const productColumns = `id, slug, title, description, status, product_type_id, taxon_id,
 	subscribable, visibility, tax_exempt, is_featured, metadata, available_on, discontinue_on,
-	created_at, updated_at`
+	created_at, updated_at, follow_on_product_id`
 
 // scanProducts drains rows selected with productColumns into domain products.
 func scanProducts(rows pgx.Rows) ([]domain.Product, error) {
@@ -454,7 +505,7 @@ func scanProducts(rows pgx.Rows) ([]domain.Product, error) {
 		var availableOn, discontinueOn pgtype.Timestamptz
 		if err := rows.Scan(
 			&p.ID, &p.Slug, &p.Title, &p.Description, &status, &productTypeID, &taxonID,
-			&p.Subscribable, &visibility, &p.TaxExempt, &p.IsFeatured, &metadata, &availableOn, &discontinueOn, &p.CreatedAt, &p.UpdatedAt,
+			&p.Subscribable, &visibility, &p.TaxExempt, &p.IsFeatured, &metadata, &availableOn, &discontinueOn, &p.CreatedAt, &p.UpdatedAt, &p.FollowOnProductID,
 		); err != nil {
 			return nil, fmt.Errorf("scan product: %w", err)
 		}
@@ -1090,6 +1141,8 @@ func productFromRow(r sqlcgen.Product) *domain.Product {
 		DiscontinueOn: timestampFromPG(r.DiscontinueOn),
 		CreatedAt:     r.CreatedAt,
 		UpdatedAt:     r.UpdatedAt,
+
+		FollowOnProductID: r.FollowOnProductID,
 	}
 }
 

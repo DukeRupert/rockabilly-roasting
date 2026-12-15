@@ -303,6 +303,7 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 	var pickRules map[uuid.UUID]domain.PickRule
 	var roastedAs map[uuid.UUID]uuid.UUID
 	var roastedAsChoices []admin.WhiteLabelBaseOption
+	var roastedAsInactive map[uuid.UUID]string
 
 	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
@@ -437,10 +438,31 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 			if cErr != nil {
 				return cErr
 			}
+			listed := make(map[uuid.UUID]bool, len(coffees))
 			for _, c := range coffees {
 				if c.ID != id {
 					roastedAsChoices = append(roastedAsChoices, admin.WhiteLabelBaseOption{ID: c.ID, Title: c.Title})
+					listed[c.ID] = true
 				}
+			}
+			// A link to a coffee that has since gone to draft or been archived
+			// is not in that list. Name it anyway, so the row shows what it is
+			// linked to rather than reading as "Itself".
+			for _, coffeeID := range roastedAs {
+				if listed[coffeeID] {
+					continue
+				}
+				if _, seen := roastedAsInactive[coffeeID]; seen {
+					continue
+				}
+				coffee, gErr := d.CatalogService.GetProduct(ctx, tx, coffeeID)
+				if gErr != nil {
+					return gErr
+				}
+				if roastedAsInactive == nil {
+					roastedAsInactive = make(map[uuid.UUID]string)
+				}
+				roastedAsInactive[coffeeID] = fmt.Sprintf("%s (%s)", coffee.Title, coffee.Status)
 			}
 			return nil
 
@@ -533,6 +555,7 @@ func (d *Deps) handleAdminProductEdit(w http.ResponseWriter, r *http.Request) {
 		PickRules:             pickRules,
 		RoastedAs:             roastedAs,
 		RoastedAsChoices:      roastedAsChoices,
+		RoastedAsInactive:     roastedAsInactive,
 	}
 
 	// htmx request (sidebar nav or tab click via hx-boost): return page content

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -32,6 +33,20 @@ func (s *CatalogStore) ListVariantRoastedAsByProduct(ctx context.Context, tx pgx
 		out[variantID] = coffeeID
 	}
 	return out, rows.Err()
+}
+
+// GetVariantRoastedAs returns the coffee a variant is linked to, or nil when it
+// roasts as its own product.
+func (s *CatalogStore) GetVariantRoastedAs(ctx context.Context, tx pgx.Tx, variantID uuid.UUID) (*uuid.UUID, error) {
+	var coffeeID uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT product_id FROM variant_roasted_as WHERE variant_id = $1`, variantID).Scan(&coffeeID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get variant roasted-as: %w", err)
+	}
+	return &coffeeID, nil
 }
 
 // SetVariantRoastedAs links a variant to the coffee it is a bag of.

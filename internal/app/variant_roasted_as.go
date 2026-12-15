@@ -27,7 +27,10 @@ func (s *CatalogService) ListVariantRoastedAs(ctx context.Context, tx pgx.Tx, pr
 // reads the link to count the variant's pounds on that coffee's line.
 //
 // The coffee must exist, must not be archived, and must not be the variant's
-// own product (that is what no link already means).
+// own product (that is what no link already means). Saving the link a variant
+// already has changes nothing and is accepted as it stands, even if that
+// coffee has since been archived: the admin row shows an archived link
+// selected, and pressing Save on it must not fail or clear it.
 func (s *CatalogService) SetVariantRoastedAs(ctx context.Context, tx pgx.Tx, productID, variantID uuid.UUID, coffeeID *uuid.UUID, actor Actor) error {
 	v, err := s.catalog.GetVariantByID(ctx, tx, variantID)
 	if err != nil {
@@ -38,6 +41,14 @@ func (s *CatalogService) SetVariantRoastedAs(ctx context.Context, tx pgx.Tx, pro
 	}
 	if v.ProductID != productID {
 		return ErrVariantNotFound
+	}
+
+	existing, err := s.catalog.GetVariantRoastedAs(ctx, tx, variantID)
+	if err != nil {
+		return fmt.Errorf("set variant roasted-as: %w", err)
+	}
+	if (existing == nil && coffeeID == nil) || (existing != nil && coffeeID != nil && *existing == *coffeeID) {
+		return nil
 	}
 
 	if coffeeID == nil {

@@ -45,8 +45,11 @@ type ProductEditProps struct {
 	// RoastedAs links variants that are bags of another coffee to that coffee,
 	// keyed by variant ID; RoastedAsChoices are the coffees they may point at.
 	// Variants tab only.
-	RoastedAs          map[uuid.UUID]uuid.UUID
-	RoastedAsChoices   []WhiteLabelBaseOption
+	RoastedAs        map[uuid.UUID]uuid.UUID
+	RoastedAsChoices []WhiteLabelBaseOption
+	// RoastedAsInactive labels linked coffees missing from RoastedAsChoices
+	// (gone to draft or archived since the link was made), keyed by coffee ID.
+	RoastedAsInactive  map[uuid.UUID]string
 	Options            []OptionWithValues
 	WholesaleCustomers []domain.Customer // candidates for a private (white-label) product
 	CustomerAccessIDs  []uuid.UUID       // customers granted access to a private product
@@ -342,7 +345,7 @@ templ productVariantsTab(props ProductEditProps) {
 		@OptionsPanel(props.Product, props.Options)
 		@VariantsPanel(props.Product, props.Variants, props.Options, props.TaxonName, nil)
 		@DealersChoiceSetupPanel(props.Product.ID, props.Variants, props.PickRules)
-		@RoastedAsPanel(props.Product.ID, props.Variants, props.RoastedAs, props.RoastedAsChoices)
+		@RoastedAsPanel(props.Product.ID, props.Variants, props.RoastedAs, props.RoastedAsChoices, props.RoastedAsInactive)
 	</div>
 }
 
@@ -1206,7 +1209,11 @@ func followOnSubscribersLabel(n int) string {
 // flavour). The roast forecast counts a linked variant's pounds on that
 // coffee's line instead of this product's. Collapsed unless a link is set,
 // since an ordinary coffee's variants are bags of itself.
-templ RoastedAsPanel(productID uuid.UUID, variants []VariantWithOptions, links map[uuid.UUID]uuid.UUID, choices []WhiteLabelBaseOption) {
+//
+// A link to a coffee that is no longer active is still shown, selected and
+// labelled with its status, with a warning: the forecast still counts it, and
+// a row that read "Itself" would clear it on the next Save.
+templ RoastedAsPanel(productID uuid.UUID, variants []VariantWithOptions, links map[uuid.UUID]uuid.UUID, choices []WhiteLabelBaseOption, inactive map[uuid.UUID]string) {
 	<details class="border-t border-rr-border pt-6" open?={ len(links) > 0 }>
 		<summary class="cursor-pointer text-sm font-medium text-rr-heading">Roasted as</summary>
 		<p class="mt-1 text-sm text-rr-muted">
@@ -1246,10 +1253,16 @@ templ RoastedAsPanel(productID uuid.UUID, variants []VariantWithOptions, links m
 											class="rounded-sm bg-rr-surface py-1 pr-8 pl-2 text-sm text-rr-heading outline-1 -outline-offset-1 outline-rr-border focus:outline-2 focus:-outline-offset-2 focus:outline-rr-red"
 										>
 											<option value="" selected?={ !linked }>Itself</option>
+											if label, ok := inactive[current]; linked && ok {
+												<option value={ current.String() } selected>{ label }</option>
+											}
 											for _, c := range choices {
 												<option value={ c.ID.String() } selected?={ linked && c.ID == current }>{ c.Title }</option>
 											}
 										</select>
+										if _, ok := inactive[current]; linked && ok {
+											<p class="mt-1 text-xs text-rr-red">That coffee isn't active. Its pounds still count on its forecast line until you pick another.</p>
+										}
 									</td>
 									<td class="px-3 py-2 text-right">
 										<button

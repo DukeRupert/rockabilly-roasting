@@ -29,10 +29,11 @@ type catalogCustomerReader interface {
 
 // CatalogService contains business logic for products, variants, and taxonomy.
 type CatalogService struct {
-	catalog   *store.CatalogStore
-	customers catalogCustomerReader
-	audit     *audit.AuditWriter
-	metrics   *metrics.Registry
+	catalog       *store.CatalogStore
+	customers     catalogCustomerReader
+	audit         *audit.AuditWriter
+	metrics       *metrics.Registry
+	subscriptions *store.SubscriptionStore
 }
 
 // NewCatalogService creates a new CatalogService.
@@ -248,13 +249,23 @@ func (s *CatalogService) UpdateProduct(ctx context.Context, tx pgx.Tx, id uuid.U
 	return product, nil
 }
 
+// WithSubscriptions lets archiving see a product's subscribers, to refuse
+// archiving a seasonal coffee that would strand them (checkFollowOnReady).
+// Archiving fails without it.
+func (s *CatalogService) WithSubscriptions(subs *store.SubscriptionStore) *CatalogService {
+	s.subscriptions = subs
+	return s
+}
+
 // UpdateProductStatus updates a product's status and records an audit entry when archiving.
 //
 // Archiving is refused while white-label products are still based on this coffee.
 // A white-label product is a clone, not a view — archiving its base leaves it fully
 // orderable but with nothing on record saying which coffee actually goes in the bag.
 // Staff reassign the children to another coffee first; see
-// WhiteLabelService.ReassignBase.
+// WhiteLabelService.ReassignBase. Archiving is refused too while subscribers
+// would be stranded (checkFollowOnReady); once archived, a product with a
+// follow-on has its subscribers moved by the caller's job.
 func (s *CatalogService) UpdateProductStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status domain.ProductStatus, actor Actor) (*domain.Product, error) {
 	if status == domain.ProductStatusArchived {
 		children, err := s.catalog.ListWhiteLabelChildren(ctx, tx, id)
@@ -263,6 +274,16 @@ func (s *CatalogService) UpdateProductStatus(ctx context.Context, tx pgx.Tx, id 
 		}
 		if len(children) > 0 {
 			return nil, &WhiteLabelChildrenError{Children: children}
+		}
+		current, err := s.catalog.GetProductByID(ctx, tx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrProductNotFound
+		}
+		if err != nil {
+			return nil, fmt.Errorf("archive product: %w", err)
+		}
+		if err := s.checkFollowOnReady(ctx, tx, current); err != nil {
+			return nil, err
 		}
 	}
 

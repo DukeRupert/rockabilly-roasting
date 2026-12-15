@@ -66,7 +66,7 @@ func (q *Queries) ClearOtherFeaturedProducts(ctx context.Context, id uuid.UUID) 
 const createProduct = `-- name: CreateProduct :one
 INSERT INTO products (id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type CreateProductParams struct {
@@ -113,6 +113,7 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -384,7 +385,7 @@ func (q *Queries) DeleteVariantOptionValuesByVariant(ctx context.Context, varian
 }
 
 const getProductByID = `-- name: GetProductByID :one
-SELECT id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured FROM products WHERE id = $1
+SELECT id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id FROM products WHERE id = $1
 `
 
 func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -407,12 +408,13 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (Product, er
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
 
 const getProductBySlug = `-- name: GetProductBySlug :one
-SELECT id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured FROM products WHERE slug = $1
+SELECT id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id FROM products WHERE slug = $1
 `
 
 func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, error) {
@@ -435,6 +437,7 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, e
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -808,6 +811,58 @@ func (q *Queries) ListVariantOptionLabels(ctx context.Context, variantID uuid.UU
 	return items, nil
 }
 
+const listVariantOptionPairsByProduct = `-- name: ListVariantOptionPairsByProduct :many
+SELECT v.id AS variant_id,
+       v.archived_at,
+       v.retail_available,
+       po.name AS option_name,
+       pov.value AS option_value
+FROM variants v
+LEFT JOIN variant_option_values vov ON vov.variant_id = v.id
+LEFT JOIN product_option_values pov ON pov.id = vov.product_option_value_id
+LEFT JOIN product_options po ON po.id = pov.product_option_id
+WHERE v.product_id = $1
+ORDER BY v.position, v.id, po.position
+`
+
+type ListVariantOptionPairsByProductRow struct {
+	VariantID       uuid.UUID          `json:"variant_id"`
+	ArchivedAt      pgtype.Timestamptz `json:"archived_at"`
+	RetailAvailable bool               `json:"retail_available"`
+	OptionName      *string            `json:"option_name"`
+	OptionValue     *string            `json:"option_value"`
+}
+
+// Every variant of a product with each of its option values by option name,
+// one row per (variant, option). A variant with no options has one row with
+// null name and value. Used to match a variant to the same grind and size on
+// another product.
+func (q *Queries) ListVariantOptionPairsByProduct(ctx context.Context, productID uuid.UUID) ([]ListVariantOptionPairsByProductRow, error) {
+	rows, err := q.db.Query(ctx, listVariantOptionPairsByProduct, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVariantOptionPairsByProductRow{}
+	for rows.Next() {
+		var i ListVariantOptionPairsByProductRow
+		if err := rows.Scan(
+			&i.VariantID,
+			&i.ArchivedAt,
+			&i.RetailAvailable,
+			&i.OptionName,
+			&i.OptionValue,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listVariantOptionValuesByVariant = `-- name: ListVariantOptionValuesByVariant :many
 SELECT variant_id, product_option_value_id FROM variant_option_values
 WHERE variant_id = $1
@@ -873,6 +928,26 @@ func (q *Queries) ListVariantsByProduct(ctx context.Context, productID uuid.UUID
 		return nil, err
 	}
 	return items, nil
+}
+
+const productIsSeasonal = `-- name: ProductIsSeasonal :one
+SELECT EXISTS (
+    SELECT 1
+    FROM product_attribute_values pav
+    JOIN attribute_keys ak ON ak.id = pav.attribute_key_id
+    WHERE pav.product_id = $1
+      AND ak.slug IN ('is-seasonal', 'seasonal')
+      AND pav.value = 'true'
+)::boolean AS seasonal
+`
+
+// Whether the product's seasonal attribute is set. Production stores it under
+// is-seasonal; seasonal is the older key, read the same way.
+func (q *Queries) ProductIsSeasonal(ctx context.Context, productID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, productIsSeasonal, productID)
+	var seasonal bool
+	err := row.Scan(&seasonal)
+	return seasonal, err
 }
 
 const removeProductCustomerVisibility = `-- name: RemoveProductCustomerVisibility :exec
@@ -941,7 +1016,7 @@ UPDATE products
 SET slug = $2, title = $3, description = $4, product_type_id = $5, taxon_id = $6,
     metadata = $7, available_on = $8, discontinue_on = $9, updated_at = now()
 WHERE id = $1
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type UpdateProductParams struct {
@@ -986,6 +1061,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -994,7 +1070,7 @@ const updateProductFeatured = `-- name: UpdateProductFeatured :one
 UPDATE products
 SET is_featured = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type UpdateProductFeaturedParams struct {
@@ -1022,6 +1098,44 @@ func (q *Queries) UpdateProductFeatured(ctx context.Context, arg UpdateProductFe
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
+	)
+	return i, err
+}
+
+const updateProductFollowOn = `-- name: UpdateProductFollowOn :one
+UPDATE products
+SET follow_on_product_id = $2, updated_at = now()
+WHERE id = $1
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
+`
+
+type UpdateProductFollowOnParams struct {
+	ID                uuid.UUID  `json:"id"`
+	FollowOnProductID *uuid.UUID `json:"follow_on_product_id"`
+}
+
+func (q *Queries) UpdateProductFollowOn(ctx context.Context, arg UpdateProductFollowOnParams) (Product, error) {
+	row := q.db.QueryRow(ctx, updateProductFollowOn, arg.ID, arg.FollowOnProductID)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Description,
+		&i.Status,
+		&i.ProductTypeID,
+		&i.TaxonID,
+		&i.Metadata,
+		&i.AvailableOn,
+		&i.DiscontinueOn,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Subscribable,
+		&i.Visibility,
+		&i.TaxExempt,
+		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -1044,7 +1158,7 @@ const updateProductStatus = `-- name: UpdateProductStatus :one
 UPDATE products
 SET status = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type UpdateProductStatusParams struct {
@@ -1072,6 +1186,7 @@ func (q *Queries) UpdateProductStatus(ctx context.Context, arg UpdateProductStat
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -1080,7 +1195,7 @@ const updateProductSubscribable = `-- name: UpdateProductSubscribable :one
 UPDATE products
 SET subscribable = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type UpdateProductSubscribableParams struct {
@@ -1108,6 +1223,7 @@ func (q *Queries) UpdateProductSubscribable(ctx context.Context, arg UpdateProdu
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }
@@ -1116,7 +1232,7 @@ const updateProductTaxExempt = `-- name: UpdateProductTaxExempt :one
 UPDATE products
 SET tax_exempt = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured
+RETURNING id, slug, title, description, status, product_type_id, taxon_id, metadata, available_on, discontinue_on, created_at, updated_at, subscribable, visibility, tax_exempt, is_featured, follow_on_product_id
 `
 
 type UpdateProductTaxExemptParams struct {
@@ -1144,6 +1260,7 @@ func (q *Queries) UpdateProductTaxExempt(ctx context.Context, arg UpdateProductT
 		&i.Visibility,
 		&i.TaxExempt,
 		&i.IsFeatured,
+		&i.FollowOnProductID,
 	)
 	return i, err
 }

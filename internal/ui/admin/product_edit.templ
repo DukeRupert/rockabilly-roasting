@@ -75,6 +75,13 @@ type ProductEditProps struct {
 	WhiteLabelBase        *domain.Product
 	WhiteLabelBaseChoices []WhiteLabelBaseOption
 	WhiteLabelChildren    []domain.Product
+	// Seasonal follow-on, Details tab only. FollowOn is the coffee this
+	// product's subscribers move to when it is archived (nil when none is set,
+	// or it was deleted); FollowOnChoices the coffees open to subscriptions it
+	// could be; FollowOnSubscribers how many would move now.
+	FollowOn            *domain.Product
+	FollowOnChoices     []WhiteLabelBaseOption
+	FollowOnSubscribers int
 }
 
 // WhiteLabelBaseOption is one coffee a white-label product may be reassigned to.
@@ -237,6 +244,7 @@ templ productDetailsTab(props ProductEditProps) {
 				@SubscribableToggle(props.Product)
 				@FeaturedToggle(props.Product)
 				@VisibilityPanel(props)
+				@FollowOnPanel(props)
 				@WhiteLabelBasePanel(props)
 				@WhiteLabelChildrenPanel(props)
 				<!-- Destructive actions -->
@@ -1159,6 +1167,84 @@ templ ProductEdit(props ProductEditProps) {
 		StaffRole:  props.StaffRole,
 	}) {
 		@ProductEditContent(props)
+	}
+}
+
+// followOnInChoices reports whether the current follow-on is still a coffee
+// open to subscriptions, so the select can pre-select it.
+func followOnInChoices(props ProductEditProps) bool {
+	if props.FollowOn == nil {
+		return false
+	}
+	for _, choice := range props.FollowOnChoices {
+		if choice.ID == props.FollowOn.ID {
+			return true
+		}
+	}
+	return false
+}
+
+// followOnSubscribersLabel is "1 subscriber" or "N subscribers".
+func followOnSubscribersLabel(n int) string {
+	if n == 1 {
+		return "1 subscriber"
+	}
+	return fmt.Sprintf("%d subscribers", n)
+}
+
+// FollowOnPanel picks the coffee this product's subscribers move to when it
+// is archived, keeping their grind and size, with an email to each. Shown on
+// coffees open to subscriptions, and on any product that already has one.
+// A seasonal coffee with subscribers cannot be archived without it.
+templ FollowOnPanel(props ProductEditProps) {
+	if props.Product.Subscribable || props.Product.FollowOnProductID != nil {
+		<div class="border-t border-rr-border pt-6">
+			<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
+				<div class="sm:flex-auto">
+					<p class="text-sm font-medium text-rr-heading">Follow-on coffee</p>
+					<p class="text-sm text-rr-muted">
+						For seasonal coffees. When this coffee is archived, its subscribers move
+						to the follow-on in the same grind and size, and each gets an email.
+					</p>
+					<p class="mt-1 text-sm text-rr-muted">
+						{ followOnSubscribersLabel(props.FollowOnSubscribers) } on this coffee now.
+					</p>
+					if props.FollowOn != nil && !followOnInChoices(props) {
+						<p class="mt-2 text-sm font-medium text-rr-red">
+							{ props.FollowOn.Title } is not open to subscriptions; pick another.
+						</p>
+					}
+				</div>
+				<form
+					method="post"
+					action={ templ.SafeURL(fmt.Sprintf("/admin/catalog/%s/follow-on", props.Product.ID)) }
+					class="mt-3 flex items-center gap-2 sm:mt-0 sm:flex-none"
+				>
+					<label for="follow-on" class="sr-only">Follow-on coffee</label>
+					<select
+						id="follow-on"
+						name="follow_on_product_id"
+						class="rounded-sm bg-rr-surface py-2 pr-8 pl-3 text-sm text-rr-heading outline-1 -outline-offset-1 outline-rr-border focus:outline-2 focus:-outline-offset-2 focus:outline-rr-red"
+					>
+						<option value="" selected?={ !followOnInChoices(props) }>None</option>
+						for _, choice := range props.FollowOnChoices {
+							<option
+								value={ choice.ID.String() }
+								selected?={ props.FollowOn != nil && choice.ID == props.FollowOn.ID }
+							>
+								{ choice.Title }
+							</option>
+						}
+					</select>
+					<button
+						type="submit"
+						class="inline-flex items-center rounded-sm px-3 py-2 text-sm font-semibold text-rr-heading border border-rr-border hover:bg-rr-raised"
+					>
+						Save
+					</button>
+				</form>
+			</div>
+		</div>
 	}
 }
 

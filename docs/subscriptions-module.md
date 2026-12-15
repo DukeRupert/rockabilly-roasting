@@ -258,6 +258,30 @@ simply arrives with the next shipment, and one email says what changed.
 
 - **An archived variant or a deactivated plan** stops new signups and leaves
   existing subscriptions renewing. A signup already paid for still activates.
+- **An archived product with a follow-on** moves its subscribers. The terms
+  promise seasonal subscribers "a similar roast" when theirs runs out; staff
+  pick that coffee as the product's follow-on (`products.follow_on_product_id`,
+  the Details tab). Archiving then queues `seasonal_follow_on`, in the archive's
+  transaction, which moves every live subscription (active, paused, past due)
+  to the follow-on's variant with the same options, compared by option name
+  and value without case: same grind, same size. Schedule, quantity and plan
+  stay; the follow-on's own price applies from the next renewal. Each move is
+  its own transaction with its `email:subscription_changed` job (`FollowOn`),
+  audited as a variant change with `seasonal_follow_on` in its metadata.
+  - **Archiving checks first.** A seasonal coffee (the `is-seasonal`
+    attribute) with live subscribers and no follow-on is refused, and so is a
+    follow-on that is not active and open to subscriptions or lacks a grind
+    and size someone is on; the refusal names the variants. A year-round coffee
+    with no follow-on archives as before, its subscribers renewing on.
+  - **A charge in flight or due waits.** As with a customer edit: a renewal's
+    claim, a charge without its order, or an active or past-due subscription
+    whose `next_order_at` has passed holds the move, and the job snoozes 30
+    minutes and tries again. That one ships the seasonal coffee once more.
+  - **Putting the coffee back on sale stops the move.** The job re-reads the
+    product; an unarchived product, or one whose follow-on was cleared, moves
+    no one. The job is unique while queued or running, not once finished, so
+    archiving again next season moves that season's subscribers.
+  - **Archiving a variant** does not move anyone; only archiving the product.
 - **A price change** reaches the next renewal: renewals price from the base
   price at the time, less the plan's discount.
 - **A wholesale-only variant** is never offered by the `/subscribe` picker,

@@ -1,4 +1,9 @@
-{{define "subscription_changed.txt"}}{{if .Added}}Added to Your Next Shipment
+{{define "subscription_changed.txt"}}{{if .FollowOn}}Your Coffee Is Switching
+
+Hi {{.CustomerName}},
+
+{{.OldProductName}} has sold out for the season. As promised when you signed up, we've moved your subscription to {{.ProductName}} -- same grind, same size, same schedule. Nothing's charged today -- {{if .Paused}}it ships when you resume.{{else}}it goes out with your next shipment.{{end}}
+{{else if .Added}}Added to Your Next Shipment
 
 Hi {{.CustomerName}},
 
@@ -16,7 +21,7 @@ Your shipment on {{date .NextShipOn}} goes out as booked. The new rhythm picks u
 {{end}}
 Manage your subscription: {{.AccountURL}}
 
-Didn't mean to? Change it back from your account any time{{if not .Paused}} before {{date .NextShipOn}}{{end}}.
+{{if .FollowOn}}Rather have a different coffee? Change it from your account any time{{if not .Paused}} before {{date .NextShipOn}}{{end}}.{{else}}Didn't mean to? Change it back from your account any time{{if not .Paused}} before {{date .NextShipOn}}{{end}}.{{end}}
 
 {{.StoreName}}
 {{.StoreURL}}

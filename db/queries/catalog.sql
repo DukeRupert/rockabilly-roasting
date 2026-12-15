@@ -208,3 +208,38 @@ JOIN product_option_values pov ON pov.id = vov.product_option_value_id
 JOIN product_options po ON po.id = pov.product_option_id
 WHERE vov.variant_id = $1
 ORDER BY po.position, pov.position;
+
+-- name: UpdateProductFollowOn :one
+UPDATE products
+SET follow_on_product_id = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: ProductIsSeasonal :one
+-- Whether the product's seasonal attribute is set. Production stores it under
+-- is-seasonal; seasonal is the older key, read the same way.
+SELECT EXISTS (
+    SELECT 1
+    FROM product_attribute_values pav
+    JOIN attribute_keys ak ON ak.id = pav.attribute_key_id
+    WHERE pav.product_id = $1
+      AND ak.slug IN ('is-seasonal', 'seasonal')
+      AND pav.value = 'true'
+)::boolean AS seasonal;
+
+-- name: ListVariantOptionPairsByProduct :many
+-- Every variant of a product with each of its option values by option name,
+-- one row per (variant, option). A variant with no options has one row with
+-- null name and value. Used to match a variant to the same grind and size on
+-- another product.
+SELECT v.id AS variant_id,
+       v.archived_at,
+       v.retail_available,
+       po.name AS option_name,
+       pov.value AS option_value
+FROM variants v
+LEFT JOIN variant_option_values vov ON vov.variant_id = v.id
+LEFT JOIN product_option_values pov ON pov.id = vov.product_option_value_id
+LEFT JOIN product_options po ON po.id = pov.product_option_id
+WHERE v.product_id = $1
+ORDER BY v.position, v.id, po.position;

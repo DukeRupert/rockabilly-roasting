@@ -19,7 +19,8 @@ import (
 )
 
 func newCatalogService() *app.CatalogService {
-	return app.NewCatalogService(store.NewCatalogStore(), store.NewCustomerStore(), audit.NewAuditWriter(), metrics.NewRegistry())
+	return app.NewCatalogService(store.NewCatalogStore(), store.NewCustomerStore(), audit.NewAuditWriter(), metrics.NewRegistry()).
+		WithSubscriptions(store.NewSubscriptionStore(nil))
 }
 
 func TestCatalogService_CreateProduct(t *testing.T) {

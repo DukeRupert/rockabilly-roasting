@@ -190,6 +190,15 @@ var (
 	// products are still based on. Errors wrapping it are *WhiteLabelChildrenError,
 	// whose message names the children staff need to reassign.
 	ErrProductHasWhiteLabelChildren = errors.New("product is the base coffee for white-label products")
+	// Seasonal follow-on errors. Their text is shown to staff as it stands.
+	ErrFollowOnSelf            = errors.New("a coffee can't be its own follow-on")
+	ErrFollowOnNotSubscribable = errors.New("the follow-on coffee must be active and open to subscriptions")
+	// ErrSeasonalNeedsFollowOn refuses to archive a seasonal coffee that still
+	// has subscribers and nowhere to move them.
+	ErrSeasonalNeedsFollowOn = errors.New("this seasonal coffee still has subscribers: choose a follow-on coffee for them before archiving it")
+	// ErrFollowOnUnmatched: errors wrapping it are *FollowOnUnmatchedError,
+	// whose message names the grinds and sizes the follow-on lacks.
+	ErrFollowOnUnmatched = errors.New("the follow-on coffee is missing a grind or size subscribers are on")
 	// ErrNotWhiteLabelProduct guards the reassignment path — only a product created
 	// through white-label onboarding has a base coffee to repoint.
 	ErrNotWhiteLabelProduct = errors.New("product is not a white-label submission")

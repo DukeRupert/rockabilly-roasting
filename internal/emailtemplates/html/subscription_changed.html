@@ -9,7 +9,11 @@
     <span style="color:#F5F0E6;font-size:20px;font-weight:bold;">{{.StoreName}}</span>
   </td></tr>
   <tr><td style="padding:32px 24px;">
-    {{if .Added}}
+    {{if .FollowOn}}
+    <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">Your Coffee Is Switching</h1>
+    <p style="margin:0 0 8px;">Hi {{.CustomerName}},</p>
+    <p style="margin:0 0 16px;"><strong>{{.OldProductName}}</strong> has sold out for the season. As promised when you signed up, we've moved your subscription to <strong>{{.ProductName}}</strong> &mdash; same grind, same size, same schedule. Nothing's charged today &mdash; {{if .Paused}}it ships when you resume.{{else}}it goes out with your next shipment.{{end}}</p>
+    {{else if .Added}}
     <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">Added to Your Next Shipment</h1>
     <p style="margin:0 0 8px;">Hi {{.CustomerName}},</p>
     <p style="margin:0 0 16px;"><strong>{{.ProductName}}</strong> is riding along with your next shipment. Nothing's charged today &mdash; it's billed with the rest of the box when it goes out.</p>
@@ -38,7 +42,7 @@
       <a href="{{.AccountURL}}" style="display:inline-block;background-color:#C0271D;color:#ffffff;text-decoration:none;padding:12px 24px;font-weight:bold;border-radius:4px;">Manage your subscription</a>
     </p>
 
-    <p style="margin:0;font-size:13px;color:#666;">Didn't mean to? Change it back from your account any time{{if not .Paused}} before {{date .NextShipOn}}{{end}}.</p>
+    <p style="margin:0;font-size:13px;color:#666;">{{if .FollowOn}}Rather have a different coffee? Change it from your account any time{{else}}Didn't mean to? Change it back from your account any time{{end}}{{if not .Paused}} before {{date .NextShipOn}}{{end}}.</p>
   </td></tr>
   <tr><td style="background-color:#F5F0E6;padding:16px 24px;text-align:center;font-size:12px;color:#666;">
     {{.StoreName}} &middot; <a href="{{.StoreURL}}" style="color:#C0271D;">{{.StoreURL}}</a>

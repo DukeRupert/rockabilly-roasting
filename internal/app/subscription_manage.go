@@ -413,12 +413,15 @@ type SubscriptionChangeNotice struct {
 	SubscriptionID uuid.UUID
 	CustomerID     uuid.UUID
 	Added          bool
-	OldQuantity    int
-	NewQuantity    int
-	OldVariantID   *uuid.UUID
-	NewVariantID   *uuid.UUID
-	OldPlanID      *uuid.UUID
-	NewPlanID      *uuid.UUID
+	// FollowOn marks a move off an archived seasonal coffee onto its
+	// follow-on, made by the shop rather than the customer.
+	FollowOn     bool
+	OldQuantity  int
+	NewQuantity  int
+	OldVariantID *uuid.UUID
+	NewVariantID *uuid.UUID
+	OldPlanID    *uuid.UUID
+	NewPlanID    *uuid.UUID
 }
 
 // Notice is the change email's record of this edit.

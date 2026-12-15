@@ -647,6 +647,7 @@ type SubscriptionChangedArgs struct {
 	SubscriptionID uuid.UUID  `json:"subscription_id"`
 	CustomerID     uuid.UUID  `json:"customer_id"`
 	Added          bool       `json:"added,omitempty"`
+	FollowOn       bool       `json:"follow_on,omitempty"`
 	OldQuantity    int        `json:"old_quantity,omitempty"`
 	NewQuantity    int        `json:"new_quantity,omitempty"`
 	OldVariantID   *uuid.UUID `json:"old_variant_id,omitempty"`

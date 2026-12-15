@@ -523,7 +523,8 @@ func run() error {
 	}
 
 	// Services. Those that send email have email-capable variants attached via WithEmail.
-	catalogSvc := app.NewCatalogService(catalogStore, customerStore, auditWriter, metricsReg)
+	catalogSvc := app.NewCatalogService(catalogStore, customerStore, auditWriter, metricsReg).
+		WithSubscriptions(subscriptionStore)
 	orderSvc := app.NewOrderService(orderStore, auditWriter, metricsReg).
 		WithEmail(emailEnv, customerStore, customerUserStore, catalogStore, subscriptionStore).
 		WithShipments(shippingStore).
@@ -878,6 +879,7 @@ func run() error {
 
 	// Register scheduler worker (needs the client for transactional inserts)
 	river.AddWorker(workers, jobs.NewRenewalSchedulerWorker(subscriptionSvc, pool, riverClient, metricsReg))
+	river.AddWorker(workers, jobs.NewSeasonalFollowOnWorker(subscriptionSvc, pool, riverClient))
 	river.AddWorker(workers, jobs.NewOrderReminderSchedulerWorker(wholesaleSvc, pool, riverClient, metricsReg))
 
 	// BuyLabel needs the river client to enqueue the StoreLabelToR2 follow-up

@@ -256,6 +256,9 @@ type Querier interface {
 	ListInvoicesByOrder(ctx context.Context, orderID uuid.UUID) ([]Invoice, error)
 	ListLaddersByVariantsAllLists(ctx context.Context, arg ListLaddersByVariantsAllListsParams) ([]ListLaddersByVariantsAllListsRow, error)
 	ListLineItemsByOrder(ctx context.Context, orderID uuid.UUID) ([]LineItem, error)
+	// Subscriptions that still renew (active, paused, past due) on any variant of
+	// a product, archived variants included.
+	ListLiveSubscriptionsByProduct(ctx context.Context, productID uuid.UUID) ([]Subscription, error)
 	// ListNotifiedCustomerUsers returns the additional recipients for an account's
 	// transactional mail. The account's primary contact (customers.email) is not in
 	// this table and is added by the caller.
@@ -292,9 +295,17 @@ type Querier interface {
 	// Option values for a variant in display order ("Whole Bean", "12oz").
 	// Empty for single-variant products with no options.
 	ListVariantOptionLabels(ctx context.Context, variantID uuid.UUID) ([]string, error)
+	// Every variant of a product with each of its option values by option name,
+	// one row per (variant, option). A variant with no options has one row with
+	// null name and value. Used to match a variant to the same grind and size on
+	// another product.
+	ListVariantOptionPairsByProduct(ctx context.Context, productID uuid.UUID) ([]ListVariantOptionPairsByProductRow, error)
 	ListVariantOptionValuesByVariant(ctx context.Context, variantID uuid.UUID) ([]VariantOptionValue, error)
 	ListVariantsByProduct(ctx context.Context, productID uuid.UUID) ([]Variant, error)
 	ListWholesaleByStatus(ctx context.Context, arg ListWholesaleByStatusParams) ([]Customer, error)
+	// Staff and system changes read the row under a lock, for the reason
+	// LockSubscriptionForCustomer gives.
+	LockSubscription(ctx context.Context, id uuid.UUID) (Subscription, error)
 	// Every member of one box, locked: the customer's active and past-due
 	// subscriptions at one address on one renewal instant (domain.GroupIntoBoxes).
 	// Adding to a box holds these so a renewal cannot claim the box between the
@@ -322,6 +333,9 @@ type Querier interface {
 	// box they renew in (grouped by address) stays one box.
 	MoveLiveSubscriptionsToAddress(ctx context.Context, arg MoveLiveSubscriptionsToAddressParams) ([]uuid.UUID, error)
 	NextInvoiceNumber(ctx context.Context) (int32, error)
+	// Whether the product's seasonal attribute is set. Production stores it under
+	// is-seasonal; seasonal is the older key, read the same way.
+	ProductIsSeasonal(ctx context.Context, productID uuid.UUID) (bool, error)
 	PruneExpiredSessions(ctx context.Context) (int64, error)
 	RecordDeadPaymentMethod(ctx context.Context, arg RecordDeadPaymentMethodParams) error
 	// Atomically redeem a coupon — only succeeds if redeemed_at IS NULL.
@@ -408,6 +422,7 @@ type Querier interface {
 	UpdatePriceList(ctx context.Context, arg UpdatePriceListParams) (PriceList, error)
 	UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error)
 	UpdateProductFeatured(ctx context.Context, arg UpdateProductFeaturedParams) (Product, error)
+	UpdateProductFollowOn(ctx context.Context, arg UpdateProductFollowOnParams) (Product, error)
 	UpdateProductMediaPosition(ctx context.Context, arg UpdateProductMediaPositionParams) error
 	UpdateProductStatus(ctx context.Context, arg UpdateProductStatusParams) (Product, error)
 	UpdateProductSubscribable(ctx context.Context, arg UpdateProductSubscribableParams) (Product, error)

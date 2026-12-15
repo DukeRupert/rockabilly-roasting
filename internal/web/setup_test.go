@@ -55,7 +55,8 @@ func newTestDeps() *Deps {
 	catalogStore := store.NewCatalogStore()
 
 	pricing := app.NewPricingService(store.NewPricingStore(), store.NewCustomerStore())
-	catalog := app.NewCatalogService(catalogStore, store.NewCustomerStore(), audit.NewAuditWriter(), metrics.NewRegistry())
+	catalog := app.NewCatalogService(catalogStore, store.NewCustomerStore(), audit.NewAuditWriter(), metrics.NewRegistry()).
+		WithSubscriptions(store.NewSubscriptionStore(nil))
 	cart := app.NewCartService(store.NewCartStore(), catalogStore, pricing, catalog)
 
 	return &Deps{

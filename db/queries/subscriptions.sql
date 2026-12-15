@@ -196,3 +196,19 @@ WHERE customer_id = @customer_id
   AND shipping_address_id = @from_address_id
   AND status IN ('active', 'paused', 'past_due')
 RETURNING id;
+
+-- name: ListLiveSubscriptionsByProduct :many
+-- Subscriptions that still renew (active, paused, past due) on any variant of
+-- a product, archived variants included.
+SELECT s.* FROM subscriptions s
+JOIN variants v ON v.id = s.variant_id
+WHERE v.product_id = $1
+  AND s.status IN ('active', 'paused', 'past_due')
+ORDER BY s.created_at, s.id;
+
+-- name: LockSubscription :one
+-- Staff and system changes read the row under a lock, for the reason
+-- LockSubscriptionForCustomer gives.
+SELECT * FROM subscriptions
+WHERE id = $1
+FOR UPDATE;

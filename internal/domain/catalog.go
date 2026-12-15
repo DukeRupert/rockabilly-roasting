@@ -106,8 +106,12 @@ type Product struct {
 	Metadata      map[string]any
 	AvailableOn   *time.Time
 	DiscontinueOn *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	// FollowOnProductID is the coffee this product's subscribers move to when
+	// it is archived: the "similar roast" the terms promise seasonal
+	// subscribers. Nil when none is set.
+	FollowOnProductID *uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 // Variant represents a purchasable variant of a product.
@@ -218,4 +222,14 @@ type Taxon struct {
 	Slug     string
 	Position int
 	Depth    int
+}
+
+// VariantOptions is one variant with its option values keyed by option name
+// ("grind" → "whole bean", "weight" → "12oz"). Options is empty for a variant
+// of a product with no options.
+type VariantOptions struct {
+	VariantID       uuid.UUID
+	Archived        bool
+	RetailAvailable bool
+	Options         map[string]string
 }

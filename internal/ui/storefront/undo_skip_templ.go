@@ -356,7 +356,7 @@ func UndoSkipProblemContent(props UndoSkipProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">That link has aged out. Your subscription is still running on its skipped schedule.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to your account to sort the dates, or reply to the email and we'll do it by hand.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">That link has aged out. Your subscription is still running on its skipped schedule.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to your account to sort the dates, or email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll do it by hand.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -379,7 +379,7 @@ func UndoSkipProblemContent(props UndoSkipProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">This subscription's schedule has already moved on since that skip &mdash; it renewed, resumed, or was changed again.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Check the dates in your account, and reply to the email if they're not what you want.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">This subscription's schedule has already moved on since that skip &mdash; it renewed, resumed, or was changed again.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Check the dates in your account. Not what you want? Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a>.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -402,7 +402,7 @@ func UndoSkipProblemContent(props UndoSkipProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">The shipment you skipped was due before today, so putting it back would bill you right now. We'd rather ask first.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to the email and we'll get you a bag on the next run.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">The shipment you skipped was due before today, so putting it back would bill you right now. We'd rather ask first.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll get you a bag on the next run.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -425,7 +425,7 @@ func UndoSkipProblemContent(props UndoSkipProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to your account to fix the dates, or reply to the email and we'll handle it.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to your account to fix the dates, or email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll handle it.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

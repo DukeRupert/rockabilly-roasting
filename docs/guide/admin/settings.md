@@ -161,7 +161,7 @@ Below the controls, the page echoes back the exact sentence customers see, so yo
 
 Turning **Free pickup at the shop** on does two things: it offers pickup at checkout, and it lets the confirmation email offer a customer facing a wait the option to collect instead (see below).
 
-With pickup **off**, local-delivery confirmations still show the delivery date, but the switch offer is replaced with "reply to this email" -- the system will not offer something the shop can't do.
+With pickup **off**, local-delivery confirmations still show the delivery date, but the switch offer is replaced with "just email info@rockabillyroasting.com" -- the system will not offer something the shop can't do.
 
 ### The switch-to-pickup link
 
@@ -170,9 +170,9 @@ Every local-delivery confirmation email tells the customer their delivery date a
 - The link is signed and expires after 14 days.
 - It works straight from the inbox with no login, and authorizes exactly one change to exactly one order -- it never signs anyone in.
 - Clicking it opens a confirmation page; nothing changes until the customer presses the button. (Corporate mail scanners fetch every link in an incoming email, so acting on the click alone would let a customer's IT department silently cancel their delivery.)
-- It stops working once the order is packed, dispatched, or cancelled. The customer gets a page telling them to reply to the shop instead.
+- It stops working once the order is packed, dispatched, or cancelled. The customer gets a page telling them to email info@rockabillyroasting.com instead.
 - Switches are recorded in the audit log as `order.switched_to_pickup`, attributed to the customer, and record the delivery date the order gave up.
 
 Local delivery and pickup are both free, so the switch never changes what was charged.
 
-**Requires a signing secret.** The link is signed with `ORDER_ACTION_SECRET`, falling back to `UNSUBSCRIBE_SECRET`, and then to a key derived from `APP_SECRET`. With none of the three set, the server warns at boot and confirmation emails ask the customer to reply instead of printing a link that couldn't be verified.
+**Requires a signing secret.** The link is signed with `ORDER_ACTION_SECRET`, falling back to `UNSUBSCRIBE_SECRET`, and then to a key derived from `APP_SECRET`. With none of the three set, the server warns at boot and confirmation emails ask the customer to email info@rockabillyroasting.com instead of printing a link that couldn't be verified.

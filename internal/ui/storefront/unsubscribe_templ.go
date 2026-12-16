@@ -523,7 +523,7 @@ func UnsubscribeInvalidContent() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that unsubscribe link. It may have been broken in transit by an email client.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to any of our emails and we'll take you off the list by hand.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that unsubscribe link. It may have been broken in transit by an email client.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll take you off the list by hand.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

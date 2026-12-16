@@ -520,7 +520,7 @@ func (s *AnnouncementService) GetAnnouncementsEnabled(ctx context.Context, tx pg
 // sendOne renders and sends the notice to a single address.
 func (s *AnnouncementService) sendOne(ctx context.Context, a *domain.Announcement, c *domain.Customer, recipient MailRecipient, paragraphs []emailtemplates.AnnouncementParagraph) error {
 	// Empty when no signing secret is configured — the template then falls back
-	// to "reply and we'll take you off the list" rather than printing a link
+	// to "email us and we'll take you off the list" rather than printing a link
 	// that could never be verified.
 	var unsubscribeURL string
 	if token := s.unsubscribe.Sign(recipient.Unsubscribe); token != "" {

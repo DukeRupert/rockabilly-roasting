@@ -39,20 +39,29 @@ type Renderer struct {
 // nothing looked wrong until an anchor hour moved. Callers that genuinely have
 // no merchant zone (the one-off senders under cmd/, none of whose templates
 // print a date) say time.UTC out loud.
+// ContactEmail is where customer mail points people who need a person. Shop
+// mail is sent from a noreply address, so "just hit reply" goes nowhere: every
+// template that asks for a reply names this inbox instead, via {{contactEmail}}.
+const ContactEmail = "info@rockabillyroasting.com"
+
+func contactEmail() string { return ContactEmail }
+
 func New(loc *time.Location) (*Renderer, error) {
 	if loc == nil {
 		return nil, fmt.Errorf("email renderer: nil location (pass the merchant zone, or time.UTC for a sender with no dated template)")
 	}
 	dateIn := func(t any) string { return formatDateIn(t, loc) }
 	funcMap := template.FuncMap{
-		"cents": formatCents,
-		"date":  dateIn,
-		"day":   formatDay,
+		"contactEmail": contactEmail,
+		"cents":        formatCents,
+		"date":         dateIn,
+		"day":          formatDay,
 	}
 	textFuncMap := text.FuncMap{
-		"cents": formatCents,
-		"date":  dateIn,
-		"day":   formatDay,
+		"contactEmail": contactEmail,
+		"cents":        formatCents,
+		"date":         dateIn,
+		"day":          formatDay,
 	}
 
 	htmlTmpl, err := template.New("").Funcs(funcMap).ParseFS(templateFiles, "html/*.html")
@@ -119,7 +128,7 @@ type OrderConfirmData struct {
 	// SwitchToPickupURL is the signed one-click link offering pickup instead of
 	// waiting for the run. Empty when pickup is switched off in admin, or when
 	// no signing secret is configured — in both cases the templates fall back
-	// to "reply and we'll sort it" rather than printing a dead link.
+	// to "email us and we'll sort it" rather than printing a dead link.
 	SwitchToPickupURL string
 	// PickupInstructions is the shop address and hours, shown alongside the
 	// offer so the customer can judge whether collecting is actually easier
@@ -464,7 +473,7 @@ type OrderReminderData struct {
 	ReorderURL    string // deep link that prefills a cart from LastItems
 	OrderURL      string // wholesale portal, replaces the old Orderspace link
 	// UnsubscribeURL is the signed one-off opt-out link. Empty when no signing
-	// secret is configured; the footer then falls back to asking them to reply.
+	// secret is configured; the footer then falls back to asking them to email the shop.
 	UnsubscribeURL string
 	StoreName      string
 	StoreURL       string

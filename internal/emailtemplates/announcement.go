@@ -21,7 +21,7 @@ type AnnouncementData struct {
 	Greeting   string
 	Paragraphs []AnnouncementParagraph
 	// UnsubscribeURL is the signed opt-out link. Empty when no signing secret
-	// is configured; the footer then falls back to asking them to reply.
+	// is configured; the footer then falls back to asking them to email the shop.
 	UnsubscribeURL string
 	StoreName      string
 	StoreURL       string

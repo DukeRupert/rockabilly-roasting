@@ -8,7 +8,7 @@ Your card on file didn't go through when we tried to renew your {{template "subs
 
 Update your payment method: {{if .UpdateCardURL}}{{.UpdateCardURL}}{{else}}{{.AccountURL}}{{end}}
 
-Once we have a working card, the renewal will go out automatically. Reply to this email if you need a hand.
+Once we have a working card, the renewal will go out automatically. Email {{contactEmail}} if you need a hand.
 
 {{.StoreName}}
 {{.StoreURL}}

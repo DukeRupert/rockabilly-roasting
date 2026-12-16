@@ -92,7 +92,7 @@ func TestSendFirstDeliveryEmail(t *testing.T) {
 		assert.Contains(t, msg.Text, "Smell that? That's what fresh does.")
 		assert.Contains(t, msg.Text, "Keep the bag sealed, out of the sun, not in the fridge.")
 		assert.Contains(t, msg.Text, "Swap it before your next bag: https://example.com/account/subscriptions")
-		assert.Contains(t, msg.Text, "Hit reply and tell us what you think. We read every one.")
+		assert.Contains(t, msg.Text, "Email info@rockabillyroasting.com and tell us what you think. We read every one.")
 		assert.Contains(t, msg.Text, "Kagen\nRockabilly Roasting Co.")
 		assert.NotNil(t, firstDeliveryMark(t, order.ID))
 	})

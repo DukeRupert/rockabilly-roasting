@@ -17,7 +17,7 @@ TRACKING
 
 {{end}}Carrier scans can take a day or so to catch up -- if the link looks quiet right after you click it, give it some time.
 
-Questions about your order? Just reply to this email.
+Questions about your order? Email us at {{contactEmail}}.
 
 Thanks for the order,
 The crew at Rockabilly Roasting Co.

@@ -15,12 +15,12 @@ Or start a different order: {{.OrderURL}}
 {{else}}
 Place your order: {{.OrderURL}}
 {{end}}
-Need anything else? Just hit reply -- we're always happy to help.
+Need anything else? Email us at {{contactEmail}} -- we're always happy to help.
 
 {{.StoreName}}
 {{.StoreURL}}
 
 {{if .UnsubscribeURL}}Don't want these weekly reminders? Unsubscribe here:
 {{.UnsubscribeURL}}
-This only stops the weekly reminder -- order confirmations and invoices keep coming.{{else}}Don't want these weekly reminders? Reply and we'll take you off the list.{{end}}
+This only stops the weekly reminder -- order confirmations and invoices keep coming.{{else}}Don't want these weekly reminders? Email {{contactEmail}} and we'll take you off the list.{{end}}
 {{end}}

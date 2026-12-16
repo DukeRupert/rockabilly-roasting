@@ -12,7 +12,7 @@ PICKUP DETAILS
 {{end}}
 Bring this email or your order number and we'll hand it over.
 
-Questions? Just reply to this email.
+Questions? Email us at {{contactEmail}}.
 
 See you soon,
 The crew at Rockabilly Roasting Co.

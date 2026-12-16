@@ -103,5 +103,5 @@ func TestRenderAnnouncement_EscapesStaffInputAndOmitsEmptyGreeting(t *testing.T)
 
 	// With no signing secret there is no link, so the footer must still tell
 	// the reader how to get off the list.
-	assert.Contains(t, text, "Reply and we'll take you off the list")
+	assert.Contains(t, text, "Email info@rockabillyroasting.com and we'll take you off the list")
 }

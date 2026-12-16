@@ -15,7 +15,7 @@ Your subscription stays active and picks its usual rhythm back up from that date
 You can also change things any time at {{.AccountURL}}
 {{else}}Manage your subscription: {{.AccountURL}}
 
-Didn't mean to skip? Reply to this email and we'll put it back.
+Didn't mean to skip? Email {{contactEmail}} and we'll put it back.
 {{end}}
 {{.StoreName}}
 {{.StoreURL}}

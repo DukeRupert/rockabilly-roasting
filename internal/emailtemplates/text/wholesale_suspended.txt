@@ -2,7 +2,7 @@
 
 Hi {{.CompanyName}}, your wholesale account has been suspended.
 
-If something's not right, reach out and we'll sort it out.
+If something's not right, email {{contactEmail}} and we'll sort it out.
 
 {{.StoreName}}
 {{.StoreURL}}

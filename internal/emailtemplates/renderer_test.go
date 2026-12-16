@@ -90,13 +90,13 @@ func TestRender_OrderConfirmLocalDelivery(t *testing.T) {
 			assert.Contains(t, out, "101 W Kennewick Ave")
 		}
 		// With a working link, don't also tell them to reply — one call to action.
-		assert.NotContains(t, text, "reply to this email and we'll switch")
+		assert.NotContains(t, text, "email info@rockabillyroasting.com and we'll switch")
 	})
 
-	t.Run("without a signer, falls back to reply", func(t *testing.T) {
+	t.Run("without a signer, falls back to emailing the shop", func(t *testing.T) {
 		// SwitchToPickupURL empty models an unset signing secret or a
 		// pickup-disabled shop. The date must still land, and the offer must
-		// degrade to a reply rather than rendering a dead link.
+		// degrade to an email to the shop rather than rendering a dead link.
 		html, text, err := r.Render("order_confirm", base)
 		require.NoError(t, err)
 
@@ -105,7 +105,7 @@ func TestRender_OrderConfirmLocalDelivery(t *testing.T) {
 		assert.NotContains(t, html, "href=\"\"")
 		assert.NotContains(t, html, "switch-to-pickup")
 		assert.NotContains(t, text, "switch-to-pickup")
-		assert.Contains(t, strings.ToLower(text), "reply to this email")
+		assert.Contains(t, text, "Just email info@rockabillyroasting.com and we'll switch it over")
 	})
 }
 
@@ -577,8 +577,8 @@ func TestRender_SubscriptionSkipped(t *testing.T) {
 		assert.Contains(t, body, "2 shipments")
 		assert.Contains(t, body, data.UndoURL)
 	}
-	// The undo CTA replaces the "reply to us" fallback when a link is present.
-	assert.NotContains(t, text, "Reply to this email")
+	// The undo CTA replaces the "email us" fallback when a link is present.
+	assert.NotContains(t, text, "Email info@rockabillyroasting.com and we")
 }
 
 // Without a signing secret the link is empty; the mail must still make sense
@@ -605,7 +605,7 @@ func TestRender_SubscriptionSkipped_NoUndoLink(t *testing.T) {
 	// A zero previous date must not print as year 0001 — the row drops out.
 	assert.NotContains(t, html, "0001")
 	assert.NotContains(t, html, "Was billing")
-	assert.Contains(t, text, "Reply to this email")
+	assert.Contains(t, text, "Email info@rockabillyroasting.com and we")
 	assert.NotContains(t, strings.ToLower(text), "href")
 }
 
@@ -1098,4 +1098,27 @@ func TestRender_OrderConfirmUpdated(t *testing.T) {
 	assert.Contains(t, html, "$625.00")
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(text), "Order Updated — WO-1"))
 	assert.NotContains(t, text, "Order Confirmed")
+}
+
+// Shop mail goes out from a noreply address, so a template that asks the
+// customer to reply sends them nowhere. Point them at ContactEmail instead.
+func TestTemplates_NeverAskForAReply(t *testing.T) {
+	for _, dir := range []string{"html", "text"} {
+		entries, err := templateFiles.ReadDir(dir)
+		require.NoError(t, err)
+		for _, e := range entries {
+			b, err := templateFiles.ReadFile(dir + "/" + e.Name())
+			require.NoError(t, err)
+			assert.NotContains(t, strings.ToLower(string(b)), "reply", "%s/%s asks for a reply", dir, e.Name())
+		}
+	}
+}
+
+func TestRender_ContactEmailIsAMailtoLink(t *testing.T) {
+	r, err := New(time.UTC)
+	require.NoError(t, err)
+	html, text, err := r.Render("announcement", AnnouncementData{StoreName: "Rockabilly Roasting Co.", StoreURL: "https://example.com"})
+	require.NoError(t, err)
+	assert.Contains(t, html, `<a href="mailto:info@rockabillyroasting.com"`)
+	assert.Contains(t, text, "Email us at info@rockabillyroasting.com")
 }

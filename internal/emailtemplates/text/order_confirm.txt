@@ -33,7 +33,7 @@ OUT FOR DELIVERY: {{.DeliveryDate}}
 {{end}}
 Don't want to wait? We can have it packed and waiting at the shop instead.
 {{if .SwitchToPickupURL}}Switch to pickup: {{.SwitchToPickupURL}}
-{{else}}Just reply to this email and we'll switch it over.
+{{else}}Just email {{contactEmail}} and we'll switch it over.
 {{end}}{{if .PickupInstructions}}
 Pickup: {{.PickupInstructions}}
 {{end}}{{end}}{{if .Retail}}{{if .NextBags}}

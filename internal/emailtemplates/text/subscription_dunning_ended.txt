@@ -8,7 +8,7 @@ No hard feelings, and no hoops to jump through if you want back in. Start a fres
 
 Start a new subscription: {{.StoreURL}}/subscriptions
 
-Think this was a mistake? Reply to this email and we'll sort it out.
+Think this was a mistake? Email {{contactEmail}} and we'll sort it out.
 
 {{.StoreName}}
 {{.StoreURL}}

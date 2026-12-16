@@ -49,6 +49,8 @@ var orderRoutePerms = map[string]string{
 	"POST /admin/orders/{id}/convert-to-local":                auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/shipping-address":                auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/line-items/{lineItemID}/variant": auth.PermUpdateFulfillment,
+	"GET /admin/orders/{id}/lines":                            auth.PermUpdateFulfillment,
+	"POST /admin/orders/{id}/lines":                           auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/line-items/{lineItemID}/picks":   auth.PermUpdateFulfillment,
 	"GET /admin/orders/{id}/rates":                            auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/label":                           auth.PermUpdateFulfillment,

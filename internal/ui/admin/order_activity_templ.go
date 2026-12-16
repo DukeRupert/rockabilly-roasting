@@ -50,6 +50,8 @@ func orderEventLabel(action string) string {
 		return "Out for local delivery"
 	case audit.AuditOrderLineItemVariantChanged:
 		return "Line item option changed"
+	case audit.AuditOrderLinesRevised:
+		return "Lines changed and repriced"
 	case audit.AuditOrderDealersChoicePicked:
 		return "Dealer's choice picks saved"
 	case audit.AuditOrderShippingMethodChanged:
@@ -92,6 +94,8 @@ func orderEventLabel(action string) string {
 		return "QuickBooks invoice voided"
 	case audit.AuditEmailOrderConfirmed:
 		return "Emailed order confirmation"
+	case audit.AuditEmailOrderUpdated:
+		return "Emailed updated order"
 	case audit.AuditEmailOrderShipped:
 		return "Emailed tracking number"
 	case audit.AuditEmailOrderReadyForPickup:

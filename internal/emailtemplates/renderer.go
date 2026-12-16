@@ -89,6 +89,9 @@ func (r *Renderer) Render(name string, data any) (htmlBody, textBody string, err
 
 // OrderConfirmData holds data for the order confirmation email.
 type OrderConfirmData struct {
+	// Updated rewords the email as a correction: staff changed the order's
+	// lines after it was placed, and this is how it stands now.
+	Updated       bool
 	CustomerName  string
 	OrderNumber   string
 	OrderDate     time.Time

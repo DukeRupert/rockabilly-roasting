@@ -20,6 +20,9 @@ type JobEnqueuer interface {
 	EnqueuePastDueNotice(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID, stage int) error
 	EnqueueSubscriptionEnded(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID) error
 	EnqueueOrderConfirm(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
+	// EnqueueOrderUpdated emails the customer their order as it stands after
+	// staff revised its lines.
+	EnqueueOrderUpdated(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
 	EnqueueOrderShipped(ctx context.Context, tx pgx.Tx, orderID, customerID, shipmentID uuid.UUID) error
 	EnqueueOrderReadyForPickup(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
 	EnqueueOrderOutForDelivery(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error

@@ -127,6 +127,16 @@ func (e *Enqueuer) EnqueueOrderConfirm(ctx context.Context, tx pgx.Tx, orderID, 
 	return err
 }
 
+// EnqueueOrderUpdated enqueues the "your order was updated" email in tx, so it
+// goes only if the revision commits.
+func (e *Enqueuer) EnqueueOrderUpdated(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error {
+	_, err := e.client.InsertTx(ctx, tx, OrderUpdatedEmailArgs{
+		OrderID:    orderID,
+		CustomerID: customerID,
+	}, nil)
+	return err
+}
+
 // EnqueueOrderShipped enqueues an "order shipped" notification job in tx.
 // Callers schedule it alongside the shipment write so the email rides on
 // the same commit — if the tx rolls back, no email goes.

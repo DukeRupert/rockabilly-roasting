@@ -13,6 +13,10 @@
     <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">You&rsquo;re in.</h1>
     <p style="margin:0 0 8px;">Thanks for the order. Here&rsquo;s what happens next.</p>
     <p style="margin:0 0 24px;">{{if .Pickup}}We roast your {{.Coffees}}, and we&rsquo;ll email you when it&rsquo;s waiting at the shop.{{else if .DeliveryDate}}We roast your {{.Coffees}}. It rides the van on {{.DeliveryDate}}.{{else}}We roast your {{.Coffees}}. It ships within 1 to 3 business days, and you&rsquo;ll get a tracking email the moment it leaves.{{end}}</p>
+    {{else if .Updated}}
+    <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">Order Updated</h1>
+    <p style="margin:0 0 8px;">Hi {{.CustomerName}},</p>
+    <p style="margin:0 0 24px;">We&rsquo;ve made a change to your order. Here&rsquo;s how it stands now &mdash; this replaces the earlier confirmation:</p>
     {{else}}
     <h1 style="margin:0 0 16px;font-size:24px;color:#1A1612;">Order Confirmed</h1>
     <p style="margin:0 0 8px;">Hi {{.CustomerName}},</p>

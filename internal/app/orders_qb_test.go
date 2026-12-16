@@ -22,6 +22,8 @@ import (
 // fakeEnqueuer records the invoice emails reconcile fans out; the other
 // JobEnqueuer methods are no-ops.
 type fakeEnqueuer struct {
+	// updated records each order-updated email asked for.
+	updated []uuid.UUID
 	paid    []uuid.UUID
 	pastDue []pastDueCall
 	// firstDelivery records each first-delivery email asked for.
@@ -51,6 +53,10 @@ func (f *fakeEnqueuer) EnqueuePastDueNotice(context.Context, pgx.Tx, []uuid.UUID
 	return nil
 }
 func (f *fakeEnqueuer) EnqueueSubscriptionEnded(context.Context, pgx.Tx, []uuid.UUID, uuid.UUID) error {
+	return nil
+}
+func (f *fakeEnqueuer) EnqueueOrderUpdated(_ context.Context, _ pgx.Tx, orderID, _ uuid.UUID) error {
+	f.updated = append(f.updated, orderID)
 	return nil
 }
 func (f *fakeEnqueuer) EnqueueOrderConfirm(context.Context, pgx.Tx, uuid.UUID, uuid.UUID) error {

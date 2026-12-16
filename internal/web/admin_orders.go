@@ -398,6 +398,8 @@ func (d *Deps) handleAdminOrderShow(w http.ResponseWriter, r *http.Request) {
 	var couponCode string
 	var activity []domain.AuditEntry
 	var localDeliveryEnabled, localPickupEnabled, shipToIsLocal bool
+	var canReviseLines bool
+	var reviseBlocker string
 	var subscriptionIDs []uuid.UUID
 	var dealersChoice []admin.DealersChoiceLine
 	var dealersChoicePrevious *domain.PreviousPicks
@@ -642,7 +644,8 @@ func (d *Deps) handleAdminOrderShow(w http.ResponseWriter, r *http.Request) {
 			dealersChoicePrevious = plans[0].Previous
 		}
 
-		return nil
+		canReviseLines, reviseBlocker, txErr = d.OrderRevisionService.CanRevise(ctx, tx, order)
+		return txErr
 	})
 	if err != nil {
 		if errors.Is(err, app.ErrOrderNotFound) {
@@ -677,6 +680,8 @@ func (d *Deps) handleAdminOrderShow(w http.ResponseWriter, r *http.Request) {
 		StaffName:          name,
 		StaffRole:          role,
 		CanEditLineItems:   canEditOrderLineItemsView(order),
+		CanReviseLines:     canReviseLines,
+		ReviseBlocker:      reviseBlocker,
 		AccountPastDue:     accountPastDue,
 		PollCount:          pollCount,
 		BillingAddress:     billingAddress,

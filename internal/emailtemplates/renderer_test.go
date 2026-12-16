@@ -1071,3 +1071,31 @@ func TestRender_SubscriptionChanged(t *testing.T) {
 		assert.NotContains(t, html, "line-through")
 	})
 }
+
+// An order staff revised is sent as an update that replaces the confirmation,
+// not as a second "Order Confirmed" the customer could take for a new order.
+func TestRender_OrderConfirmUpdated(t *testing.T) {
+	r, err := New(time.UTC)
+	require.NoError(t, err)
+
+	data := OrderConfirmData{
+		Updated:      true,
+		CustomerName: "Sam",
+		OrderNumber:  "WO-1",
+		OrderDate:    time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
+		Items:        []OrderLineItemData{{ProductName: "Cloud 9 — 5lb · Whole Bean", Quantity: 10, UnitPrice: 6250, Total: 62500}},
+		Subtotal:     62500,
+		OrderTotal:   62500,
+		StoreName:    "Rockabilly Roasting",
+		StoreURL:     "https://rockabillyroasting.com",
+	}
+	html, text, err := r.Render("order_confirm", data)
+	require.NoError(t, err)
+
+	assert.Contains(t, html, "Order Updated")
+	assert.Contains(t, html, "replaces the earlier confirmation")
+	assert.NotContains(t, html, "Order Confirmed")
+	assert.Contains(t, html, "$625.00")
+	assert.True(t, strings.HasPrefix(strings.TrimSpace(text), "Order Updated — WO-1"))
+	assert.NotContains(t, text, "Order Confirmed")
+}

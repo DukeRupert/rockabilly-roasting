@@ -3,6 +3,11 @@
 Thanks for the order. Here's what happens next.
 
 {{if .Pickup}}We roast your {{.Coffees}}, and we'll email you when it's waiting at the shop.{{else if .DeliveryDate}}We roast your {{.Coffees}}. It rides the van on {{.DeliveryDate}}.{{else}}We roast your {{.Coffees}}. It ships within 1 to 3 business days, and you'll get a tracking email the moment it leaves.{{end}}
+{{else if .Updated}}Order Updated — {{.OrderNumber}}
+
+Hi {{.CustomerName}},
+
+We've made a change to your order. Here's how it stands now. This replaces the earlier confirmation:
 {{else}}Order Confirmed — {{.OrderNumber}}
 
 Hi {{.CustomerName}},

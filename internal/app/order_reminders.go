@@ -31,6 +31,25 @@ const OrderReminderWindow = 21 * 24 * time.Hour
 // delivery schedule still runs on.
 const OrderReminderCutoffLabel = "Friday afternoon"
 
+// orderReminderSkipDates are shop days (YYYY-MM-DD, merchant time) when the
+// weekly reminder does not go out because the roastery is closed: a "get your
+// order in by Friday afternoon" sent on a day nobody can take the order reads
+// as a mistake. A list in code rather than a setting, like the reminder itself:
+// it changes once or twice a year, and the next week's send resumes on its own.
+var orderReminderSkipDates = map[string]bool{
+	"2026-12-25": true, // Christmas Day; roastery closed Dec 24-27
+}
+
+// OrderReminderSkippedOn reports whether the weekly reminder is skipped on the
+// shop day containing now.
+func (s *WholesaleService) OrderReminderSkippedOn(now time.Time) bool {
+	loc := s.merchantTZ
+	if loc == nil {
+		loc = time.UTC
+	}
+	return orderReminderSkipDates[now.In(loc).Format("2006-01-02")]
+}
+
 // OrderReminderSuppressWindow skips anyone who has already ordered since the
 // last reminder went out. Without it a customer who ordered on Wednesday still
 // gets Friday's "time to place your order" — and a few weeks of that teaches

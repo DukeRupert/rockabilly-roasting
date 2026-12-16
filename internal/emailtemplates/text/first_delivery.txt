@@ -10,7 +10,7 @@ A few things that help:
 Not quite your roast? Swap it before your next bag: {{.AccountURL}}
 Takes ten seconds.
 
-One favor. Hit reply and tell us what you think. We read every one.
+One favor. Email {{contactEmail}} and tell us what you think. We read every one.
 
 Kagen
 {{.StoreName}}

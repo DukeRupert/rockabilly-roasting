@@ -33,7 +33,7 @@ type OrderService struct {
 	enqueuer      JobEnqueuer              // populated via WithEnqueuer; required for ready-for-pickup / out-for-delivery email enqueue
 	pricing       *store.PricingStore      // populated via WithPricing; required for ChangeLineItemVariant price-match guard
 	// orderActions signs the switch-to-pickup link in order confirmations.
-	// Optional: without it the email offers the switch by reply instead.
+	// Optional: without it the email offers the switch by email to the shop instead.
 	orderActions *auth.OrderActionSigner
 	// qbPreviews holds the orders invoicing did not bill, read by the weekly
 	// digest and by the admin review list. Populated via WithQBPreviews;
@@ -81,7 +81,7 @@ func (s *OrderService) WithQBPreviews(previews *store.QBPreviewStore, settings *
 
 // WithOrderActionSigner wires the signer used to mint one-click order links in
 // transactional email. Without it, confirmations still send — they just ask the
-// customer to reply rather than printing a link nothing could verify.
+// customer to email the shop rather than printing a link nothing could verify.
 func (s *OrderService) WithOrderActionSigner(signer *auth.OrderActionSigner) *OrderService {
 	s.orderActions = signer
 	return s

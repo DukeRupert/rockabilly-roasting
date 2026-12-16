@@ -336,7 +336,7 @@ func UpdateCardProblemContent(props UpdateCardProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">Something on our end is keeping us from opening the payment form. Your subscription hasn't changed.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Try again in a few minutes, sign in to update the card, or reply to the email and we'll sort it by hand.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">Something on our end is keeping us from opening the payment form. Your subscription hasn't changed.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Try again in a few minutes, sign in to update the card, or email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll sort it by hand.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -359,7 +359,7 @@ func UpdateCardProblemContent(props UpdateCardProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to update your card, or reply to the email and we'll handle it.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Sign in to update your card, or email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll handle it.</p><a href=\"/account/subscriptions\" class=\"inline-block mt-5 font-oswald font-bold text-rust text-xs underline\" style=\"letter-spacing:0.14em; text-transform:uppercase;\">Your subscriptions</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

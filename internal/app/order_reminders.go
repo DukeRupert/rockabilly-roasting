@@ -173,7 +173,7 @@ func (s *WholesaleService) SendOrderReminder(ctx context.Context, pool *pgxpool.
 	var sendErrs []error
 	for _, recipient := range recipients {
 		// Empty when no signing secret is configured — the template then falls
-		// back to "reply and we'll take you off the list" rather than printing
+		// back to "email us and we'll take you off the list" rather than printing
 		// a link that could never be verified.
 		var unsubscribeURL string
 		if token := s.unsubscribe.Sign(recipient.Unsubscribe); token != "" {

@@ -343,7 +343,7 @@ func SwitchToPickupProblemContent(props SwitchToPickupProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">That link has aged out. If the order hasn't gone out yet, we can still switch it by hand.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to your confirmation email and we'll sort it.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">That link has aged out. If the order hasn't gone out yet, we can still switch it by hand.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll sort it.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -366,7 +366,7 @@ func SwitchToPickupProblemContent(props SwitchToPickupProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">This one's past the point we can change it &mdash; it's packed or already out for delivery.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to your confirmation email and we'll figure it out with you.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">This one's past the point we can change it &mdash; it's packed or already out for delivery.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll figure it out with you.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -389,7 +389,7 @@ func SwitchToPickupProblemContent(props SwitchToPickupProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We're not doing shop pickup at the moment, so your order stays on the delivery run.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to your confirmation email if you need it sooner.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We're not doing shop pickup at the moment, so your order stays on the delivery run.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Need it sooner? Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a>.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -412,7 +412,7 @@ func SwitchToPickupProblemContent(props SwitchToPickupProps) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Reply to your confirmation email and we'll switch the order over by hand.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p class=\"font-oswald text-ink-soft text-sm leading-relaxed\">We couldn't read that link. Email clients sometimes break them in transit.</p><p class=\"font-oswald text-ink-soft text-sm mt-3 leading-relaxed\">Email <a href=\"mailto:info@rockabillyroasting.com\" class=\"text-rust underline underline-offset-2 hover:text-rust-deep\">info@rockabillyroasting.com</a> and we'll switch the order over by hand.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

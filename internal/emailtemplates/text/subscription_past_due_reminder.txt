@@ -8,7 +8,7 @@ We still can't get a charge through for your {{template "subscription_names.txt"
 
 Update your payment method: {{if .UpdateCardURL}}{{.UpdateCardURL}}{{else}}{{.AccountURL}}{{end}}
 
-If nothing changes by {{date .EndsOn}}, we'll close the subscription out. Reply to this email if something's gone sideways and we'll sort it.
+If nothing changes by {{date .EndsOn}}, we'll close the subscription out. Email {{contactEmail}} if something's gone sideways and we'll sort it.
 
 {{.StoreName}}
 {{.StoreURL}}

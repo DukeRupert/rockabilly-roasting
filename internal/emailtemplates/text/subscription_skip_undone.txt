@@ -11,7 +11,7 @@ That date is sooner than the skipped one, so we wanted you to know before your c
 
 Manage your subscription: {{.AccountURL}}
 
-Wanted it skipped after all? Skip it again from your account, or reply to this email and we'll sort it.
+Wanted it skipped after all? Skip it again from your account, or email {{contactEmail}} and we'll sort it.
 
 {{.StoreName}}
 {{.StoreURL}}

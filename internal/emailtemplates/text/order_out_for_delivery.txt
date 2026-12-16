@@ -10,7 +10,7 @@ Your order {{.OrderNumber}} is on the local delivery route today. {{if .Delivery
 HEADED TO
 {{.ShippingAddr}}
 {{end}}
-If no one's home we'll leave it on the porch in shade. Questions? Just reply to this email.
+If no one's home we'll leave it on the porch in shade. Questions? Email us at {{contactEmail}}.
 
 Thanks for the order,
 The crew at Rockabilly Roasting Co.

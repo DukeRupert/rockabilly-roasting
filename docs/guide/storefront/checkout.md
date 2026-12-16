@@ -149,11 +149,11 @@ If that's longer than you want to wait, the email includes a **Switch to pickup*
 
 A few things worth knowing:
 
-- The link expires after 14 days, and stops working once your order has been packed or sent out. Either way, reply to your confirmation email and the shop can sort it by hand.
+- The link expires after 14 days, and stops working once your order has been packed or sent out. Either way, email info@rockabillyroasting.com and the shop can sort it by hand.
 - Local delivery and pickup are both free, so switching never changes what you paid.
 - Changed your mind after switching? Get in touch and the shop will put it back on the van.
 
-If the shop isn't offering pickup at the moment, the email asks you to reply instead.
+If the shop isn't offering pickup at the moment, the email asks you to email info@rockabillyroasting.com instead.
 
 ## Common Issues
 

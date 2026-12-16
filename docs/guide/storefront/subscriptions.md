@@ -146,7 +146,7 @@ We email you as soon as a skip goes through -- whether you did it yourself or as
 
 Skipped by mistake? The confirmation email has an **Undo this skip** link. It opens a page showing the date the skip moved you to and the date undoing puts you back to; nothing changes until you press the button. The same **Undo skip** button appears on the subscription card in **Account > Subscriptions**.
 
-Undo restores the exact schedule you had before, and is available until either that original shipment date passes or the schedule moves for another reason (a renewal, a resume, a plan change, or a second skip). After that, reply to the email and we will sort the dates out with you.
+Undo restores the exact schedule you had before, and is available until either that original shipment date passes or the schedule moves for another reason (a renewal, a resume, a plan change, or a second skip). After that, email info@rockabillyroasting.com and we will sort the dates out with you.
 
 ### Pausing a Subscription
 

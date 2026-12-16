@@ -186,6 +186,43 @@ Cancelled and refunded are terminal states. Once an order reaches either, no fur
 
 ---
 
+## Changing a Wholesale Order's Lines
+
+Use this when a wholesale order has the wrong coffee, size, grind or quantity: a cafe ordered 3lb bags but meant 5lb, wants two more bags, or wants to add or drop a coffee.
+
+### When it is allowed
+
+A **Change lines** button appears beside the **Line items** heading while a wholesale order:
+
+- has not been packed (fulfillment is still unfulfilled),
+- has not been invoiced, in QuickBooks or in Hiri,
+- is not cancelled or refunded, and carries no discount.
+
+Otherwise a short note under the heading says why. Once an order is invoiced, change the invoice in QuickBooks instead. Retail orders were charged at checkout, so their lines can't be changed here; the **Grind / option** dropdown still swaps a grind at the same price.
+
+### How to change lines
+
+1. Open the order and click **Change lines**.
+2. For each line, pick a size and grind, change the quantity, or tick **Remove**.
+3. To add a coffee, pick it in the **Add a line** row and enter a quantity. The list shows only what this customer can order, at their price.
+4. Click **Review changes**. Nothing is saved yet. The review shows each line as Changed, Added, Removed or No change, what it was before, and the new total next to the old one. If a line is below a coffee's wholesale minimum, a note says so; you can still save.
+5. To add another line, use the fresh blank row and review again.
+6. Tick **Email … the updated order** if the customer should be told. It is off by default.
+7. Click **Save**. The button shows the new total.
+
+If you change anything after reviewing, or someone else changes the order first, Save refuses and shows a fresh review to check.
+
+### What happens
+
+- Changed and added lines are priced at what the customer pays today, from their price list with volume breaks. Lines you didn't touch keep the price they were sold at.
+- Tax is recalculated. Shipping stays as it was.
+- Dealer's choice picks on a changed line are cleared, so pick them again.
+- If ticked, the customer gets an "Order updated" email with the order as it now stands. It says it replaces the earlier confirmation.
+- When the order is invoiced, QuickBooks bills the new total.
+- The order's activity feed shows "Lines changed and repriced", with every line's before and after recorded in the audit log.
+
+---
+
 ## Correcting the Ship-To Address
 
 Use this when the address on an order is wrong: a typo spotted while packing, or a customer who wrote in with a fix.

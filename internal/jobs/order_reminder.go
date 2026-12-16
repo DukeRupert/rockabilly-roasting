@@ -61,6 +61,14 @@ func (w *OrderReminderSchedulerWorker) Work(ctx context.Context, job *river.Job[
 	start := time.Now()
 	logger := slog.Default()
 
+	// A closed shop day: send nothing this week. Not an error, and nothing is
+	// carried over; next week's run goes out as normal.
+	if w.wholesale.OrderReminderSkippedOn(start) {
+		metrics.TrackJob(w.metrics, "order_reminder_scheduler", start, nil)
+		logger.InfoContext(ctx, "wholesale order reminders skipped: shop closed", "river_job_id", job.ID)
+		return nil
+	}
+
 	var count int
 	err := store.Tx(ctx, w.pool, func(tx pgx.Tx) error {
 		recipients, txErr := w.wholesale.ListOrderReminderRecipients(ctx, tx, start)

@@ -56,6 +56,23 @@ func emailLineItemsFrom(ctx context.Context, tx pgx.Tx, catalog *store.CatalogSt
 // in a read tx, the external email send happens outside any tx, and audit
 // is recorded in a second tx — matching the pattern in RenewalService.
 func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.Pool, orderID, customerID uuid.UUID) error {
+	return s.sendOrderSummaryEmail(ctx, pool, orderID, customerID, false)
+}
+
+// SendOrderUpdatedEmail sends the customer their order as it stands after
+// staff revised its lines: the confirmation, reworded as an update, with the
+// new lines and totals.
+func (s *OrderService) SendOrderUpdatedEmail(ctx context.Context, pool *pgxpool.Pool, orderID, customerID uuid.UUID) error {
+	return s.sendOrderSummaryEmail(ctx, pool, orderID, customerID, true)
+}
+
+// sendOrderSummaryEmail is the confirmation and the update: the same summary
+// of an order, worded for the occasion.
+func (s *OrderService) sendOrderSummaryEmail(ctx context.Context, pool *pgxpool.Pool, orderID, customerID uuid.UUID, updated bool) error {
+	metricName, tag, action, actorName := "order_confirm", "order-confirm", audit.AuditEmailOrderConfirmed, "order_confirm_worker"
+	if updated {
+		metricName, tag, action, actorName = "order_updated", "order-updated", audit.AuditEmailOrderUpdated, "order_updated_worker"
+	}
 	var (
 		order        *domain.Order
 		customer     *domain.Customer
@@ -93,8 +110,12 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		}
 
 		items = s.emailLineItems(ctx, tx, lineItems)
-		if err := s.memberConfirmationExtras(ctx, tx, o, c, lineItems, &extras); err != nil {
-			return err
+		// The member extras (referral code, next bags) belong to a first
+		// confirmation; an update is only ever sent for a wholesale order.
+		if !updated {
+			if err := s.memberConfirmationExtras(ctx, tx, o, c, lineItems, &extras); err != nil {
+				return err
+			}
 		}
 
 		if addr, err := s.customers.GetAddressByIDAsStaff(ctx, tx, order.ShippingAddressID); err == nil {
@@ -108,6 +129,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 	}
 
 	html, text, err := s.email.Renderer.Render("order_confirm", mergeConfirmData(extras, emailtemplates.OrderConfirmData{
+		Updated:            updated,
 		CustomerName:       customer.FirstName,
 		OrderNumber:        order.Number,
 		OrderDate:          order.PlacedAt,
@@ -126,7 +148,7 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		PickupInstructions: delivery.PickupInstructions,
 	}))
 	if err != nil {
-		s.metrics.EmailsSent.WithLabelValues("order_confirm", "failed").Inc()
+		s.metrics.EmailsSent.WithLabelValues(metricName, "failed").Inc()
 		return fmt.Errorf("render order confirm template: %w", err)
 	}
 
@@ -138,29 +160,29 @@ func (s *OrderService) SendConfirmationEmail(ctx context.Context, pool *pgxpool.
 		// no unsubscribe control, so there is no per-recipient token to get
 		// wrong.
 		To:      strings.Join(recipientEmails(recipients), ", "),
-		Subject: confirmSubject(extras.Retail, order.Number),
+		Subject: orderSummarySubject(extras.Retail, updated, order.Number),
 		HTML:    html,
 		Text:    text,
-		Tag:     "order-confirm",
+		Tag:     tag,
 	}); err != nil {
-		s.metrics.EmailsSent.WithLabelValues("order_confirm", "failed").Inc()
-		return fmt.Errorf("send order confirm email: %w", err)
+		s.metrics.EmailsSent.WithLabelValues(metricName, "failed").Inc()
+		return fmt.Errorf("send %s email: %w", metricName, err)
 	}
 
 	if err := store.Tx(ctx, pool, func(tx pgx.Tx) error {
 		return s.audit.Record(ctx, tx, audit.AuditEntry{
 			ActorType:    domain.AuditActorTypeSystem,
-			ActorName:    "order_confirm_worker",
-			Action:       audit.AuditEmailOrderConfirmed,
+			ActorName:    actorName,
+			Action:       action,
 			ResourceType: "order",
 			ResourceID:   order.ID,
 			Metadata:     map[string]any{"order_number": order.Number},
 		})
 	}); err != nil {
-		return fmt.Errorf("audit order confirm sent: %w", err)
+		return fmt.Errorf("audit %s sent: %w", metricName, err)
 	}
 
-	s.metrics.EmailsSent.WithLabelValues("order_confirm", "sent").Inc()
+	s.metrics.EmailsSent.WithLabelValues(metricName, "sent").Inc()
 	return nil
 }
 

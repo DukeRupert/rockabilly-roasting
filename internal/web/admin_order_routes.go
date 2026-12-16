@@ -69,6 +69,12 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 	mux.Handle("POST /admin/orders/{id}/shipping-address", fulfill(d.handleAdminOrderShippingAddress))
 	mux.Handle("POST /admin/orders/{id}/line-items/{lineItemID}/variant", fulfill(d.handleAdminOrderLineItemVariantUpdate))
 	mux.Handle("POST /admin/orders/{id}/line-items/{lineItemID}/picks", fulfill(d.handleAdminOrderPicksSave))
+	// Changing a wholesale order's lines before it is packed or invoiced,
+	// repriced. Gated like the grind swap it extends: the people who fix a
+	// wrong grind are the ones who fix a wrong size. It changes what the
+	// customer will be billed, but no money moves until the invoice.
+	mux.Handle("GET /admin/orders/{id}/lines", fulfill(d.handleAdminOrderLinesEdit))
+	mux.Handle("POST /admin/orders/{id}/lines", fulfill(d.handleAdminOrderLinesSubmit))
 
 	// Carrier labels spend money with Shippo, but buying one is part of
 	// shipping, so they sit with fulfillment.

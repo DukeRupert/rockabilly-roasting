@@ -174,6 +174,16 @@ type OrderConfirmEmailArgs struct {
 // Kind returns the job kind identifier.
 func (OrderConfirmEmailArgs) Kind() string { return "email:order_confirm" }
 
+// OrderUpdatedEmailArgs emails the customer their order after staff revised
+// its lines. A separate kind from the confirmation so the two never collide.
+type OrderUpdatedEmailArgs struct {
+	OrderID    uuid.UUID `json:"order_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+}
+
+// Kind returns the job kind identifier.
+func (OrderUpdatedEmailArgs) Kind() string { return "email:order_updated" }
+
 // SubscriptionConfirmEmailArgs sends one confirmation email for a signup.
 //
 // SubscriptionIDs is every subscription the signup started. SubscriptionID is

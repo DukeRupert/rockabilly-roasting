@@ -1,0 +1,381 @@
+package admin
+
+import (
+	"fmt"
+
+	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
+
+// OrderLinesEditProps backs the page where staff change a wholesale order's
+// lines: switch a size or grind, change a quantity, add a coffee, remove one.
+// The page is one form posted twice: Review prices the proposal and shows the
+// result, and Save writes what was reviewed.
+type OrderLinesEditProps struct {
+	Order        *domain.Order
+	CustomerName string
+	// Rows is the form as it stands: the order's lines, then any lines added
+	// so far. A blank add row is rendered after them.
+	Rows []OrderLinesEditRow
+	// Catalog is everything this customer can order, for added lines.
+	Catalog []OrderLinesProduct
+	// Plan is the priced proposal, nil until staff press Review.
+	Plan *OrderLinesPlanView
+	// Error explains why the last Review or Save was refused.
+	Error     string
+	StaffName string
+	StaffRole string
+}
+
+// OrderLinesEditRow is one row of the form.
+type OrderLinesEditRow struct {
+	// LineItemID is empty for a line being added.
+	LineItemID   string
+	ProductTitle string
+	VariantID    string
+	Quantity     string
+	Remove       bool
+	// Options are the sizes and grinds of this line's coffee the customer can
+	// order. Empty for an added line, which picks from the whole catalog.
+	Options []SiblingVariant
+}
+
+// OrderLinesProduct is one coffee in the add-a-line picker.
+type OrderLinesProduct struct {
+	Title    string
+	Variants []SiblingVariant
+}
+
+// OrderLinesPlanView is a priced proposal, shown before saving.
+type OrderLinesPlanView struct {
+	Lines       []OrderLinesPlanLine
+	Subtotal    int
+	Discount    int
+	Shipping    int
+	Tax         int
+	Total       int
+	OldTotal    int
+	Warnings    []string
+	Fingerprint string
+	HasChanges  bool
+}
+
+// OrderLinesPlanLine is one line of the proposal. Change is "unchanged",
+// "changed", "added" or "removed".
+type OrderLinesPlanLine struct {
+	Label       string
+	SKU         string
+	Change      string
+	Quantity    int
+	UnitPrice   int
+	Total       int
+	BeforeLabel string
+	BeforeQty   int
+	BeforeUnit  int
+	BeforeTotal int
+}
+
+func orderLinesEditURL(o *domain.Order) string {
+	return fmt.Sprintf("/admin/orders/%s/lines", o.ID)
+}
+
+func orderLinesChangeBadge(change string) string {
+	switch change {
+	case "changed":
+		return "badge badge-amber"
+	case "added":
+		return "badge badge-green"
+	case "removed":
+		return "badge badge-red"
+	}
+	return "badge badge-grey"
+}
+
+func orderLinesChangeText(change string) string {
+	switch change {
+	case "changed":
+		return "Changed"
+	case "added":
+		return "Added"
+	case "removed":
+		return "Removed"
+	}
+	return "No change"
+}
+
+// orderLinesTotalDelta describes how the total moves, signed, for the review.
+func orderLinesTotalDelta(p *OrderLinesPlanView) string {
+	d := p.Total - p.OldTotal
+	switch {
+	case d > 0:
+		return "+" + formatCents(d)
+	case d < 0:
+		return "-" + formatCents(-d)
+	}
+	return "no change"
+}
+
+templ orderLinesVariantSelect(name string, selected string, options []SiblingVariant, blank string, label string) {
+	<select
+		name={ name }
+		aria-label={ label }
+		class="w-full border border-rr-border bg-rr-surface px-2 py-1 text-sm text-rr-heading"
+	>
+		if blank != "" {
+			<option value="" selected?={ selected == "" }>{ blank }</option>
+		}
+		for _, o := range options {
+			<option value={ o.ID.String() } selected?={ o.ID.String() == selected }>
+				{ o.Label }
+				if o.Price > 0 {
+					{ " — " + formatCents(o.Price) }
+				}
+			</option>
+		}
+	</select>
+}
+
+templ orderLinesCatalogSelect(selected string, catalog []OrderLinesProduct, blank string) {
+	<select
+		name="variant_id"
+		aria-label="Coffee to add"
+		class="w-full border border-rr-border bg-rr-surface px-2 py-1 text-sm text-rr-heading"
+	>
+		<option value="" selected?={ selected == "" }>{ blank }</option>
+		for _, p := range catalog {
+			<optgroup label={ p.Title }>
+				for _, o := range p.Variants {
+					<option value={ o.ID.String() } selected?={ o.ID.String() == selected }>
+						{ p.Title + " — " + o.Label + " — " + formatCents(o.Price) }
+					</option>
+				}
+			</optgroup>
+		}
+	</select>
+}
+
+templ orderLinesForm(props OrderLinesEditProps) {
+	<form method="POST" action={ templ.SafeURL(orderLinesEditURL(props.Order)) } class="mt-6">
+		<div class="overflow-x-auto border border-rr-border bg-rr-surface">
+			<table class="min-w-full divide-y divide-rr-border">
+				<thead class="bg-rr-raised">
+					<tr>
+						<th scope="col" class="py-3 pl-4 pr-3 text-left text-sm font-semibold text-rr-heading">Coffee</th>
+						<th scope="col" class="px-3 py-3 text-left text-sm font-semibold text-rr-heading">Size / grind</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Qty</th>
+						<th scope="col" class="px-3 py-3 text-center text-sm font-semibold text-rr-heading">Remove</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-rr-border">
+					for i, row := range props.Rows {
+						<tr>
+							<td class="py-3 pl-4 pr-3 text-sm font-medium text-rr-heading">
+								<input type="hidden" name="line_id" value={ row.LineItemID }/>
+								if row.LineItemID == "" {
+									<span class="badge badge-green">New line</span>
+								} else {
+									{ row.ProductTitle }
+								}
+							</td>
+							<td class="px-3 py-3 text-sm">
+								if row.LineItemID == "" {
+									@orderLinesCatalogSelect(row.VariantID, props.Catalog, "Don't add this line")
+								} else {
+									@orderLinesVariantSelect("variant_id", row.VariantID, row.Options, "", fmt.Sprintf("Size and grind for line %d", i+1))
+								}
+							</td>
+							<td class="px-3 py-3 text-right text-sm">
+								<input
+									type="number"
+									name="quantity"
+									min="1"
+									max="999"
+									value={ row.Quantity }
+									aria-label={ fmt.Sprintf("Quantity for line %d", i+1) }
+									class="w-20 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums"
+								/>
+							</td>
+							<td class="px-3 py-3 text-center text-sm">
+								if row.LineItemID != "" {
+									<input
+										type="checkbox"
+										name="remove"
+										value={ row.LineItemID }
+										checked?={ row.Remove }
+										aria-label={ fmt.Sprintf("Remove line %d", i+1) }
+										class="size-4 border-rr-border"
+									/>
+								}
+							</td>
+						</tr>
+					}
+					<tr class="bg-rr-raised">
+						<td class="py-3 pl-4 pr-3 text-sm text-rr-muted">
+							<input type="hidden" name="line_id" value=""/>
+							Add a line
+						</td>
+						<td class="px-3 py-3 text-sm">
+							@orderLinesCatalogSelect("", props.Catalog, "Pick a coffee to add…")
+						</td>
+						<td class="px-3 py-3 text-right text-sm">
+							<input
+								type="number"
+								name="quantity"
+								min="1"
+								max="999"
+								value=""
+								aria-label="Quantity for the new line"
+								class="w-20 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums"
+							/>
+						</td>
+						<td></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+		<p class="mt-2 text-xs text-rr-muted">
+			Changed and added lines are priced at what this customer pays today, volume breaks included. Lines you leave alone keep the price they were sold at. Adding a line? Review once per line; each review gives you a fresh blank row.
+		</p>
+		<div class="mt-4 flex flex-wrap items-center gap-3">
+			<button type="submit" name="intent" value="review" class="btn-secondary">Review changes</button>
+			<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="text-sm font-semibold text-rr-muted hover:text-rr-heading">Cancel</a>
+		</div>
+		if props.Plan != nil {
+			@orderLinesReview(props)
+		}
+	</form>
+}
+
+templ orderLinesReview(props OrderLinesEditProps) {
+	<section class="mt-8" aria-labelledby="review-heading">
+		<h2 id="review-heading" class="text-sm font-semibold text-rr-heading">Review</h2>
+		<div class="mt-2 overflow-x-auto border border-rr-border bg-rr-surface">
+			<table class="min-w-full divide-y divide-rr-border">
+				<thead class="bg-rr-raised">
+					<tr>
+						<th scope="col" class="py-3 pl-4 pr-3 text-left text-sm font-semibold text-rr-heading">Line</th>
+						<th scope="col" class="px-3 py-3 text-left text-sm font-semibold text-rr-heading">Was</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Qty</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Unit</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Total</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-rr-border">
+					for _, l := range props.Plan.Lines {
+						<tr>
+							<td class="py-3 pl-4 pr-3 text-sm">
+								<span class={ orderLinesChangeBadge(l.Change) }>{ orderLinesChangeText(l.Change) }</span>
+								<span class="ml-2 font-medium text-rr-heading">{ l.Label }</span>
+								<span class="ml-1 text-xs text-rr-muted">{ l.SKU }</span>
+							</td>
+							<td class="px-3 py-3 text-sm text-rr-muted">
+								if l.Change == "changed" {
+									{ fmt.Sprintf("%s × %d @ %s", l.BeforeLabel, l.BeforeQty, formatCents(l.BeforeUnit)) }
+								} else {
+									<span class="text-rr-border">&mdash;</span>
+								}
+							</td>
+							if l.Change == "removed" {
+								<td class="px-3 py-3 text-right text-sm text-rr-muted tabular-nums line-through">{ fmt.Sprintf("%d", l.Quantity) }</td>
+								<td class="px-3 py-3 text-right text-sm text-rr-muted tabular-nums line-through">{ formatCents(l.UnitPrice) }</td>
+								<td class="px-3 py-3 text-right text-sm text-rr-muted tabular-nums line-through">{ formatCents(l.Total) }</td>
+							} else {
+								<td class="px-3 py-3 text-right text-sm text-rr-body tabular-nums">{ fmt.Sprintf("%d", l.Quantity) }</td>
+								<td class="px-3 py-3 text-right text-sm text-rr-body tabular-nums">{ formatCents(l.UnitPrice) }</td>
+								<td class="px-3 py-3 text-right text-sm font-medium text-rr-heading tabular-nums">{ formatCents(l.Total) }</td>
+							}
+						</tr>
+					}
+				</tbody>
+				<tfoot class="border-t border-rr-border bg-rr-raised">
+					<tr>
+						<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Subtotal</td>
+						<td class="px-3 py-2 text-right text-sm text-rr-heading tabular-nums">{ formatCents(props.Plan.Subtotal) }</td>
+					</tr>
+					if props.Plan.Discount > 0 {
+						<tr>
+							<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Discounts</td>
+							<td class="px-3 py-2 text-right text-sm text-rr-heading tabular-nums">-{ formatCents(props.Plan.Discount) }</td>
+						</tr>
+					}
+					<tr>
+						<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Shipping (unchanged)</td>
+						<td class="px-3 py-2 text-right text-sm text-rr-heading tabular-nums">{ formatCents(props.Plan.Shipping) }</td>
+					</tr>
+					<tr>
+						<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Tax</td>
+						<td class="px-3 py-2 text-right text-sm text-rr-heading tabular-nums">{ formatCents(props.Plan.Tax) }</td>
+					</tr>
+					<tr class="border-t border-rr-border">
+						<td colspan="4" class="py-3 pr-3 text-right text-sm font-semibold text-rr-heading">
+							New total
+							<span class="ml-1 font-normal text-rr-muted">{ fmt.Sprintf("(was %s, %s)", formatCents(props.Plan.OldTotal), orderLinesTotalDelta(props.Plan)) }</span>
+						</td>
+						<td class="px-3 py-3 text-right text-sm font-semibold text-rr-heading tabular-nums">{ formatCents(props.Plan.Total) }</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+		if len(props.Plan.Warnings) > 0 {
+			<div class="mt-3 border border-rr-border bg-rr-surface px-4 py-3" role="note">
+				<p class="text-sm font-semibold text-rr-heading">Below wholesale minimums</p>
+				<ul class="mt-1 list-disc pl-5 text-sm text-rr-body">
+					for _, w := range props.Plan.Warnings {
+						<li>{ w }</li>
+					}
+				</ul>
+				<p class="mt-1 text-xs text-rr-muted">You can still save. The customer could not have ordered this themselves.</p>
+			</div>
+		}
+		if props.Plan.HasChanges {
+			<input type="hidden" name="fingerprint" value={ props.Plan.Fingerprint }/>
+			<div class="mt-4 border border-rr-border bg-rr-surface px-4 py-3">
+				<label class="flex items-start gap-2 text-sm text-rr-body">
+					<input type="checkbox" name="notify" value="1" class="mt-0.5 size-4 border-rr-border"/>
+					<span>
+						Email { props.CustomerName } the updated order
+						<span class="block text-xs text-rr-muted">Sends the order as it stands now, marked as an update that replaces the earlier confirmation. Leave it off and nobody is emailed.</span>
+					</span>
+				</label>
+				<div class="mt-3 flex flex-wrap items-center gap-3">
+					<button type="submit" name="intent" value="save" class="inline-flex items-center gap-1.5 rounded-sm bg-rr-red px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rr-red-lt">
+						{ fmt.Sprintf("Save — new total %s", formatCents(props.Plan.Total)) }
+					</button>
+					<span class="text-xs text-rr-muted">Saves exactly what is shown above. Change anything in the form and you will be asked to review again.</span>
+				</div>
+			</div>
+		} else {
+			<p class="mt-3 text-sm text-rr-muted">Nothing changes yet. Edit a line above and review again.</p>
+		}
+	</section>
+}
+
+templ OrderLinesEditContent(props OrderLinesEditProps) {
+	<div data-active-path={ orderShowActivePath(props.Order) } class="hidden"></div>
+	<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
+		<div class="min-w-0">
+			<h1 class="admin-page-title">{ fmt.Sprintf("Change lines — %s", props.Order.Number) }</h1>
+			<p class="mt-2 text-sm text-rr-muted">
+				{ props.CustomerName }. Current total { formatCents(props.Order.Total) }. Not yet packed or invoiced, so no money has moved; QuickBooks will bill whatever this order says when it is invoiced.
+			</p>
+		</div>
+		<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="mt-4 shrink-0 text-sm font-semibold text-rr-red hover:text-rr-red-lt sm:mt-0">&larr; Back to order</a>
+	</div>
+	if props.Error != "" {
+		<div class="mt-6 border border-rr-border bg-rr-surface px-4 py-3" role="alert">
+			<p class="text-sm font-semibold text-rr-red">{ props.Error }</p>
+		</div>
+	}
+	@orderLinesForm(props)
+}
+
+templ OrderLinesEdit(props OrderLinesEditProps) {
+	@layouts.Admin(layouts.AdminProps{
+		Title:      fmt.Sprintf("Change lines — %s", props.Order.Number),
+		ActivePath: orderShowActivePath(props.Order),
+		StaffName:  props.StaffName,
+		StaffRole:  props.StaffRole,
+	}) {
+		@OrderLinesEditContent(props)
+	}
+}

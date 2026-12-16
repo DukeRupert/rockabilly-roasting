@@ -369,6 +369,15 @@ func mergeConfirmData(extras, base emailtemplates.OrderConfirmData) emailtemplat
 // confirmSubject is the spec's "You're in. Order N" for retail; wholesale
 // keeps its subject.
 func confirmSubject(retail bool, number string) string {
+	return orderSummarySubject(retail, false, number)
+}
+
+// orderSummarySubject is confirmSubject, plus the subject for an order staff
+// revised after it was placed.
+func orderSummarySubject(retail, updated bool, number string) string {
+	if updated {
+		return "Order updated — " + number
+	}
 	if retail {
 		return "You're in. Order " + number
 	}

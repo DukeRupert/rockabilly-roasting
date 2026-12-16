@@ -1927,3 +1927,38 @@ func (s *OrderStore) UpdateOrderShippingAddress(ctx context.Context, tx pgx.Tx, 
 	}
 	return orderFromRow(row), nil
 }
+
+// UpdateLineItemLine rewrites a line item's variant, quantity and money in
+// one statement. Used when staff revise an unpacked wholesale order; the
+// line's discount and tax stay as they are (wholesale lines carry neither).
+func (s *OrderStore) UpdateLineItemLine(ctx context.Context, tx pgx.Tx, id, variantID uuid.UUID, quantity, unitPrice, subtotal, total int) (err error) {
+	defer trackQuery(s.metrics, "line_items.update_line", time.Now(), &err)
+	tag, err := tx.Exec(ctx,
+		`UPDATE line_items
+		    SET variant_id = $2, quantity = $3, unit_price = $4, subtotal = $5, total = $6
+		  WHERE id = $1`,
+		id, variantID, quantity, unitPrice, subtotal, total)
+	if err != nil {
+		return fmt.Errorf("update line item line: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("update line item line: %w", pgx.ErrNoRows)
+	}
+	return nil
+}
+
+// UpdateOrderMoney rewrites an order's subtotal, tax and total after its lines
+// change. Discount and shipping are left alone: callers carry them into total.
+func (s *OrderStore) UpdateOrderMoney(ctx context.Context, tx pgx.Tx, id uuid.UUID, subtotal, taxTotal, total int) (err error) {
+	defer trackQuery(s.metrics, "orders.update_money", time.Now(), &err)
+	tag, err := tx.Exec(ctx,
+		`UPDATE orders SET subtotal = $2, tax_total = $3, total = $4, updated_at = now() WHERE id = $1`,
+		id, subtotal, taxTotal, total)
+	if err != nil {
+		return fmt.Errorf("update order money: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("update order money: %w", pgx.ErrNoRows)
+	}
+	return nil
+}

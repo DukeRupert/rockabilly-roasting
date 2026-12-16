@@ -120,6 +120,9 @@ const (
 	AuditOrderInternalNoteUpdated    = "order.internal_note_updated"
 	AuditOrderDealersChoicePicked    = "order.dealers_choice_picked"
 	AuditOrderShippingAddressChanged = "order.shipping_address_changed"
+	// Staff changed a wholesale order's lines (swap, quantity, add, remove)
+	// before it was packed or invoiced, repricing the order.
+	AuditOrderLinesRevised = "order.lines_revised"
 	// The buyer answered "Where did you hear about us?" on the confirmation page.
 	AuditOrderHeardAboutRecorded = "order.heard_about_recorded"
 
@@ -368,6 +371,7 @@ const (
 	AuditEmailPasswordSetupSent            = "email.password_setup_sent"
 	AuditEmailVerificationSent             = "email.verification_sent"
 	AuditEmailOrderConfirmed               = "email.order_confirmed"
+	AuditEmailOrderUpdated                 = "email.order_updated"
 	AuditEmailSubscriptionConfirmed        = "email.subscription_confirmed"
 	AuditEmailSubscriptionRenewed          = "email.subscription_renewed"
 	AuditEmailSubscriptionPastDue          = "email.subscription_past_due"

@@ -43,6 +43,7 @@ type Deps struct {
 	Metrics              *metrics.Registry
 	Sessions             *sessions.Manager
 	OrderService         *app.OrderService
+	OrderRevisionService *app.OrderRevisionService
 	CustomerService      *app.CustomerService
 	CatalogService       *app.CatalogService
 	CheckoutService      *app.CheckoutService

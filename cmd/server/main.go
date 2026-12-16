@@ -627,6 +627,7 @@ func run() error {
 	river.AddWorker(workers, jobs.NewStaffInviteWorker(staffSvc, pool))
 	river.AddWorker(workers, jobs.NewWhiteLabelSubmittedWorker(whiteLabelSvc, pool))
 	river.AddWorker(workers, jobs.NewOrderConfirmEmailWorker(orderSvc, pool))
+	river.AddWorker(workers, jobs.NewOrderUpdatedEmailWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewSubscriptionConfirmEmailWorker(subscriptionSvc, pool))
 	river.AddWorker(workers, jobs.NewSubscriptionRenewalReceiptWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewSubscriptionPastDueWorker(subscriptionSvc, pool))
@@ -875,6 +876,10 @@ func run() error {
 	jobHealthSvc := app.NewJobHealthService(store.NewJobStore(), enqueuer, auditWriter)
 	checkoutSvc.WithCheckoutConfirmDeps(cartStore, enqueuer)
 	orderSvc.WithEnqueuer(enqueuer)
+	// Staff revising a wholesale order's lines before it is packed or
+	// invoiced; it emails the customer through the same enqueuer.
+	orderRevisionSvc := app.NewOrderRevisionService(orderStore, customerStore, catalogStore, settingsStore, invoiceStore, pricingSvc, auditWriter).
+		WithEnqueuer(enqueuer)
 	announcementSvc.WithJobEnqueuer(enqueuer)
 
 	// Register scheduler worker (needs the client for transactional inserts)
@@ -938,6 +943,7 @@ func run() error {
 		Metrics:                metricsReg,
 		Sessions:               sessionMgr,
 		OrderService:           orderSvc,
+		OrderRevisionService:   orderRevisionSvc,
 		RouteService:           routeSvc,
 		CustomerService:        customerSvc,
 		CatalogService:         catalogSvc,

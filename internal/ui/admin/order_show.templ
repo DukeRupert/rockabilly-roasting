@@ -49,6 +49,12 @@ type OrderShowProps struct {
 	StaffName          string
 	StaffRole          string
 	CanEditLineItems   bool
+	// CanReviseLines opens "Change lines" (size, quantity, add, remove, with
+	// repricing): wholesale orders not yet packed or invoiced. ReviseBlocker
+	// says why not, shown only on wholesale orders, where staff would look
+	// for the link.
+	CanReviseLines bool
+	ReviseBlocker  string
 	// AccountPastDue flags a customer with invoices past terms — staff hold
 	// new fulfillment for the account until the balance clears.
 	AccountPastDue bool
@@ -996,7 +1002,21 @@ templ orderDangerZone(props OrderShowProps) {
 
 templ orderLineItemsTable(props OrderShowProps) {
 	<div>
-		<h2 class="text-sm font-semibold text-rr-heading">Line items</h2>
+		<div class="flex items-baseline justify-between gap-4">
+			<h2 class="text-sm font-semibold text-rr-heading">Line items</h2>
+			if props.CanReviseLines {
+				<a
+					href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s/lines", props.Order.ID)) }
+					class="inline-flex items-center rounded-sm bg-rr-surface px-2.5 py-1 text-xs font-semibold text-rr-heading border border-rr-border hover:bg-rr-raised"
+				>Change lines</a>
+			}
+		</div>
+		if !props.CanReviseLines && props.ReviseBlocker != "" && props.Order.Channel == domain.OrderChannelWholesale {
+			<p class="mt-1 text-xs text-rr-muted">Lines can't be changed here: { props.ReviseBlocker }</p>
+		}
+		if props.CanReviseLines {
+			<p class="mt-1 text-xs text-rr-muted">Change sizes, quantities or coffees before this order is packed or invoiced. The customer is emailed only if you choose to.</p>
+		}
 		if len(props.LineItems) == 0 {
 			<p class="mt-2 text-sm text-rr-muted">No line items.</p>
 		} else {

@@ -14,7 +14,7 @@ import (
 func renderPromoStrip(t *testing.T, banners ...domain.PromoBanner) string {
 	t.Helper()
 	var buf bytes.Buffer
-	require.NoError(t, promoStrip(banners).Render(context.Background(), &buf))
+	require.NoError(t, promoStrip(banners, nil).Render(context.Background(), &buf))
 	return buf.String()
 }
 

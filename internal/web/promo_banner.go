@@ -1,11 +1,16 @@
 package web
 
 import (
+	"context"
+	"errors"
+	"math"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/platform/logging"
@@ -40,6 +45,65 @@ func (d *Deps) withPromoBanners(next http.Handler) http.Handler {
 			}
 			return banners
 		})
-		next.ServeHTTP(w, r.WithContext(layouts.WithPromoBanners(ctx, load)))
+		applied := sync.OnceValue(func() *layouts.AppliedOffer {
+			if customer != nil && customer.AccountType == domain.AccountTypeWholesale {
+				return nil // wholesale gets no strip at all
+			}
+			var offer *layouts.AppliedOffer
+			err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
+				var txErr error
+				offer, txErr = d.appliedOffer(ctx, tx, pendingPromo(r), customer)
+				return txErr
+			})
+			if err != nil {
+				logging.FromContext(ctx).WarnContext(ctx, "storefront applied offer", "error", err)
+				return nil
+			}
+			return offer
+		})
+		ctx = layouts.WithPromoBanners(ctx, load)
+		ctx = layouts.WithAppliedOffer(ctx, applied)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// appliedOffer is the strip's "Code X applied." line for the code a promo
+// link left, when checkout would take it from this shopper: checked against
+// every rule checkout uses, on the kind of order the code is for. nil for no
+// code, or one checkout refuses. A members-only code still shows to a
+// signed-out visitor: the member email links it, and membership is checked at
+// the pay step (the spec's rule). The minimum order is left to checkout, as
+// it depends on a cart the visitor hasn't filled yet.
+func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, code string, customer *domain.Customer) (*layouts.AppliedOffer, error) {
+	if code == "" || d.CheckoutService == nil {
+		return nil, nil
+	}
+	found, _, err := d.CheckoutService.CouponDiscount(ctx, tx, code)
+	if err != nil || found == nil {
+		return nil, err
+	}
+	use := app.CouponUse{SubscriptionSignup: found.AppliesTo == domain.DiscountAppliesToSubscriptionSignup}
+	if customer != nil {
+		use.CustomerID = &customer.ID
+		use.SignedInCustomerID = &customer.ID
+	}
+	discount, coupon, err := d.CheckoutService.ApplyCoupon(ctx, tx, code, math.MaxInt32, use)
+	switch {
+	case errors.Is(err, app.ErrCouponSignInRequired):
+		// Every rule before the sign-in check passed; the rest wait for the
+		// pay step, where the member signs in.
+		discount = found
+	case isCouponRefusal(err):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	offer := &layouts.AppliedOffer{Code: code, Discount: *discount, Loc: d.MerchantTZ}
+	// A referral code never asks for sign-in, so coupon is set here.
+	if discount.IsReferral && coupon != nil && coupon.CustomerID != nil && d.CustomerService != nil {
+		if referrer, err := d.CustomerService.GetCustomer(ctx, tx, *coupon.CustomerID); err == nil {
+			offer.Referrer = strings.TrimSpace(referrer.FirstName)
+		}
+	}
+	return offer, nil
 }

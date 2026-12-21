@@ -608,18 +608,28 @@ type CouponUse struct {
 // CouponAppliesTo is the kind of order a code's discount works on, without
 // checking any other rule. found is false for a code that does not exist.
 func (s *CheckoutService) CouponAppliesTo(ctx context.Context, tx pgx.Tx, code string) (kind domain.DiscountAppliesTo, found bool, err error) {
+	discount, _, err := s.CouponDiscount(ctx, tx, code)
+	if err != nil || discount == nil {
+		return "", false, err
+	}
+	return discount.AppliesTo, true, nil
+}
+
+// CouponDiscount is a code's discount and code row, without checking any
+// rule; nil for a code that does not exist.
+func (s *CheckoutService) CouponDiscount(ctx context.Context, tx pgx.Tx, code string) (*domain.Discount, *domain.CouponCode, error) {
 	coupon, err := s.discounts.GetCouponCodeByCode(ctx, tx, strings.TrimSpace(code))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", false, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("get coupon code: %w", err)
+		return nil, nil, fmt.Errorf("get coupon code: %w", err)
 	}
 	discount, err := s.discounts.GetByID(ctx, tx, coupon.DiscountID)
 	if err != nil {
-		return "", false, fmt.Errorf("get discount: %w", err)
+		return nil, nil, fmt.Errorf("get discount: %w", err)
 	}
-	return discount.AppliesTo, true, nil
+	return discount, coupon, nil
 }
 
 // ApplyCoupon looks a coupon code up and checks it against every rule —

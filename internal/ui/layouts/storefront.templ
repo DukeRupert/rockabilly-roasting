@@ -322,7 +322,7 @@ templ storefrontDocument(props StorefrontProps) {
 				each swap and history restore.
 			-->
 			<div id="promo-strip" class={ templ.KV("hidden", props.HidePromoStrip) }>
-				@promoStrip(promoBanners(ctx))
+				@promoStrip(promoBanners(ctx), appliedOffer(ctx))
 			</div>
 			@promoStripSync()
 			<!-- Header -->
@@ -805,10 +805,18 @@ templ promoStripSync() {
 	</script>
 }
 
-templ promoStrip(banners []domain.PromoBanner) {
-	if len(banners) > 0 {
+// applied is the shopper's own code, which checkout would take: its line
+// leads, as plain text (there is nothing to tap, the code is already held),
+// and stands in for staff's line for the same discount.
+templ promoStrip(all []domain.PromoBanner, applied *AppliedOffer) {
+	{{ banners := stripBanners(all, applied) }}
+	{{ appliedLine := appliedOfferLine(applied) }}
+	if len(banners) > 0 || appliedLine != "" {
 		<aside aria-label="Current offers" class="bg-candle text-ink border-b-2 border-ink">
 			<ul class="mx-auto max-w-screen-2xl px-4 py-2 sm:px-6 lg:px-8 flex flex-col items-center gap-y-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-10 text-center font-oswald text-sm font-semibold">
+				if appliedLine != "" {
+					<li data-applied-offer>{ appliedLine }</li>
+				}
 				for _, b := range banners {
 					<li>
 						// data-promo-code: the checkout page applies the code in

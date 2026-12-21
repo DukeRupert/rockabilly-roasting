@@ -126,11 +126,12 @@ func TestGrindPageWithoutACode(t *testing.T) {
 	// Blends say Blend, never their first country.
 	assert.Regexp(t, regexp.MustCompile(`(?s)>Blend</p>\s*<p[^>]*>Bike Blend</p>`), page)
 
-	// Held until approved: proof, the promise, the signed line, the heads-up
-	// email claim.
-	for _, held := range []string{"From the regulars", "14 days", "on us", "I roast it", "We email you a few days"} {
+	// Held until approved: proof, the promise, the signed line.
+	for _, held := range []string{"From the regulars", "14 days", "on us", "I roast it"} {
 		assert.NotContains(t, page, held)
 	}
+	// True since the renewal heads-up email shipped.
+	assert.Contains(t, page, "We email you a few days before each one")
 
 	// Cost table read from the figures, and the size line only when true.
 	assert.Contains(t, page, "$6 an order, free at $50 or more")

@@ -188,10 +188,10 @@ type grindQA struct{ Q, A string }
 // grindFAQ is "Questions people ask first". Every claim is one the shop
 // does today: six skips is domain.SubscriptionMaxSkipIntervals, and the
 // discount and the cadences are read from the live plans, so a plan change
-// in admin can't leave the answers saying something else. Two of the spec's
-// lines wait: "We email you a few days before each one" (the renewal
-// heads-up exists now, but the line hasn't been switched on) and "What if I
-// don't like it?" (the promise isn't approved).
+// in admin can't leave the answers saying something else, and "We email you
+// a few days before each one" is the renewal heads-up (app.HeadsUpLead).
+// One of the spec's lines waits: "What if I don't like it?" (the promise
+// isn't approved).
 func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
 	members := ""
 	if pct > 0 {
@@ -204,7 +204,7 @@ func grindFAQ(pct int, plans []domain.SubscriptionPlan) []grindQA {
 		{"How often does it ship?", grindCadenceAnswer(plans)},
 		{"Can I switch coffees?", "Yes. Add a different coffee to your next shipment from your account, and drop the old one if you like."},
 		{"How fresh is it?", "Every bag is roasted to order. We roast and ship within 1 to 3 business days, and delivery usually takes 2 to 5 business days after that."},
-		{"When am I charged?", "When you sign up, for your first bag. After that, on each delivery date. Your account always shows the next date and the amount."},
+		{"When am I charged?", "When you sign up, for your first bag. After that, on each delivery date. We email you a few days before each one, and your account always shows the next date and the amount."},
 		{"Do you grind it?", "If you want. Choose whole bean if you have a grinder, or have us grind it for drip, French press or espresso."},
 		{"Can I send it to someone else?", "Yes. Put their address in as the shipping address."},
 	}

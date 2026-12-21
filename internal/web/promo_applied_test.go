@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -142,6 +143,78 @@ func TestAppliedOffer(t *testing.T) {
 		offer, err = d.appliedOffer(ctx, tx, &gone, "", nil)
 		require.NoError(t, err)
 		assert.Nil(t, offer, "a cart cookie for a cart that is gone")
+	})
+
+	// cartWithCode is a cart holding code on disc, with qty bags at $18.
+	cartWithCode := func(t *testing.T, tx pgx.Tx, disc *domain.Discount, qty int) (uuid.UUID, string) {
+		t.Helper()
+		coupon := testutil.CreateCouponCode(t, tx, disc.ID)
+		cart, err := d.CartService.GetOrCreateCart(ctx, tx, nil)
+		require.NoError(t, err)
+		if qty > 0 {
+			variant := testutil.CreateVariant(t, tx, testutil.CreateProduct(t, tx).ID)
+			testutil.SetBasePriceForVariant(t, tx, variant.ID, 1800, "USD")
+			_, err = d.CartService.AddItem(ctx, tx, cart.ID, variant.ID, qty)
+			require.NoError(t, err)
+		}
+		_, err = d.OrderService.UpdateCartDiscount(ctx, tx, cart.ID, &disc.ID, &coupon.ID)
+		require.NoError(t, err)
+		return cart.ID, coupon.Code
+	}
+
+	t.Run("a cart with no code: no line from it, and the link's code still shows", func(t *testing.T) {
+		// The common case: most shoppers with a cart hold no code.
+		tx := testutil.NewTestTx(t, testPool)
+		cart, err := d.CartService.GetOrCreateCart(ctx, tx, nil)
+		require.NoError(t, err)
+
+		offer, err := d.appliedOffer(ctx, tx, &cart.ID, "", nil)
+		require.NoError(t, err)
+		assert.Nil(t, offer)
+
+		link := testutil.CreateCouponCode(t, tx,
+			testutil.CreateDiscount(t, tx, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime)).ID).Code
+		offer, err = d.appliedOffer(ctx, tx, &cart.ID, link, nil)
+		require.NoError(t, err)
+		require.NotNil(t, offer)
+		assert.Equal(t, link, offer.Code)
+	})
+
+	t.Run("a cart below its code's minimum is not told the code is applied", func(t *testing.T) {
+		// Checkout prices the cart without the discount there, so the strip
+		// must not claim it.
+		tx := testutil.NewTestTx(t, testPool)
+		disc := testutil.CreateDiscount(t, tx, testutil.WithDiscountValue(20),
+			testutil.WithAppliesTo(domain.DiscountAppliesToOneTime), testutil.WithMinimumOrder(5000))
+
+		under, _ := cartWithCode(t, tx, disc, 2) // $36
+		offer, err := d.appliedOffer(ctx, tx, &under, "", nil)
+		require.NoError(t, err)
+		assert.Nil(t, offer, "$36 is under the $50 minimum")
+
+		over, code := cartWithCode(t, tx, disc, 3) // $54
+		offer, err = d.appliedOffer(ctx, tx, &over, "", nil)
+		require.NoError(t, err)
+		require.NotNil(t, offer, "$54 meets it")
+		assert.Equal(t, code, offer.Code)
+	})
+
+	t.Run("who is signed in decides whether the cart's code shows", func(t *testing.T) {
+		member := committedMember(t)
+		tx := testutil.NewTestTx(t, testPool)
+		disc := testutil.CreateDiscount(t, tx, testutil.WithDiscountValue(20),
+			testutil.WithAppliesTo(domain.DiscountAppliesToOneTime),
+			testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
+		cartID, code := cartWithCode(t, tx, disc, 1)
+
+		offer, err := d.appliedOffer(ctx, tx, &cartID, "", member)
+		require.NoError(t, err)
+		require.NotNil(t, offer, "a signed-in member")
+		assert.Equal(t, code, offer.Code)
+
+		offer, err = d.appliedOffer(ctx, tx, &cartID, "", testutil.CreateCustomer(t, tx))
+		require.NoError(t, err)
+		assert.Nil(t, offer, "signed in, not a member")
 	})
 
 	t.Run("a referral code names the member who sent it, and not to themselves", func(t *testing.T) {

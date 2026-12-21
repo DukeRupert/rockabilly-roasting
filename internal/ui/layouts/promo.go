@@ -79,6 +79,7 @@ func stripBanners(banners []domain.PromoBanner, o *AppliedOffer) []domain.PromoB
 //
 //	Code WELCOME50 applied. Half off your first Daily Grind order, up to $30 off. Ends 12/31.
 //	Kagen sent you. Half off your first Daily Grind order, up to $30 off. Code KAGEN-X7 applied.
+//	Code BIGBAG applied. 20% off your order of $50 or more.
 func appliedOfferLine(o *AppliedOffer) string {
 	if o == nil || o.Code == "" {
 		return ""
@@ -102,6 +103,9 @@ func appliedOfferLine(o *AppliedOffer) string {
 		scope = "one extra order"
 	default:
 		scope = "your order"
+	}
+	if d.MinimumOrderCents != nil && *d.MinimumOrderCents > 0 {
+		scope += " of " + dollars(*d.MinimumOrderCents) + " or more"
 	}
 	offer := amount + " " + scope
 	if d.Type == domain.DiscountTypePercentage && d.MaxDiscountCents != nil {

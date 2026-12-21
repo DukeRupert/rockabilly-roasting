@@ -70,6 +70,16 @@ func TestAppliedOfferLine(t *testing.T) {
 			appliedOfferLine(&AppliedOffer{Code: "TAKE5", Discount: d}))
 	})
 
+	t.Run("a minimum order is stated", func(t *testing.T) {
+		d := domain.Discount{Type: domain.DiscountTypePercentage, Value: 20, MinimumOrderCents: intPtr(5000),
+			AppliesTo: domain.DiscountAppliesToOneTime}
+		assert.Equal(t, "Code BIGBAG applied. 20% off your order of $50 or more.",
+			appliedOfferLine(&AppliedOffer{Code: "BIGBAG", Discount: d}))
+		d.MaxDiscountCents = intPtr(2500)
+		assert.Equal(t, "Code BIGBAG applied. 20% off your order of $50 or more, up to $25 off.",
+			appliedOfferLine(&AppliedOffer{Code: "BIGBAG", Discount: d}))
+	})
+
 	t.Run("no offer, no line", func(t *testing.T) {
 		assert.Empty(t, appliedOfferLine(nil))
 	})

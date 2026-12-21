@@ -77,8 +77,9 @@ func (d *Deps) withPromoBanners(next http.Handler) http.Handler {
 // every rule checkout uses, on the kind of order the code is for. nil for no
 // code, or one checkout refuses. A members-only code still shows to a
 // signed-out visitor: the member email links it, and membership is checked at
-// the pay step (the spec's rule). The minimum order is left to checkout, as
-// it depends on a cart the visitor hasn't filled yet.
+// the pay step (the spec's rule). A link's code is not held to its minimum
+// order, which depends on a cart the visitor hasn't filled yet; the line
+// states the minimum instead.
 func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, code string, customer *domain.Customer) (*layouts.AppliedOffer, error) {
 	if d.CheckoutService == nil {
 		return nil, nil
@@ -120,8 +121,10 @@ func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, c
 }
 
 // cartOffer is the code applied to the shopper's cart, if checkout would
-// still take it (the same check the checkout page makes on load); nil for no
-// cart, no code, or one that no longer works.
+// still take it: the same check the checkout page makes on load, against the
+// same subtotal, so a cart below the code's minimum order is not told the
+// code is applied while checkout takes nothing off. nil for no cart, no code,
+// or one that does not work on this cart.
 func (d *Deps) cartOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, customer *domain.Customer) (*layouts.AppliedOffer, error) {
 	if cartID == nil || d.CartService == nil {
 		return nil, nil
@@ -136,12 +139,20 @@ func (d *Deps) cartOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, cust
 	if cart.AppliedCouponCodeID == nil {
 		return nil, nil
 	}
+	items, err := d.CartService.ListItems(ctx, tx, cart.ID)
+	if err != nil {
+		return nil, err
+	}
+	subtotal := 0
+	for _, it := range items {
+		subtotal += it.UnitPrice * it.Quantity
+	}
 	var use app.CouponUse
 	if customer != nil {
 		use.CustomerID = &customer.ID
 		use.SignedInCustomerID = &customer.ID
 	}
-	discount, coupon, err := d.CheckoutService.CheckAppliedCoupon(ctx, tx, *cart.AppliedCouponCodeID, math.MaxInt32, use)
+	discount, coupon, err := d.CheckoutService.CheckAppliedCoupon(ctx, tx, *cart.AppliedCouponCodeID, subtotal, use)
 	switch {
 	case isCouponRefusal(err):
 		return nil, nil

@@ -281,3 +281,80 @@ func TestPromoStripAppliedFromCookie(t *testing.T) {
 	wholesale := &domain.Customer{AccountType: domain.AccountTypeWholesale}
 	assert.NotContains(t, render(wholesale, code), `aria-label="Current offers"`)
 }
+
+// GA4's offer_applied (source "link") follows the strip's rule: a promo link's
+// code counts only when the strip would say it is applied.
+func TestLinkOfferApplies(t *testing.T) {
+	d := newSubscribeDeps(t)
+	ctx := context.Background()
+
+	// committedCode commits a discount and its code, deleted after the test.
+	committedCode := func(t *testing.T, opts ...testutil.DiscountOption) string {
+		t.Helper()
+		tx, err := testPool.Begin(ctx)
+		require.NoError(t, err)
+		disc := testutil.CreateDiscount(t, tx, opts...)
+		code := testutil.CreateCouponCode(t, tx, disc.ID).Code
+		require.NoError(t, tx.Commit(ctx))
+		t.Cleanup(func() {
+			_, err := testPool.Exec(context.Background(), `DELETE FROM discounts WHERE id = $1`, disc.ID)
+			assert.NoError(t, err)
+		})
+		return strings.ToUpper(code)
+	}
+	req := func(customer *domain.Customer) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
+		if customer != nil {
+			r = r.WithContext(auth.WithCustomer(r.Context(), customer))
+		}
+		return r
+	}
+
+	live := committedCode(t, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime))
+	assert.True(t, d.linkOfferApplies(req(nil), live), "a live code")
+
+	assert.False(t, d.linkOfferApplies(req(nil), "NOTAREALCODE"), "a made-up code")
+
+	ended := committedCode(t, testutil.WithDiscountExpiry(time.Now().Add(-time.Hour)))
+	assert.False(t, d.linkOfferApplies(req(nil), ended), "an ended offer")
+
+	members := committedCode(t, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime),
+		testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
+	assert.True(t, d.linkOfferApplies(req(nil), members), "members-only, signed out: checked at the pay step")
+
+	wholesale := &domain.Customer{AccountType: domain.AccountTypeWholesale}
+	assert.False(t, d.linkOfferApplies(req(wholesale), live), "wholesale gets no retail offers")
+}
+
+// Through the real router: the link's code is kept for checkout either way,
+// and only a code that applies reaches the page's analytics.
+func TestPromoLinkOfferCookieThroughRouter(t *testing.T) {
+	// The whole router needs the audit gate's wiring; the offer check needs
+	// checkout's.
+	d := newAdminGateDeps()
+	sub := newSubscribeDeps(t)
+	d.CheckoutService, d.CustomerService, d.DiscountService = sub.CheckoutService, sub.CustomerService, sub.DiscountService
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	disc := testutil.CreateDiscount(t, tx, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime))
+	live := strings.ToUpper(testutil.CreateCouponCode(t, tx, disc.ID).Code)
+	require.NoError(t, tx.Commit(ctx))
+	t.Cleanup(func() {
+		_, err := testPool.Exec(context.Background(), `DELETE FROM discounts WHERE id = $1`, disc.ID)
+		assert.NoError(t, err)
+	})
+	router := NewRouter(d)
+	follow := func(code string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/catalog?code="+code, nil))
+		require.Equal(t, http.StatusFound, w.Code)
+		require.NotNil(t, promoCookie(w), "kept for checkout")
+		return w
+	}
+
+	c := offerLinkCookie(follow(live))
+	require.NotNil(t, c, "a live code is reported")
+	assert.Equal(t, live, c.Value)
+	assert.Nil(t, offerLinkCookie(follow("NOTAREALCODE")), "a made-up one is not")
+}

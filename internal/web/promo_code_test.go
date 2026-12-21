@@ -50,10 +50,13 @@ func withPending(r *http.Request, code string) *http.Request {
 
 func TestCapturePromoParam(t *testing.T) {
 	reached := false
+	// Every well-formed code counts as applying here; which codes do is
+	// TestLinkOfferApplies.
+	applies := func(*http.Request, string) bool { return true }
 	h := capturePromoParam(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reached = true
 		w.WriteHeader(http.StatusOK)
-	}))
+	}), func(r *http.Request, code string) bool { return applies(r, code) })
 	serve := func(method, target string) *httptest.ResponseRecorder {
 		reached = false
 		w := httptest.NewRecorder()
@@ -102,6 +105,15 @@ func TestCapturePromoParam(t *testing.T) {
 		assert.Equal(t, offerLinkCookieMaxAge, c.MaxAge)
 		assert.Nil(t, offerLinkCookie(serve(http.MethodGet, "/?promo="+url.QueryEscape("<script>"))),
 			"nothing that isn't a code reaches script")
+	})
+
+	t.Run("a code that would not apply is kept for checkout but not reported as applied", func(t *testing.T) {
+		applies = func(*http.Request, string) bool { return false }
+		defer func() { applies = func(*http.Request, string) bool { return true } }()
+		w := serve(http.MethodGet, "/subscriptions?code=NOTAREALCODE")
+		require.Equal(t, http.StatusFound, w.Code)
+		require.NotNil(t, promoCookie(w), "checkout still gets to refuse it")
+		assert.Nil(t, offerLinkCookie(w), "GA4 hears nothing")
 	})
 
 	t.Run("a referral code's shape is a code, and so is a staff code with an underscore", func(t *testing.T) {

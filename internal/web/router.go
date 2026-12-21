@@ -889,8 +889,10 @@ func NewRouter(deps *Deps) http.Handler {
 	handler = boostedPages(handler)               // boosted navigation gets its <title>; see boosted_page.go
 	handler = varyHXRequest(handler)              // partial vs full page; see vary.go
 	handler = deps.withPromoBanners(handler)      // reads the session, so inside it
+	// ?promo=CODE links; see promo_code.go. Inside the session too: whether a
+	// link's code counts as applied depends on who is signed in.
+	handler = capturePromoParam(handler, deps.linkOfferApplies)
 	handler = deps.optionalCustomerSession(handler)
-	handler = capturePromoParam(handler) // ?promo=CODE links; see promo_code.go
 	handler = crossOriginProtection(handler)
 	handler = maxBodySizeMiddleware(handler, 1<<20) // 1 MB limit, excludes /webhooks/
 	handler = ratelimit.GlobalLimit(deps.RateLimiter, ratelimit.GlobalIPLimit, ratelimit.GlobalWindow)(handler)

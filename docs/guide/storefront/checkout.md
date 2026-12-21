@@ -20,7 +20,7 @@ The checkout page loads your current cart and displays each item with its name, 
 
 On a wide screen the order summary sits beside the form throughout. On a phone it
 is a collapsed "Order summary" bar above the form showing the running total, with
-the coupon field just below it, always in view; tap the bar to expand the full
+a **Have a code?** link just below it, always in view; tap the bar to expand the full
 item list and totals.
 
 If the offer strip at the top of the page names a code that works on this order,
@@ -50,7 +50,7 @@ After you submit your address, the system saves it and either finds your existin
 
 ### Step 3: Apply a Coupon Code (Optional)
 
-If you have a coupon or discount code, you can enter it during checkout. The system validates the code and shows you the discount details if it is accepted.
+Most of our offers apply on their own when you follow the link. You'll see the discount as its own line before you pay. If you have a code to type in, tap **Have a code?** in the order summary, type it and press **Apply**. The system validates the code and shows you the discount details if it is accepted.
 
 **What can go wrong with coupon codes:**
 

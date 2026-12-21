@@ -11,6 +11,31 @@ Gap survey of the code done 2026-12-10. It ran against a branch based on
 against origin/main at 3e330157. Recheck each item against current main
 before starting it.
 
+## Status, 2026-12-21
+
+Items 1 to 9 shipped in **v1.143.0** (2026-12-11, PRs #111 to #122) and the
+Our Story page in **v1.144.0** (#123). Boxes below were rechecked against
+origin/main at 93490457 on 2026-12-21. What is left:
+
+- **Ours, unblocked:** item 10 (warm-email rehearsal); /shipping "Your
+  first Daily Grind order ships free." (see the WELCOME50 date below);
+  the privacy page's "heads-up a few days before each Daily Grind
+  delivery" line, true now, though the rest of that privacy change waits
+  for item 9
+- **Built 2026-12-21, branch `feat/offer-applied-lines`:** the promo
+  strip's "Code X applied." line, "Have a code?" on /checkout, and "We
+  email you a few days before each one" on the FAQ and the pay step
+- **Waiting on Jerrod:** a /shipping meta description under 160 characters
+- **Waiting on Kagen:** the referral reward rule (item 8; don't build it
+  until he approves); his own words and full name for Our Story; the
+  promise line, approved quotes, cold offer line, transit days
+- **Waiting on funding:** which ad platforms run in January (probably Meta
+  first), then the pixel ID and API token for the tags, the server-side
+  events and the privacy page, which ship in one release
+- **Dates:** GIFT20 ended 2026-12-21. WELCOME50 ends 2026-12-31 and the
+  terms page says so; if it should run into the January ads, extend it in
+  admin and change the terms wording in the same release
+
 ## Decided 2026-12-11
 
 - **"Roasted to order" wins.** It replaces "roasted daily" (client-answers
@@ -49,28 +74,34 @@ before starting it.
 - [x] #90 (2026-12-04): trailing-slash 301 (SEO step 5), sitemap lastmod on
       every URL with no priority or changefreq (step 7). Step 6, the www
       redirect, is done in the server's Caddy config
-- [ ] PR #44 `feat/storefront-mobile-purchase-path`: phone buy bar. Rebase
-      (three months stale) and relabel to the spec's buy-bar labels
-- [ ] `feat/seasonal-while-supplies-last`: uncommitted `is-seasonal` change
+- [x] PR #44 `feat/storefront-mobile-purchase-path`: landed inside #116
+      (item 6), which replaced its buy bar with the spec's
+- [x] `feat/seasonal-while-supplies-last`: merged as #126
 
 ## Conflicts with what the client already told us
 
 - [x] **"Roasted to order" vs "Roasted daily."** Decided 2026-12-11:
       roasted to order. Revert item 9's "roasted daily" wording
 - [x] **Phone number.** Decided 2026-12-11: #95 is right, 509-492-0668. The spec's 509-585-2320 is wrong; don't copy it
-- [ ] **"48 hours" vs "1 to 3 business days."** The spec bans "48 hours"
-      (SEO step 18). It is live on the product trust line, the cart small print
-      and the order confirmation page
+- [x] **"48 hours" vs "1 to 3 business days."** The spec bans "48 hours"
+      (SEO step 18). Gone from the product trust line, the cart small print
+      and the order confirmation page (item 1); `ad_launch_facts_test.go`
+      keeps it out. The wholesale page's "48 hours for anything over 300 lb"
+      is a lead time, not a ship time, and stays
 - [ ] **"Fresh Weekly" / roast date.** The client said the roast date is
       stamped on every bag (item 10), so the home H2 is "Fresh isn't a
-      slogan. It's a date."
-- [ ] **Promo strip.** The spec wants fixed "Code X applied." lines tied to
+      slogan. It's a date." The "Fresh Weekly" stamp is gone (item 1); the
+      H2 comes with the Phase 2 home rebuild
+- [x] **Promo strip.** The spec wants fixed "Code X applied." lines tied to
       the visitor's code. Today staff write the banner text per discount and
-      everyone eligible sees it. Plan: keep the staff text for visitors with
-      no code, and show the spec's "applied" line once the cookie holds one
-- [ ] **`?code=`.** The member email will link `/catalog?code=GIFT20`. Accept
-      `?code=` as an alias of `?promo=` on storefront GET routes only, never
-      on the OAuth callback paths
+      everyone eligible sees it. Plan (decided 2026-12-11): keep the staff
+      text for visitors with no code, and show the spec's "applied" line once
+      the cookie holds one. Built 2026-12-21: the line comes from the
+      discount (amount, order kind, cap, end date), the cart's own code
+      first, then the link's; only for a code checkout would take
+- [x] **`?code=`.** The member email links `/catalog?code=GIFT20`, so
+      `?code=` is an alias of `?promo=` on storefront GET routes only, never
+      on the OAuth callback paths. Built in item 9
 
 ## Spec blanks the client has already answered (client-answers-2026-12)
 
@@ -120,50 +151,53 @@ banned phrase comes back.
       sentence. Referral wording waits for the rule change (item 8)
 - [x] Sitemap lastmod moved for every page whose words changed
 - [ ] /shipping "Your first Daily Grind order ships free." Only true while
-      WELCOME50 and the referral offer have "Also ships free" in production
-      (client-answers TODO, unchecked). Confirm in admin, then add it,
-      ideally read from the discount
+      WELCOME50 and the referral offer have "Also ships free" in production.
+      Confirmed in prod admin 2026-12-11; still to add, read from the
+      discount so it goes away when WELCOME50 ends (2026-12-31)
 - [ ] /shipping meta: the spec's version is 183 characters and puts back
       "1 to 3 business days", which Jerrod's Dec 3 trim dropped. Ask Jerrod
-      for a trim under 160
+      for a trim under 160. Still the Dec 3 copy as of 2026-12-21
 - [ ] **Privacy: moved to item 9.** Every change the spec asks for describes
       something not built yet: Meta, TikTok and Pinterest tags, the hashed
       email (Option B), and the first-bag and renewal heads-up emails.
       Publishing it now would make the page untrue. Ship it in the same
       release as the first tag or server-side event, before it goes on
 
-### 2. Structured data and crawl hygiene
-- [ ] Organization block with `@id` on every page; CafeOrCoffeeShop on home
+### 2. Structured data and crawl hygiene (#112)
+- [x] Organization block with `@id` on every page; CafeOrCoffeeShop on home
       and About only
-- [ ] Delete the unconditional $0 and $6 US shipping rates
-- [ ] Product: one Offer per size with SKU, category, roast and origin
-- [ ] `Vary: HX-Request` on every handler that branches on `IsHTMX`
-- [ ] /catalog description (still "Browse our collection of products")
-- [ ] og:image per page from `5 Share images/`, as an absolute URL
+- [x] Delete the unconditional $0 and $6 US shipping rates
+- [x] Product: one Offer per size with SKU, category, roast and origin
+- [x] `Vary: HX-Request` on every handler that branches on `IsHTMX`
+- [x] /catalog description (was "Browse our collection of products")
+- [x] og:image per page from `5 Share images/`, as an absolute URL
       (today it's relative, `/static/rockabilly-logo.png`); replace favicons
-- [ ] Product main image: alt sentence, width, height, fetchpriority
+- [x] Product main image: alt sentence, width, height, fetchpriority
 
-### 3. DECAF and ESPRESSO ONLY tags
-- [ ] Add an `is-espresso-only` attribute (decaf already has `is-decaf`)
-- [ ] One stamp component on catalog card, Daily Grind card, home, quiz
+### 3. DECAF and ESPRESSO ONLY tags (#113)
+- [x] Espresso-only, derived from brew-methods == ["espresso"] instead of
+      a new attribute. Prod tags decaf `is-decaf` and seasonal
+      `is-seasonal`; the storefront now reads those
+- [x] One stamp component on catalog card, Daily Grind card, home, quiz
       result, lighter/darker cards, cart line and product page
-- [ ] Catalog card: real size (Rev It Up shows "12oz" today, hardcoded)
+- [x] Catalog card: real size (Rev It Up showed a hardcoded "12oz")
 
-### 4. Quiz decaf fix
-- [ ] Q4 "How do you take your coffee?" with the decaf answer
-- [ ] Fifth result, The Sleeper, to Cascadia
-- [ ] Cruiser to Bike Blend by name; the `anyCard` fallback never picks decaf
+### 4. Quiz decaf fix (#114)
+- [x] Q4 "How do you take your coffee?" with the decaf answer
+- [x] Fifth result, The Sleeper, to Cascadia
+- [x] Cruiser to Bike Blend by name; the `anyCard` fallback never picks decaf
 
-### 5. The Daily Grind page (`/subscriptions`), the biggest item
-- [ ] Rebuild to the seven screens: hero still (WebP plus JPG, preloaded,
+### 5. The Daily Grind page (`/subscriptions`), the biggest item (#115)
+- [x] Rebuild to the seven screens: hero still (WebP plus JPG, preloaded,
       fixed box), optional hero video layer with pause button, three starter
       cards, green-bean film, proof (hidden under two quotes), cost table,
       FAQ in HTML, "Five more" cards
-- [ ] Hide the promo strip on this page; offer line in the hero when a code
+- [x] Hide the promo strip on this page; offer line in the hero when a code
       applies
-- [ ] Video files go to R2, not the repo: the film is 15 to 19 MB per file
-- [ ] FAQ claims to check before publishing: "skip up to six", the six
-      cadences, and "we email you a few days before" (false until item 7)
+- [x] Video files go to R2, not the repo: the film is 15 to 19 MB per file
+- [x] FAQ claims to check before publishing: "skip up to six" and the six
+      cadences are read from the code and the live plans. "We email you a
+      few days before" switched on 2026-12-21
 
 ### 6. Product page and the subscribe step
 - [x] Buy bar (replaces PR #44's) with the spec's labels and price; no grind
@@ -177,17 +211,16 @@ banned phrase comes back.
       Up has no question until "white coffee" is approved
 - [x] Subscribe pay step: "Have a code?" link, "Then $X plus shipping every
       [cadence], starting [date]", button "Start my Daily Grind". Held: wallet
-      buttons first (are Apple/Google Pay live?), the promise line, and "We'll
-      email you a few days before each one"
-- [ ] The same "Have a code?" rule on /checkout
+      buttons first (are Apple/Google Pay live?) and the promise line. "We'll
+      email you a few days before each one" switched on 2026-12-21
+- [x] The same "Have a code?" rule on /checkout (2026-12-21)
 
 ### 7. Emails and confirmation
 - [x] Renewal heads-up, three days before each renewal: a daily sweep at the
       notification send hour, one email per customer and renewal time,
       marked per renewal date (`subscriptions.heads_up_for`, migration 105).
-      Skip / Swap / Pause are plain links to the account page. This makes
-      the held "We'll email you a few days before each one" line true once
-      it ships; that copy is still to be switched on
+      Skip / Swap / Pause are plain links to the account page. The "We'll
+      email you a few days before each one" lines are on since 2026-12-21
 - [x] First-delivery email: queued on delivery and five days after
       shipping, sent once (`orders.first_delivery_emailed_at`); signup
       orders only; the brew line comes from the coffee's brew methods
@@ -231,6 +264,10 @@ banned phrase comes back.
       event id (Option B). Biggest tracking item; needs per-platform API keys
 
 ### 10. Warm-email rehearsal (SEO step 51)
+- [ ] Fresh-visitor link check with curl (a signed-in browser hides what a
+      stranger sees): every link the warm emails carry, with and without
+      `?code=`, lands where it should and shows the right offer
+- [ ] A checklist for UC to run the same rehearsal from their side
 
 ## Phase 2: after launch
 

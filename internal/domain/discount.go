@@ -146,8 +146,11 @@ const MaxBannerTextLen = 120
 // PromoBanner is one line of the storefront's offer strip: staff's copy for a
 // live discount, and where it leads.
 type PromoBanner struct {
-	Text string
-	Href string
+	// DiscountID lets the strip drop this line when the shopper's own code
+	// is for the same discount and gets the "Code X applied." line instead.
+	DiscountID uuid.UUID
+	Text       string
+	Href       string
 	// CheckoutCode is the code when cart checkout takes it, empty otherwise
 	// (a signup code, the referral offer). The checkout page applies it in
 	// place when the line is tapped, rather than following Href away from

@@ -1021,6 +1021,12 @@
                   Then {formatCents(r.amount)} plus shipping {r.every}, starting {r.starts}.
                 </p>
               {/each}
+              {#if totals.renewals?.length}
+                <!-- The renewal heads-up email (app.HeadsUpLead days ahead). -->
+                <p class="font-oswald text-ink text-sm" style="letter-spacing:0.04em;">
+                  We'll email you a few days before each one.
+                </p>
+              {/if}
               <p class="font-oswald text-chrome-deep text-xs pt-1" style="letter-spacing:0.04em;">
                 Pause, skip or cancel anytime from your account.
               </p>

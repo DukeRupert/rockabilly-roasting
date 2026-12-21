@@ -120,6 +120,7 @@ func (s *DiscountService) StorefrontBanners(ctx context.Context, tx pgx.Tx, cust
 		}
 		if show {
 			out = append(out, domain.PromoBanner{
+				DiscountID:   d.ID,
 				Text:         d.BannerText,
 				Href:         bannerHref(d, bd.PromoCode),
 				CheckoutCode: bannerCheckoutCode(d, bd.PromoCode),

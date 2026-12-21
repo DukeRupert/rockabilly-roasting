@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,7 +27,7 @@ func TestAppliedOffer(t *testing.T) {
 
 	t.Run("no code, no line", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, testPool)
-		offer, err := d.appliedOffer(ctx, tx, "", nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, "", nil)
 		require.NoError(t, err)
 		assert.Nil(t, offer)
 	})
@@ -34,7 +35,7 @@ func TestAppliedOffer(t *testing.T) {
 	t.Run("a welcome code is applied for a newcomer", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, testPool)
 		code := grindWelcomeCode(t, tx)
-		offer, err := d.appliedOffer(ctx, tx, code, nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, code, nil)
 		require.NoError(t, err)
 		require.NotNil(t, offer)
 		assert.Equal(t, code, offer.Code)
@@ -44,7 +45,7 @@ func TestAppliedOffer(t *testing.T) {
 	t.Run("but not for a member, who can't use it", func(t *testing.T) {
 		member := committedMember(t)
 		tx := testutil.NewTestTx(t, testPool)
-		offer, err := d.appliedOffer(ctx, tx, grindWelcomeCode(t, tx), member)
+		offer, err := d.appliedOffer(ctx, tx, nil, grindWelcomeCode(t, tx), member)
 		require.NoError(t, err)
 		assert.Nil(t, offer)
 	})
@@ -54,7 +55,7 @@ func TestAppliedOffer(t *testing.T) {
 		disc := testutil.CreateDiscount(t, tx, testutil.WithDiscountValue(20),
 			testutil.WithAppliesTo(domain.DiscountAppliesToOneTime))
 		code := testutil.CreateCouponCode(t, tx, disc.ID).Code
-		offer, err := d.appliedOffer(ctx, tx, code, nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, code, nil)
 		require.NoError(t, err)
 		require.NotNil(t, offer)
 	})
@@ -67,13 +68,13 @@ func TestAppliedOffer(t *testing.T) {
 			testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
 		code := testutil.CreateCouponCode(t, tx, disc.ID).Code
 
-		offer, err := d.appliedOffer(ctx, tx, code, nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, code, nil)
 		require.NoError(t, err)
 		require.NotNil(t, offer, "signed out")
 		assert.Equal(t, disc.ID, offer.Discount.ID)
 
 		stranger := testutil.CreateCustomer(t, tx)
-		offer, err = d.appliedOffer(ctx, tx, code, stranger)
+		offer, err = d.appliedOffer(ctx, tx, nil, code, stranger)
 		require.NoError(t, err)
 		assert.Nil(t, offer, "signed in, not a member")
 	})
@@ -82,26 +83,65 @@ func TestAppliedOffer(t *testing.T) {
 		tx := testutil.NewTestTx(t, testPool)
 		disc := testutil.CreateDiscount(t, tx, testutil.WithDiscountValue(20),
 			testutil.WithAppliesTo(domain.DiscountAppliesToOneTime), testutil.WithMinimumOrder(5000))
-		offer, err := d.appliedOffer(ctx, tx, testutil.CreateCouponCode(t, tx, disc.ID).Code, nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, testutil.CreateCouponCode(t, tx, disc.ID).Code, nil)
 		require.NoError(t, err)
 		assert.NotNil(t, offer)
 	})
 
 	t.Run("an unknown, inactive or expired code shows nothing", func(t *testing.T) {
 		tx := testutil.NewTestTx(t, testPool)
-		offer, err := d.appliedOffer(ctx, tx, "NOSUCHCODE", nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, "NOSUCHCODE", nil)
 		require.NoError(t, err)
 		assert.Nil(t, offer)
 
 		inactive := testutil.CreateDiscount(t, tx, testutil.WithDiscountActive(false))
-		offer, err = d.appliedOffer(ctx, tx, testutil.CreateCouponCode(t, tx, inactive.ID).Code, nil)
+		offer, err = d.appliedOffer(ctx, tx, nil, testutil.CreateCouponCode(t, tx, inactive.ID).Code, nil)
 		require.NoError(t, err)
 		assert.Nil(t, offer)
 
 		expired := testutil.CreateDiscount(t, tx, testutil.WithDiscountExpiry(time.Now().Add(-time.Hour)))
-		offer, err = d.appliedOffer(ctx, tx, testutil.CreateCouponCode(t, tx, expired.ID).Code, nil)
+		offer, err = d.appliedOffer(ctx, tx, nil, testutil.CreateCouponCode(t, tx, expired.ID).Code, nil)
 		require.NoError(t, err)
 		assert.Nil(t, offer)
+	})
+
+	t.Run("the cart's own code, once checkout has taken the link's", func(t *testing.T) {
+		tx := testutil.NewTestTx(t, testPool)
+		cartCode := func(value int, opts ...testutil.DiscountOption) (*uuid.UUID, string) {
+			disc := testutil.CreateDiscount(t, tx, append([]testutil.DiscountOption{testutil.WithDiscountValue(value),
+				testutil.WithAppliesTo(domain.DiscountAppliesToOneTime)}, opts...)...)
+			coupon := testutil.CreateCouponCode(t, tx, disc.ID)
+			cart, err := d.CartService.GetOrCreateCart(ctx, tx, nil)
+			require.NoError(t, err)
+			_, err = d.OrderService.UpdateCartDiscount(ctx, tx, cart.ID, &disc.ID, &coupon.ID)
+			require.NoError(t, err)
+			return &cart.ID, coupon.Code
+		}
+		cartID, held := cartCode(15)
+		other := testutil.CreateCouponCode(t, tx,
+			testutil.CreateDiscount(t, tx, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime)).ID).Code
+
+		offer, err := d.appliedOffer(ctx, tx, cartID, "", nil)
+		require.NoError(t, err)
+		require.NotNil(t, offer, "no link cookie left, the cart's code still shows")
+		assert.Equal(t, held, offer.Code)
+
+		offer, err = d.appliedOffer(ctx, tx, cartID, other, nil)
+		require.NoError(t, err)
+		require.NotNil(t, offer)
+		assert.Equal(t, held, offer.Code, "the cart's code is what checkout charges")
+
+		// A cart code that no longer works falls through to the link's.
+		deadCart, _ := cartCode(15, testutil.WithDiscountExpiry(time.Now().Add(-time.Hour)))
+		offer, err = d.appliedOffer(ctx, tx, deadCart, other, nil)
+		require.NoError(t, err)
+		require.NotNil(t, offer)
+		assert.Equal(t, other, offer.Code)
+
+		gone := uuid.New()
+		offer, err = d.appliedOffer(ctx, tx, &gone, "", nil)
+		require.NoError(t, err)
+		assert.Nil(t, offer, "a cart cookie for a cart that is gone")
 	})
 
 	t.Run("a referral code names the member who sent it, and not to themselves", func(t *testing.T) {
@@ -116,12 +156,12 @@ func TestAppliedOffer(t *testing.T) {
 			p.CustomerID = &referrer.ID
 		})
 
-		offer, err := d.appliedOffer(ctx, tx, coupon.Code, nil)
+		offer, err := d.appliedOffer(ctx, tx, nil, coupon.Code, nil)
 		require.NoError(t, err)
 		require.NotNil(t, offer)
 		assert.Equal(t, "Dana", offer.Referrer)
 
-		offer, err = d.appliedOffer(ctx, tx, coupon.Code, referrer)
+		offer, err = d.appliedOffer(ctx, tx, nil, coupon.Code, referrer)
 		require.NoError(t, err)
 		assert.Nil(t, offer, "a member's own code")
 	})

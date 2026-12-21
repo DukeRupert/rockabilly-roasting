@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/dukerupert/hiri/internal/app"
@@ -52,7 +53,7 @@ func (d *Deps) withPromoBanners(next http.Handler) http.Handler {
 			var offer *layouts.AppliedOffer
 			err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 				var txErr error
-				offer, txErr = d.appliedOffer(ctx, tx, pendingPromo(r), customer)
+				offer, txErr = d.appliedOffer(ctx, tx, getCartID(r), pendingPromo(r), customer)
 				return txErr
 			})
 			if err != nil {
@@ -67,15 +68,25 @@ func (d *Deps) withPromoBanners(next http.Handler) http.Handler {
 	})
 }
 
-// appliedOffer is the strip's "Code X applied." line for the code a promo
-// link left, when checkout would take it from this shopper: checked against
+// appliedOffer is the strip's "Code X applied." line. The cart's own code
+// comes first: once checkout takes a link's code it forgets the link (and a
+// cart code is what checkout charges), so without it the strip would go back
+// to inviting the shopper to use a code they already have. Otherwise the
+// code a promo link left, when checkout would take it from this shopper:
+// checked against
 // every rule checkout uses, on the kind of order the code is for. nil for no
 // code, or one checkout refuses. A members-only code still shows to a
 // signed-out visitor: the member email links it, and membership is checked at
 // the pay step (the spec's rule). The minimum order is left to checkout, as
 // it depends on a cart the visitor hasn't filled yet.
-func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, code string, customer *domain.Customer) (*layouts.AppliedOffer, error) {
-	if code == "" || d.CheckoutService == nil {
+func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, code string, customer *domain.Customer) (*layouts.AppliedOffer, error) {
+	if d.CheckoutService == nil {
+		return nil, nil
+	}
+	if offer, err := d.cartOffer(ctx, tx, cartID, customer); offer != nil || err != nil {
+		return offer, err
+	}
+	if code == "" {
 		return nil, nil
 	}
 	found, _, err := d.CheckoutService.CouponDiscount(ctx, tx, code)
@@ -106,4 +117,36 @@ func (d *Deps) appliedOffer(ctx context.Context, tx pgx.Tx, code string, custome
 		}
 	}
 	return offer, nil
+}
+
+// cartOffer is the code applied to the shopper's cart, if checkout would
+// still take it (the same check the checkout page makes on load); nil for no
+// cart, no code, or one that no longer works.
+func (d *Deps) cartOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, customer *domain.Customer) (*layouts.AppliedOffer, error) {
+	if cartID == nil || d.CartService == nil {
+		return nil, nil
+	}
+	cart, err := d.CartService.GetCart(ctx, tx, *cartID)
+	if errors.Is(err, app.ErrCartNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if cart.AppliedCouponCodeID == nil {
+		return nil, nil
+	}
+	var use app.CouponUse
+	if customer != nil {
+		use.CustomerID = &customer.ID
+		use.SignedInCustomerID = &customer.ID
+	}
+	discount, coupon, err := d.CheckoutService.CheckAppliedCoupon(ctx, tx, *cart.AppliedCouponCodeID, math.MaxInt32, use)
+	switch {
+	case isCouponRefusal(err):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	return &layouts.AppliedOffer{Code: coupon.Code, Discount: *discount, Loc: d.MerchantTZ}, nil
 }

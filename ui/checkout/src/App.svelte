@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { trackOffer, type OfferSource } from './lib/track';
   import {
     applyCoupon,
@@ -56,6 +57,12 @@
   // A members-only code tried by a guest: link to sign in (the cart survives).
   let couponSignInUrl = $state('');
   let couponBusy = $state(false);
+  // With no code applied, the code box folds behind "Have a code?" (the
+  // ads-launch spec). It opens by itself whenever there is something in it to
+  // see: a code being tried (a promo link's, a tapped offer line's) or the
+  // reason one didn't work.
+  let couponOpen = $state(false);
+  const couponBoxOpen = $derived(couponOpen || couponInput !== '' || couponError !== '');
   let pricingVersion = $state(0);
 
   // Mobile-only: the collapsed order summary above the steps. Collapsed by
@@ -206,6 +213,7 @@
       if (!code || !cart?.items.length || finalizing) return;
       e.preventDefault();
       e.stopPropagation();
+      couponOpen = true;
       revealCouponBox();
       if (appliedCoupon?.code === code) return;
       couponInput = code;
@@ -255,6 +263,14 @@
     }
   }
 
+  // openCoupon unfolds the code box from "Have a code?" and puts the cursor
+  // in this copy's input (the phone and desktop summaries each have one).
+  async function openCoupon(scope: string) {
+    couponOpen = true;
+    await tick();
+    document.getElementById(`${scope}-coupon-code`)?.focus();
+  }
+
   async function handleRemoveCoupon() {
     if (!cart || couponBusy) return;
     couponBusy = true;
@@ -262,6 +278,7 @@
     try {
       await removeCoupon(cart.cart_id);
       appliedCoupon = null;
+      couponOpen = false; // back to the folded link: no code, no box
       totals = null;
       pricingVersion += 1;
       refreshCart();
@@ -474,6 +491,13 @@
                   Remove
                 </button>
               </div>
+            {:else if !couponBoxOpen}
+              <button
+                type="button"
+                onclick={() => openCoupon(scope)}
+                class="font-oswald font-bold text-rust text-xs underline underline-offset-4 hover:text-ink transition-colors"
+                style="letter-spacing:0.06em;"
+              >Have a code?</button>
             {:else}
               <form onsubmit={handleApplyCoupon} class="flex gap-2">
                 <label for={`${scope}-coupon-code`} class="sr-only">Coupon code</label>

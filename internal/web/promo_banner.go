@@ -163,8 +163,10 @@ func (d *Deps) cartOffer(ctx context.Context, tx pgx.Tx, cartID *uuid.UUID, cust
 }
 
 // linkOfferApplies reports whether a promo link's code would show as applied
-// in the offer strip for the shopper in the session: the same rule, so GA4's
-// offer_applied and the strip never disagree. Best-effort: a failed lookup
+// in the offer strip for the shopper in the session: the same rule, cart
+// included, so GA4's offer_applied and the strip never disagree. A cart that
+// already holds another working code keeps it (checkout never offers the
+// link's), so the link's code is not reported then. Best-effort: a failed lookup
 // reports nothing, as an event lost beats one that is wrong.
 func (d *Deps) linkOfferApplies(r *http.Request, code string) bool {
 	if d.Pool == nil {
@@ -178,12 +180,12 @@ func (d *Deps) linkOfferApplies(r *http.Request, code string) bool {
 	var offer *layouts.AppliedOffer
 	err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
-		offer, txErr = d.appliedOffer(ctx, tx, nil, code, customer)
+		offer, txErr = d.appliedOffer(ctx, tx, getCartID(r), code, customer)
 		return txErr
 	})
 	if err != nil {
 		logging.FromContext(ctx).WarnContext(ctx, "promo link: offer check", "error", err)
 		return false
 	}
-	return offer != nil
+	return offer != nil && strings.EqualFold(offer.Code, code)
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/auth"
+	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/store/sqlcgen"
 	"github.com/dukerupert/hiri/internal/testutil"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
@@ -286,22 +287,7 @@ func TestPromoStripAppliedFromCookie(t *testing.T) {
 // code counts only when the strip would say it is applied.
 func TestLinkOfferApplies(t *testing.T) {
 	d := newSubscribeDeps(t)
-	ctx := context.Background()
 
-	// committedCode commits a discount and its code, deleted after the test.
-	committedCode := func(t *testing.T, opts ...testutil.DiscountOption) string {
-		t.Helper()
-		tx, err := testPool.Begin(ctx)
-		require.NoError(t, err)
-		disc := testutil.CreateDiscount(t, tx, opts...)
-		code := testutil.CreateCouponCode(t, tx, disc.ID).Code
-		require.NoError(t, tx.Commit(ctx))
-		t.Cleanup(func() {
-			_, err := testPool.Exec(context.Background(), `DELETE FROM discounts WHERE id = $1`, disc.ID)
-			assert.NoError(t, err)
-		})
-		return strings.ToUpper(code)
-	}
 	req := func(customer *domain.Customer) *http.Request {
 		r := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
 		if customer != nil {
@@ -322,8 +308,75 @@ func TestLinkOfferApplies(t *testing.T) {
 		testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
 	assert.True(t, d.linkOfferApplies(req(nil), members), "members-only, signed out: checked at the pay step")
 
+	stranger := committedCustomer(t)
+	assert.False(t, d.linkOfferApplies(req(stranger), members), "members-only, signed in as a non-member")
+
 	wholesale := &domain.Customer{AccountType: domain.AccountTypeWholesale}
 	assert.False(t, d.linkOfferApplies(req(wholesale), live), "wholesale gets no retail offers")
+
+	t.Run("a cart that holds another working code keeps it", func(t *testing.T) {
+		// Checkout shows the cart's code and never offers the link's, and the
+		// strip says the cart's: so the link's is not reported.
+		held := committedCode(t, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime))
+		cartID := committedCartWithCode(t, d, held)
+		r := req(nil)
+		r.AddCookie(&http.Cookie{Name: cartCookieName, Value: cartID.String()})
+		assert.False(t, d.linkOfferApplies(r, live), "another code than the cart's")
+		assert.True(t, d.linkOfferApplies(r, strings.ToLower(held)), "the cart's own code, in any capitals")
+	})
+}
+
+// committedCode commits a discount and its code, deleted after the test.
+func committedCode(t *testing.T, opts ...testutil.DiscountOption) string {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	disc := testutil.CreateDiscount(t, tx, opts...)
+	code := testutil.CreateCouponCode(t, tx, disc.ID).Code
+	require.NoError(t, tx.Commit(ctx))
+	t.Cleanup(func() {
+		_, err := testPool.Exec(context.Background(),
+			`UPDATE carts SET applied_coupon_code_id = NULL, applied_discount_id = NULL WHERE applied_discount_id = $1`, disc.ID)
+		assert.NoError(t, err)
+		_, err = testPool.Exec(context.Background(), `DELETE FROM discounts WHERE id = $1`, disc.ID)
+		assert.NoError(t, err)
+	})
+	return strings.ToUpper(code)
+}
+
+// committedCartWithCode commits an empty cart holding code.
+func committedCartWithCode(t *testing.T, d *Deps, code string) uuid.UUID {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer tx.Rollback(ctx) //nolint:errcheck
+	disc, coupon, err := d.CheckoutService.CouponDiscount(ctx, tx, code)
+	require.NoError(t, err)
+	require.NotNil(t, disc)
+	cart, err := d.CartService.GetOrCreateCart(ctx, tx, nil)
+	require.NoError(t, err)
+	_, err = d.OrderService.UpdateCartDiscount(ctx, tx, cart.ID, &disc.ID, &coupon.ID)
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit(ctx))
+	t.Cleanup(func() {
+		_, err := testPool.Exec(context.Background(), `DELETE FROM carts WHERE id = $1`, cart.ID)
+		assert.NoError(t, err)
+	})
+	return cart.ID
+}
+
+// committedCustomer commits a retail customer with no subscription.
+func committedCustomer(t *testing.T) *domain.Customer {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := testPool.Begin(ctx)
+	require.NoError(t, err)
+	defer tx.Rollback(ctx) //nolint:errcheck
+	c := testutil.CreateCustomer(t, tx)
+	require.NoError(t, tx.Commit(ctx))
+	return c
 }
 
 // Through the real router: the link's code is kept for checkout either way,
@@ -357,4 +410,27 @@ func TestPromoLinkOfferCookieThroughRouter(t *testing.T) {
 	require.NotNil(t, c, "a live code is reported")
 	assert.Equal(t, live, c.Value)
 	assert.Nil(t, offerLinkCookie(follow("NOTAREALCODE")), "a made-up one is not")
+
+	t.Run("the session is read first: a members-only link for a signed-in non-member", func(t *testing.T) {
+		// If the capture ran outside the session it would see a guest, and a
+		// guest's members-only code counts (membership is checked at pay).
+		members := committedCode(t, testutil.WithAppliesTo(domain.DiscountAppliesToOneTime),
+			testutil.WithEligibility(domain.DiscountEligibilitySubscribers))
+		customer := committedCustomer(t)
+		var raw string
+		require.NoError(t, store.Tx(ctx, testPool, func(tx pgx.Tx) error {
+			var err error
+			_, raw, err = d.AuthService.CreateCustomerSession(ctx, tx, customer.ID, customer.Email, "password", false, nil, nil)
+			return err
+		}))
+
+		assert.NotNil(t, offerLinkCookie(follow(members)), "signed out: reported")
+
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, "/catalog?code="+members, nil)
+		r.AddCookie(&http.Cookie{Name: customerCookieName, Value: raw})
+		router.ServeHTTP(w, r)
+		require.Equal(t, http.StatusFound, w.Code)
+		assert.Nil(t, offerLinkCookie(w), "signed in, not a member: not reported")
+	})
 }

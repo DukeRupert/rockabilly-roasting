@@ -248,7 +248,9 @@ banned phrase comes back.
       `offer_applied` with source `link` (a five-minute readable
       `rr_offer_link` cookie the page sends once) or `typed` (both Svelte
       checkouts, on the server's acceptance); `?code=` is an alias of
-      `?promo=` on storefront GETs
+      `?promo=` on storefront GETs. Since 2026-12-21 the `link` cookie is set
+      only when the offer strip would show the code as applied for that
+      shopper and cart, so a made-up or ended code sends nothing
 - [x] page_view on boosted navigation carried the previous page's title
       (htmx pushes the address before the swap); it now goes after settle.
       The first page_view of a load had no title at all (the script runs

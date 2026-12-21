@@ -42,7 +42,12 @@ func normalizePromo(raw string) string { return domain.NormalizePromoCode(raw) }
 // without it, so the address bar, shared links and analytics see the clean
 // URL. Only GETs on storefront pages: the admin, the APIs and webhooks never
 // take a promo link.
-func capturePromoParam(next http.Handler) http.Handler {
+//
+// Any well-formed code is kept for checkout, which refuses a bad one once
+// and forgets it. The analytics cookie (GA4's offer_applied, source "link")
+// is set only when applies says the code would work for this shopper, so a
+// made-up or ended code is never reported as applied.
+func capturePromoParam(next http.Handler, applies func(r *http.Request, code string) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if r.Method != http.MethodGet || (!q.Has(promoParam) && !q.Has(promoParamAlias)) || !promoLinkPath(r.URL.Path) {
@@ -63,13 +68,15 @@ func capturePromoParam(next http.Handler) http.Handler {
 				// Lax still sends it on the top-level navigation from an email.
 				SameSite: http.SameSiteLaxMode,
 			})
-			http.SetCookie(w, &http.Cookie{
-				Name:     offerLinkCookieName,
-				Value:    code,
-				Path:     "/",
-				MaxAge:   offerLinkCookieMaxAge,
-				SameSite: http.SameSiteLaxMode,
-			})
+			if applies(r, code) {
+				http.SetCookie(w, &http.Cookie{
+					Name:     offerLinkCookieName,
+					Value:    code,
+					Path:     "/",
+					MaxAge:   offerLinkCookieMaxAge,
+					SameSite: http.SameSiteLaxMode,
+				})
+			}
 		}
 		q.Del(promoParam)
 		q.Del(promoParamAlias)

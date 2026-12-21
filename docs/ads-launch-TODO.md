@@ -17,11 +17,14 @@ Items 1 to 9 shipped in **v1.143.0** (2026-12-11, PRs #111 to #122) and the
 Our Story page in **v1.144.0** (#123). Boxes below were rechecked against
 origin/main at 93490457 on 2026-12-21. What is left:
 
-- **Ours, unblocked:** item 10 (warm-email rehearsal); switch on the
-  Daily Grind FAQ line "We email you a few days before each one" (the
-  heads-up email has been live since v1.143.0); the promo strip's
-  "Code X applied." line; /shipping "Your first Daily Grind order ships
-  free." (see the WELCOME50 date below); "Have a code?" on /checkout
+- **Ours, unblocked:** item 10 (warm-email rehearsal); /shipping "Your
+  first Daily Grind order ships free." (see the WELCOME50 date below);
+  the privacy page's "heads-up a few days before each Daily Grind
+  delivery" line, true now, though the rest of that privacy change waits
+  for item 9
+- **Built 2026-12-21, branch `feat/offer-applied-lines`:** the promo
+  strip's "Code X applied." line, "Have a code?" on /checkout, and "We
+  email you a few days before each one" on the FAQ and the pay step
 - **Waiting on Jerrod:** a /shipping meta description under 160 characters
 - **Waiting on Kagen:** the referral reward rule (item 8; don't build it
   until he approves); his own words and full name for Our Story; the
@@ -89,11 +92,13 @@ origin/main at 93490457 on 2026-12-21. What is left:
       stamped on every bag (item 10), so the home H2 is "Fresh isn't a
       slogan. It's a date." The "Fresh Weekly" stamp is gone (item 1); the
       H2 comes with the Phase 2 home rebuild
-- [ ] **Promo strip.** The spec wants fixed "Code X applied." lines tied to
+- [x] **Promo strip.** The spec wants fixed "Code X applied." lines tied to
       the visitor's code. Today staff write the banner text per discount and
       everyone eligible sees it. Plan (decided 2026-12-11): keep the staff
       text for visitors with no code, and show the spec's "applied" line once
-      the cookie holds one. Not built as of 2026-12-21
+      the cookie holds one. Built 2026-12-21: the line comes from the
+      discount (amount, order kind, cap, end date), the cart's own code
+      first, then the link's; only for a code checkout would take
 - [x] **`?code=`.** The member email links `/catalog?code=GIFT20`, so
       `?code=` is an alias of `?promo=` on storefront GET routes only, never
       on the OAuth callback paths. Built in item 9
@@ -192,7 +197,7 @@ banned phrase comes back.
 - [x] Video files go to R2, not the repo: the film is 15 to 19 MB per file
 - [x] FAQ claims to check before publishing: "skip up to six" and the six
       cadences are read from the code and the live plans. "We email you a
-      few days before" is held, though item 7 made it true: switch it on
+      few days before" switched on 2026-12-21
 
 ### 6. Product page and the subscribe step
 - [x] Buy bar (replaces PR #44's) with the spec's labels and price; no grind
@@ -206,17 +211,16 @@ banned phrase comes back.
       Up has no question until "white coffee" is approved
 - [x] Subscribe pay step: "Have a code?" link, "Then $X plus shipping every
       [cadence], starting [date]", button "Start my Daily Grind". Held: wallet
-      buttons first (are Apple/Google Pay live?), the promise line, and "We'll
-      email you a few days before each one"
-- [ ] The same "Have a code?" rule on /checkout
+      buttons first (are Apple/Google Pay live?) and the promise line. "We'll
+      email you a few days before each one" switched on 2026-12-21
+- [x] The same "Have a code?" rule on /checkout (2026-12-21)
 
 ### 7. Emails and confirmation
 - [x] Renewal heads-up, three days before each renewal: a daily sweep at the
       notification send hour, one email per customer and renewal time,
       marked per renewal date (`subscriptions.heads_up_for`, migration 105).
-      Skip / Swap / Pause are plain links to the account page. This makes
-      the held "We'll email you a few days before each one" line true once
-      it ships; that copy is still to be switched on
+      Skip / Swap / Pause are plain links to the account page. The "We'll
+      email you a few days before each one" lines are on since 2026-12-21
 - [x] First-delivery email: queued on delivery and five days after
       shipping, sent once (`orders.first_delivery_emailed_at`); signup
       orders only; the brew line comes from the coffee's brew methods

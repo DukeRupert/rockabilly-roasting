@@ -1189,8 +1189,8 @@ func orderStatusHeader(props OrderShowProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if props.Order.Channel == domain.OrderChannelRetail {
-			templ_7745c5c3_Err = OrderTypeBadge(props.Subscription).Render(ctx, templ_7745c5c3_Buffer)
+		if props.Subscription && props.Order.Channel == domain.OrderChannelRetail {
+			templ_7745c5c3_Err = SubscriptionOrderBadge().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

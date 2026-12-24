@@ -40,15 +40,15 @@ type OrderRow struct {
 	Subscription bool
 }
 
-// orderRowIsSubscription reports whether a row gets the subscription tint.
+// orderRowIsSubscription reports whether a row gets the subscription tint and
+// badge.
 // Retail only: on a wholesale row the question does not come up.
 func orderRowIsSubscription(row OrderRow) bool {
 	return row.Subscription && row.Order.Channel == domain.OrderChannelRetail
 }
 
-// orderRowType says what kind of order a row is, beside its number. Every
-// retail order carries one of the two type badges, so an order with neither
-// is never left to be read as "probably one-time". Shared by the tables and
+// orderRowType says what kind of order a row is, beside its number. A
+// one-time retail order is the default and says nothing. Shared by the tables and
 // phone cards of the orders list and the fulfillment queues.
 func orderRowType(row OrderRow) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -77,8 +77,8 @@ func orderRowType(row OrderRow) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if row.Order.Channel == domain.OrderChannelRetail {
-			templ_7745c5c3_Err = OrderTypeBadge(row.Subscription).Render(ctx, templ_7745c5c3_Buffer)
+		if orderRowIsSubscription(row) {
+			templ_7745c5c3_Err = SubscriptionOrderBadge().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

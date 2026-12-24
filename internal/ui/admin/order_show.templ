@@ -649,8 +649,8 @@ templ railRow(label string) {
 templ orderStatusHeader(props OrderShowProps) {
 	<div class="mt-2 flex flex-wrap items-center gap-2">
 		@OrderChannelBadge(props.Order.Channel)
-		if props.Order.Channel == domain.OrderChannelRetail {
-			@OrderTypeBadge(props.Subscription)
+		if props.Subscription && props.Order.Channel == domain.OrderChannelRetail {
+			@SubscriptionOrderBadge()
 		}
 		@OrderStatusBadge(props.Order.Status)
 		@PaymentStatusBadge(props.Order.PaymentStatus)

@@ -40,7 +40,9 @@ jobs:
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
             cd ${{ secrets.DEV_VPS_DEPLOY_PATH }}
             export DOCKER_IMAGE=${{ env.IMAGE_NAME }}:dev-${{ github.sha }}
-            docker compose pull
+            # A failed pull must stop here, before `down` takes dev offline
+            # with nothing to bring back up.
+            docker compose pull || exit 1
             docker compose down || true
             # The script has no `set -e` and its last line decides the step's
             # exit status, so a failed `up -d` must exit here or the cleanup

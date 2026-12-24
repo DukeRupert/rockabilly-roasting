@@ -6,7 +6,7 @@ The platform handles three audiences: retail customers (storefront + subscriptio
 
 ## Quickstart
 
-Requires Go 1.25+, Docker (for Postgres), and [Mage](https://magefile.org/).
+Requires Go 1.27+, Docker (for Postgres), and [Mage](https://magefile.org/).
 
 ```bash
 go install github.com/magefile/mage@latest
@@ -61,4 +61,4 @@ See [`docs/CLAUDE-backend.md`](docs/CLAUDE-backend.md) for full backend conventi
 
 ## Tech stack
 
-Go 1.25 · PostgreSQL 17 (`pgx/v5`) · `templ` for HTML · htmx + Alpine.js for storefront/admin interactivity · Svelte 5 for the checkout component · Tailwind CSS v4 · River for jobs · Goose for migrations · Stripe (payments + tax) · EasyPost (shipping) · Cloudflare Images + R2 · Postmark (email) · Prometheus + Grafana · Sentry.
+Go 1.27 · PostgreSQL 17 (`pgx/v5`) · `templ` for HTML · htmx + Alpine.js for storefront/admin interactivity · Svelte 5 for the checkout component · Tailwind CSS v4 · River for jobs · Goose for migrations · Stripe (payments + tax) · EasyPost (shipping) · Cloudflare Images + R2 · Postmark (email) · Prometheus + Grafana · Sentry.

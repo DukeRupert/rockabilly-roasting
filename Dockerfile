@@ -25,26 +25,41 @@ RUN npx @tailwindcss/cli \
 RUN cd ui/checkout && npm run build
 
 # Stage 2: Generate templ and compile Go binary
-FROM golang:1.25-alpine AS builder
+#
+# The patch version is pinned on purpose: the 1.25 line stopped receiving
+# security fixes while production was still building on it. Raise it by hand
+# (and go.mod's `go` line with it) when a new patch release ships. Check that
+# the tag exists first: `docker manifest inspect golang:<tag>`.
+FROM golang:1.27.5-alpine AS builder
 
+# GOTOOLCHAIN=local (the image default) makes `go` refuse a go.mod that asks
+# for a newer toolchain than this image instead of silently downloading one, so
+# a go.mod bump without a matching image bump fails the build loudly.
 RUN apk add --no-cache git
 
 WORKDIR /src
 
-# Install templ and goose, both pinned. templ is pinned to the same version as
-# the library in go.mod — using @latest broke the v1.37.0 deploy when the CLI
-# started emitting calls into APIs newer than the pinned library version.
-#
+# go.mod comes first so the templ CLI can be installed at the version go.mod
+# requires. A hardcoded version drifted (the CLI sat at v0.3.1001 while go.mod
+# moved to v0.3.1020, under a comment saying they matched), and using @latest
+# broke the v1.37.0 deploy when the CLI started emitting calls into APIs newer
+# than the pinned library. Deriving it from go.mod, as ci.yml does, removes the
+# second place to forget. Copying only go.mod/go.sum keeps this layer cached
+# until dependencies change.
+COPY go.mod go.sum ./
+RUN TEMPL_VERSION="$(go list -m -f '{{.Version}}' github.com/a-h/templ)" && \
+    echo "templ ${TEMPL_VERSION}" && \
+    go install "github.com/a-h/templ/cmd/templ@${TEMPL_VERSION}"
+
 # goose is pinned for the same reason, learned the same way: it was left on
-# @latest when templ was pinned, and it broke the v1.117.0 deploy the day
-# goose v3.28.0 raised its own requirement to go 1.26 while this image is on
-# 1.25 with GOTOOLCHAIN=local. v3.27.0 is the last release that builds here.
-# Raise this deliberately when the base image moves, not by leaving it floating.
-RUN go install github.com/a-h/templ/cmd/templ@v0.3.1001 && \
-    go install github.com/pressly/goose/v3/cmd/goose@v3.27.0
+# @latest when templ was pinned, and it broke the v1.117.0 deploy the day goose
+# v3.28.0 raised its own requirement to go 1.26 while this image was on 1.25
+# with GOTOOLCHAIN=local. The image is on 1.27 now, so v3.28.0 and later would
+# build; v3.27.0 stays because nothing needs more. Raise it deliberately and
+# test `goose -version` in the image, not by leaving it floating.
+RUN go install github.com/pressly/goose/v3/cmd/goose@v3.27.0
 
 # Cache Go modules
-COPY go.mod go.sum ./
 RUN go mod download
 
 # Copy full source

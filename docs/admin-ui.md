@@ -67,6 +67,7 @@ Use the existing semantic palette in `admin.templ`'s style block — admin needs
 | --- | --- |
 | `row-link` | Clickable table rows — gets amber inset bar on hover |
 | `row-link-stale` | Persistent rust flag on a row that's waiting/stale |
+| `row-link-subscription` | Pale blue tint on a retail order that came from a subscription. Always paired with `OrderTypeBadge` (blue "Subscription" / tan "One-time"), so color is never the only signal |
 | `row-link-target` | The `<a>` inside that owns the full-row click area |
 
 ### Section navigation

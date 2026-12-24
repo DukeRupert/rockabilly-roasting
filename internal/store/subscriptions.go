@@ -252,6 +252,30 @@ func (s *SubscriptionStore) ListByOrder(ctx context.Context, tx pgx.Tx, orderID 
 	return subs, nil
 }
 
+// LinkedOrderIDs returns the subset of orderIDs that subscription_orders links
+// to at least one subscription. Unscoped (staff only).
+func (s *SubscriptionStore) LinkedOrderIDs(ctx context.Context, tx pgx.Tx, orderIDs []uuid.UUID) (_ map[uuid.UUID]bool, err error) {
+	defer trackQuery(s.metrics, "subscriptions.linked_order_ids", time.Now(), &err)
+	out := make(map[uuid.UUID]bool)
+	if len(orderIDs) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx,
+		`SELECT DISTINCT order_id FROM subscription_orders WHERE order_id = ANY($1::uuid[])`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list subscription-linked orders: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan subscription-linked order: %w", err)
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // UpdateStatus moves a subscription from the status the caller read to a new
 // one and returns it. pgx.ErrNoRows when the status is no longer from: another
 // change landed between the caller's read and this write.

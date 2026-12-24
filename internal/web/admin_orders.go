@@ -153,6 +153,17 @@ func (d *Deps) renderOrderList(w http.ResponseWriter, r *http.Request, channel d
 			}
 		}
 
+		// Colors retail rows by type. Wholesale has no subscriptions to flag.
+		if channel == domain.OrderChannelRetail {
+			subscriptionOrders, subErr := d.SubscriptionService.SubscriptionOrderFlags(ctx, tx, orders)
+			if subErr != nil {
+				return subErr
+			}
+			for i := range rows {
+				rows[i].Subscription = subscriptionOrders[rows[i].Order.ID]
+			}
+		}
+
 		// Only reach for fuzzy matches when an actual search term found nothing.
 		// Suggestions are customers, not orders: the common miss is a
 		// half-remembered name, and every customer links back to their orders.
@@ -691,6 +702,7 @@ func (d *Deps) handleAdminOrderShow(w http.ResponseWriter, r *http.Request) {
 		LocalPickupEnabled:   localPickupEnabled,
 		ShipToIsLocal:        shipToIsLocal,
 		SubscriptionIDs:      subscriptionIDs,
+		Subscription:         len(subscriptionIDs) > 0 || app.IsSubscriptionSignupOrder(order.Metadata),
 
 		DealersChoice:         dealersChoice,
 		DealersChoicePrevious: dealersChoicePrevious,

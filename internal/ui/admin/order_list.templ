@@ -26,6 +26,29 @@ type OrderRow struct {
 	// AccountPastDue flags an order whose customer has invoices past terms —
 	// staff hold new fulfillment for that account until the balance clears.
 	AccountPastDue bool
+	// Subscription marks an order that started or renewed a subscription.
+	// Order.SubscriptionID alone cannot say: an order covering several leaves it
+	// nil. Built from SubscriptionService.SubscriptionOrderFlags.
+	Subscription bool
+}
+
+// orderRowIsSubscription reports whether a row gets the subscription tint.
+// Retail only: on a wholesale row the question does not come up.
+func orderRowIsSubscription(row OrderRow) bool {
+	return row.Subscription && row.Order.Channel == domain.OrderChannelRetail
+}
+
+// orderRowType says what kind of order a row is, beside its number. Every
+// retail order carries one of the two type badges, so an order with neither
+// is never left to be read as "probably one-time". Shared by the tables and
+// phone cards of the orders list and the fulfillment queues.
+templ orderRowType(row OrderRow) {
+	if row.AccountType == domain.AccountTypeWholesale {
+		<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
+	}
+	if row.Order.Channel == domain.OrderChannelRetail {
+		@OrderTypeBadge(row.Subscription)
+	}
 }
 
 // showOrderStatusOverFulfillment decides which badge to show in the single
@@ -370,14 +393,12 @@ templ orderCardList(props OrderListProps) {
 		<ul class="divide-y divide-rr-border">
 			for _, row := range props.Rows {
 				{{ stale := orderIsStale(row.Order, props.MerchantTZ, props.Now) }}
-				<li class={ "row-link", templ.KV("row-link-stale", stale) }>
+				<li class={ "row-link", templ.KV("row-link-stale", stale), templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 					<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", row.Order.ID)) } class="row-link-target block px-3 py-3">
 						<div class="flex items-baseline justify-between gap-2">
 							<div class="flex min-w-0 items-baseline gap-2">
 								<span class="font-bold text-rr-heading tabular-nums tracking-wide uppercase" style="font-size:0.95rem;">{ row.Order.Number }</span>
-								if row.AccountType == domain.AccountTypeWholesale {
-									<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
-								}
+								@orderRowType(row)
 							</div>
 							<span class={ "shrink-0 text-xs tabular-nums", templ.KV("text-rr-red font-semibold", stale), templ.KV("text-rr-muted", !stale) }>
 								{ relativeOrderDate(row.Order.PlacedAt, props.MerchantTZ, props.Now) }
@@ -728,7 +749,7 @@ templ OrderListContent(props OrderListProps) {
 						<tbody class="divide-y divide-rr-border bg-rr-surface">
 							for _, row := range props.Rows {
 								{{ stale := orderIsStale(row.Order, props.MerchantTZ, props.Now) }}
-								<tr class={ "row-link", templ.KV("row-link-stale", stale) }>
+								<tr class={ "row-link", templ.KV("row-link-stale", stale), templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 									<td class="relative z-10 w-10 px-3 py-4 sm:pl-6" @click.stop>
 										<input
 											type="checkbox"
@@ -743,9 +764,7 @@ templ OrderListContent(props OrderListProps) {
 										<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", row.Order.ID)) } class="row-link-target block">
 											<div class="flex items-baseline gap-2 leading-none">
 												<span class="font-bold text-rr-heading tabular-nums tracking-wide uppercase" style="font-size:0.95rem;">{ row.Order.Number }</span>
-												if row.AccountType == domain.AccountTypeWholesale {
-													<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
-												}
+												@orderRowType(row)
 											</div>
 											<div class="mt-1.5 text-sm text-rr-body">{ row.CustomerName }</div>
 											if row.CustomerEmail != "" {

@@ -643,6 +643,27 @@ func (s *SubscriptionService) ListSubscriptionsByOrder(ctx context.Context, tx p
 	return s.subscriptions.ListByOrder(ctx, tx, orderID)
 }
 
+// SubscriptionOrderFlags returns which of the given orders started or renewed a
+// subscription. It counts the stamp on the order, the subscription_orders links
+// (the only trace on an order covering several), and signup orders whose
+// subscriptions do not exist yet because the payment has not cleared.
+func (s *SubscriptionService) SubscriptionOrderFlags(ctx context.Context, tx pgx.Tx, orders []domain.Order) (map[uuid.UUID]bool, error) {
+	ids := make([]uuid.UUID, len(orders))
+	for i, o := range orders {
+		ids[i] = o.ID
+	}
+	flags, err := s.subscriptions.LinkedOrderIDs(ctx, tx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("subscription order flags: %w", err)
+	}
+	for _, o := range orders {
+		if o.SubscriptionID != nil || IsSubscriptionSignupOrder(o.Metadata) {
+			flags[o.ID] = true
+		}
+	}
+	return flags, nil
+}
+
 // ActivateFromSignupOrder creates and links the subscriptions promised by a
 // paid signup order — one per line, each on the plan its line names. The order
 // was pre-created at PaymentIntent time by the subscribe flow. Called from the

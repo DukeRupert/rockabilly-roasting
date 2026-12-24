@@ -770,42 +770,63 @@ func (s *OrderStore) CountFulfillmentViews(ctx context.Context, tx pgx.Tx, chann
 	return c, nil
 }
 
-// ListAbandonedOrderIDs returns the IDs of pre-paid-intent orders (status=pending
-// AND payment_status=awaiting) older than olderThan. Used by the periodic
-// cleanup worker to cancel orders whose customer never completed payment.
-// Returns IDs only — the worker re-fetches each order before cancelling so
-// the FOR UPDATE lock is taken inside the cancellation transaction.
-func (s *OrderStore) ListAbandonedOrderIDs(ctx context.Context, tx pgx.Tx, olderThan time.Time, limit int) (_ []uuid.UUID, err error) {
-	defer trackQuery(s.metrics, "orders.list_abandoned_ids", time.Now(), &err)
+// AbandonedOrderRef is one candidate for the abandoned-order sweep: enough to
+// ask Stripe about the order's PaymentIntent without loading the order.
+type AbandonedOrderRef struct {
+	ID       uuid.UUID
+	PlacedAt time.Time
+	// PaymentIntentID is nil for an order that never had a card intent.
+	PaymentIntentID *string
+}
+
+// ListAbandonedOrders returns pre-paid-intent orders (status=pending AND
+// payment_status in awaiting/failed) placed before olderThan, oldest first.
+// The sweep uses it to find orders whose customer never completed payment.
+//
+// It pages by keyset: pass the PlacedAt and ID of the last row of the previous
+// page as after, or nil for the first page. Paging matters because the sweep
+// leaves some rows alone (an intent still processing, one Stripe would not
+// answer for); with a plain LIMIT those rows sit at the front of the query
+// forever and the batch never gets past them.
+//
+// Returns refs only: the sweep re-reads and locks each order inside the
+// transaction that cancels it.
+func (s *OrderStore) ListAbandonedOrders(ctx context.Context, tx pgx.Tx, olderThan time.Time, after *AbandonedOrderRef, limit int) (_ []AbandonedOrderRef, err error) {
+	defer trackQuery(s.metrics, "orders.list_abandoned", time.Now(), &err)
 	if limit <= 0 {
 		limit = 100
+	}
+	afterPlaced, afterID := time.Time{}, uuid.Nil
+	if after != nil {
+		afterPlaced, afterID = after.PlacedAt, after.ID
 	}
 	// payment_status 'failed' is included alongside 'awaiting': a failed
 	// attempt on a still-live PaymentIntent leaves the order in
 	// pending+failed (the customer may retry the same PI), and if they never
 	// do, this sweep is what cancels the order and releases its coupon.
 	rows, err := tx.Query(ctx,
-		`SELECT id FROM orders
+		`SELECT id, placed_at, stripe_payment_intent_id FROM orders
 		 WHERE status = 'pending'
 		   AND payment_status IN ('awaiting', 'failed')
 		   AND placed_at < $1
-		 ORDER BY placed_at ASC
-		 LIMIT $2`,
-		olderThan, limit,
+		   AND ($2::boolean = false OR (placed_at, id) > ($3, $4))
+		 ORDER BY placed_at ASC, id ASC
+		 LIMIT $5`,
+		olderThan, after != nil, afterPlaced, afterID, limit,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list abandoned orders: %w", err)
 	}
 	defer rows.Close()
-	var ids []uuid.UUID
+	var refs []AbandonedOrderRef
 	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan abandoned order id: %w", err)
+		var ref AbandonedOrderRef
+		if err := rows.Scan(&ref.ID, &ref.PlacedAt, &ref.PaymentIntentID); err != nil {
+			return nil, fmt.Errorf("scan abandoned order: %w", err)
 		}
-		ids = append(ids, id)
+		refs = append(refs, ref)
 	}
-	return ids, rows.Err()
+	return refs, rows.Err()
 }
 
 // ListShippedOrderIDsDeliveredBefore returns the IDs of orders still sitting in

@@ -1029,7 +1029,8 @@ func (d *Deps) handleSubscribePaymentIntent(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		logger.Error("subscribe payment-intent: phase 3", "error", err, "payment_intent_id", pi.ID)
 		// Best-effort cancel the orphaned PI so the customer can retry. If
-		// the cancel call fails too, Stripe auto-cancels after 48h.
+		// the cancel call fails too, the intent stays payable at Stripe (card
+		// intents do not expire) and has no order for the sweep to find.
 		if cancelErr := d.PaymentProvider.CancelPaymentIntent(ctx, pi.ID); cancelErr != nil {
 			logger.Warn("orphaned payment intent cancel failed", "payment_intent_id", pi.ID, "error", cancelErr)
 		}
@@ -1156,6 +1157,8 @@ func (d *Deps) handleSubscribeConfirm(w http.ResponseWriter, r *http.Request) {
 
 	var resp subscribeConfirmResponse
 	var orderNumber string
+	// Set when a payment arrived for an order that was already cancelled.
+	var paidCancelled *domain.Order
 
 	switch pi.Status {
 	case payments.PaymentIntentStatusSucceeded:
@@ -1166,6 +1169,14 @@ func (d *Deps) handleSubscribeConfirm(w http.ResponseWriter, r *http.Request) {
 			})
 			if txErr != nil {
 				return txErr
+			}
+			// A cancelled order is reported as "not transitioned" with the
+			// order itself. Activating subscriptions or redirecting to a
+			// confirmation here would tell a shopper whose order is dead that
+			// it worked. Nothing was written.
+			if app.PaymentArrivedAfterCancel(order) {
+				paidCancelled = order
+				return app.ErrPaymentOnCancelledOrder
 			}
 			resp.OrderID = order.ID.String()
 			orderNumber = order.Number
@@ -1220,6 +1231,10 @@ func (d *Deps) handleSubscribeConfirm(w http.ResponseWriter, r *http.Request) {
 			if txErr != nil {
 				return fmt.Errorf("get order for processing pi: %w", txErr)
 			}
+			if app.PaymentArrivedAfterCancel(order) {
+				paidCancelled = order
+				return app.ErrPaymentOnCancelledOrder
+			}
 			resp.OrderID = order.ID.String()
 			orderNumber = order.Number
 			resp.Status = "processing"
@@ -1231,6 +1246,10 @@ func (d *Deps) handleSubscribeConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if errors.Is(err, app.ErrPaymentOnCancelledOrder) {
+		d.respondPaymentOnCancelledOrder(w, r, "subscribe", paidCancelled, req.PaymentIntentID)
+		return
+	}
 	if err != nil {
 		logger.Error("subscribe confirm", "error", err, "payment_intent_id", req.PaymentIntentID)
 		if errors.Is(err, app.ErrOrderNotFound) {

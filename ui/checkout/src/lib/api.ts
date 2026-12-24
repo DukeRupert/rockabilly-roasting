@@ -1,3 +1,5 @@
+import { readFailure } from './failure';
+
 export interface CartItem {
   variant_id: string;
   product_title: string;
@@ -160,21 +162,17 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
   });
 
-  let data: any = null;
-  try {
-    data = await res.json();
-  } catch {
-    // Non-JSON body (e.g. a proxy/gateway error page). Fall through to a
-    // generic message keyed off the status code below.
-  }
-
+  const text = await res.text();
   if (!res.ok) {
-    const message =
-      (data && data.error) ||
-      `Something went wrong (error ${res.status}). Please try again.`;
-    throw new ApiError(message, res.status, data?.code, data?.errors);
+    const failure = readFailure(res.status, text);
+    throw new ApiError(failure.message, res.status, failure.code, failure.errors);
   }
-  return data as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // A 2xx with no JSON body (the coupon DELETE answers empty).
+    return null as T;
+  }
 }
 
 export function getCart(): Promise<CartResponse> {

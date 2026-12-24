@@ -647,7 +647,7 @@ func run() error {
 	river.AddWorker(workers, jobs.NewStoreLabelToR2Worker(fulfillmentSvc, pool, r2Client))
 	river.AddWorker(workers, jobs.NewPollLabelRefundWorker(fulfillmentSvc, pool))
 	river.AddWorker(workers, jobs.NewShippoTrackingUpdateWorker(fulfillmentSvc, orderSvc, pool))
-	river.AddWorker(workers, jobs.NewAbandonedOrderCleanupWorker(orderSvc, pool))
+	river.AddWorker(workers, jobs.NewAbandonedOrderCleanupWorker(orderSvc, pool, paymentProvider))
 	river.AddWorker(workers, jobs.NewShippedOrderAutoDeliverWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewFirstDeliveryEmailWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewRenewalHeadsUpWorker(subscriptionSvc, pool, merchantTZ))
@@ -665,10 +665,10 @@ func run() error {
 	// Periodic jobs.
 	periodicJobs := []*river.PeriodicJob{
 		// Cancel orders that were pre-created at PI time but never had
-		// payment confirmed (customer closed browser, etc.). Stripe auto-
-		// cancels most async PIs at 48h via the canceled webhook; this
-		// catches card-path orders that Stripe leaves in
-		// requires_payment_method indefinitely.
+		// payment confirmed (customer closed browser, etc.). The sweep
+		// cancels each order's PaymentIntent at Stripe first: a card PI left
+		// in requires_payment_method never expires on its own and stays
+		// payable.
 		river.NewPeriodicJob(
 			river.PeriodicInterval(1*time.Hour),
 			func() (river.JobArgs, *river.InsertOpts) {

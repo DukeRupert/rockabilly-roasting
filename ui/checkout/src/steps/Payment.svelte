@@ -11,6 +11,7 @@
     type PaymentIntentResponse,
   } from '../lib/api';
   import { formatCents } from '../lib/format';
+  import { PAYMENT_NEEDS_ATTENTION } from '../lib/failure';
 
   interface Props {
     cart: CartResponse;
@@ -78,13 +79,17 @@
   // panel that sends the buyer back to the step that can fix it.
   let initFailed = $state(false);
   let initNeedsAddress = $state(false);
+  // Set when the server took the payment but the order had already been
+  // cancelled. Replaces the form: the shopper must not pay a second time.
+  let needsAttention = $state(false);
 
   // Track the method + pricing version the current PI was created for. When
   // either changes (method radio toggled, coupon applied/removed), we tear
   // down the Stripe element and re-create the PI so the pre-created order
   // gets stamped with the new method and totals. The previous order stays in
-  // payment_status=awaiting and Stripe auto-cancels its PI within a day —
-  // same lifecycle as a customer abandoning checkout.
+  // payment_status=awaiting. Stripe does not expire a card PI, so
+  // the hourly abandoned-order sweep cancels the PI at Stripe and then the
+  // order — same lifecycle as a customer abandoning checkout.
   let initializedMethod = $state<LocalFulfillmentMethod | '' | null>(null);
   let initializedPricingVersion = $state(0);
 
@@ -106,7 +111,8 @@
       stripe &&
       initializedMethod !== null &&
       (shippingMethod !== initializedMethod || pricingVersion !== initializedPricingVersion) &&
-      !processing
+      !processing &&
+      !needsAttention
     ) {
       // untrack: initializePayment reads cart/address props synchronously,
       // and without this the effect would subscribe to them. The parent
@@ -191,6 +197,7 @@
       window.location.href = result.redirect;
     } catch (e: any) {
       error = e.message || 'Failed to complete order';
+      if (e?.code === PAYMENT_NEEDS_ATTENTION) needsAttention = true;
     } finally {
       processing = false;
     }
@@ -212,7 +219,7 @@
     Payment
   </h2>
 
-  {#if error && !initFailed}
+  {#if error && !initFailed && !needsAttention}
     <div class="mb-5 border-2 border-rust bg-cream-hi p-3 text-center">
       <p class="font-oswald font-bold text-rust text-sm" style="letter-spacing:0.04em;">
         {error}
@@ -220,7 +227,7 @@
     </div>
   {/if}
 
-  {#if showMethodRadio}
+  {#if showMethodRadio && !needsAttention}
     <fieldset class="mb-6 border-2 border-ink bg-cream-hi p-4 sm:p-5">
       <legend
         class="px-2 font-oswald font-bold text-ink text-[11px]"
@@ -291,7 +298,21 @@
     </fieldset>
   {/if}
 
-  {#if loading}
+  {#if needsAttention}
+    <!--
+      The payment went through but the order had already been cancelled (an old
+      checkout tab). No form and no pay button: paying again would take a second
+      payment. The shopper is told who to write to.
+    -->
+    <div class="border-2 border-rust bg-cream-hi p-6 text-center space-y-3" role="alert">
+      <p class="font-oswald font-bold text-ink text-sm" style="letter-spacing:0.16em; text-transform:uppercase;">
+        Your payment arrived
+      </p>
+      <p class="font-oswald text-ink text-sm" style="letter-spacing:0.04em;">
+        {error}
+      </p>
+    </div>
+  {:else if loading}
     <div class="text-center py-8">
       <p class="font-oswald text-ink-soft text-sm" style="letter-spacing:0.04em;">
         Preparing payment…

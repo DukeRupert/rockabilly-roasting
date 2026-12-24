@@ -372,16 +372,56 @@ func (s *OrderService) GetOrderByStripePaymentIntentIDForUpdate(ctx context.Cont
 	return o, nil
 }
 
-// ListAbandonedOrderIDs returns the IDs of pre-paid-intent orders that have
-// been sitting in pending+awaiting longer than olderThan. The cleanup worker
-// uses this to find orders whose customer never finished payment so they can
-// be cancelled (releasing any held coupon).
-func (s *OrderService) ListAbandonedOrderIDs(ctx context.Context, tx pgx.Tx, olderThan time.Time, limit int) ([]uuid.UUID, error) {
-	ids, err := s.orders.ListAbandonedOrderIDs(ctx, tx, olderThan, limit)
+// ListAbandonedOrders returns a page of orders that have been sitting in
+// pending, awaiting or failed payment, longer than olderThan, oldest first.
+// The cleanup worker uses it to find orders whose customer never finished
+// payment. Pass the last ref of the previous page as after for the next one.
+func (s *OrderService) ListAbandonedOrders(ctx context.Context, tx pgx.Tx, olderThan time.Time, after *store.AbandonedOrderRef, limit int) ([]store.AbandonedOrderRef, error) {
+	refs, err := s.orders.ListAbandonedOrders(ctx, tx, olderThan, after, limit)
 	if err != nil {
-		return nil, fmt.Errorf("list abandoned order ids: %w", err)
+		return nil, fmt.Errorf("list abandoned orders: %w", err)
 	}
-	return ids, nil
+	return refs, nil
+}
+
+// CancelAbandonedOrder cancels an order the abandoned-order sweep found, and
+// only if it is still what the sweep found.
+//
+// The caller has already established, outside any transaction, that the
+// order's PaymentIntent can no longer be paid. This takes the order's row lock
+// and re-reads it, because a capture (webhook, confirm endpoint) may have won
+// since the list: an order that is no longer pending, no longer awaiting or
+// failed payment, or now linked to a different intent is left alone. The lock
+// is what serializes this against ConfirmCheckoutPayment, which takes the same
+// one.
+//
+// Returns whether the order was cancelled.
+func (s *OrderService) CancelAbandonedOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, intentID *string, actor Actor) (bool, error) {
+	order, err := s.orders.GetOrderByIDForUpdate(ctx, tx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, ErrOrderNotFound
+		}
+		return false, fmt.Errorf("lock abandoned order: %w", err)
+	}
+	if order.Status != domain.OrderStatusPending ||
+		(order.PaymentStatus != domain.PaymentStatusAwaiting && order.PaymentStatus != domain.PaymentStatusFailed) {
+		return false, nil
+	}
+	if !sameIntent(order.StripePaymentIntentID, intentID) {
+		return false, nil
+	}
+	if _, err := s.CancelOrder(ctx, tx, id, actor); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func sameIntent(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
 }
 
 // ListOrderIDsToAutoDeliver returns the IDs of orders still in

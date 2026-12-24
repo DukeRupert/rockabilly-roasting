@@ -135,8 +135,7 @@ func (d *Deps) requireCustomerSession(next http.Handler) http.Handler {
 		// added tomorrow inherits it — Intuit's security requirements ask for
 		// no-store on authenticated pages, and a handler that forgets it is
 		// exactly the kind of omission nobody notices.
-		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		w.Header().Set("Pragma", "no-cache")
+		denyCaching(w)
 
 		cookie, err := r.Cookie(customerCookieName)
 		if err != nil || cookie.Value == "" {
@@ -201,6 +200,11 @@ func (d *Deps) optionalCustomerSession(next http.Handler) http.Handler {
 // Wholesale customers are redirected to /wholesale/portal.
 func (d *Deps) requireRetailCustomer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Account pages carry order history and addresses. Set before any
+		// redirect: http.Redirect writes the header block, so a Set after it
+		// is lost. See requireCustomerSession for the full reasoning.
+		denyCaching(w)
+
 		cookie, err := r.Cookie(customerCookieName)
 		if err != nil || cookie.Value == "" {
 			returnTo := url.QueryEscape(r.URL.Path)

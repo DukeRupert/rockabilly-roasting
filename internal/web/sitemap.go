@@ -36,7 +36,7 @@ var pageLastMod = map[string]string{
 	"/about":         "2026-12-11", // about.templ
 	"/help":          "2026-12-04", // help.templ
 	"/shipping":      "2026-12-11", // shipping.templ
-	"/privacy":       "2026-12-11", // privacy.templ
+	"/privacy":       "2026-12-24", // privacy.templ
 	"/terms":         "2026-12-11", // terms.templ
 
 	"/help/shopping":      "2026-12-11", // docs/guide/storefront/shopping.md

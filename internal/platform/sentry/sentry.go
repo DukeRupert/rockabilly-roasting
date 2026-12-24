@@ -48,6 +48,22 @@ func Flush(timeout time.Duration) {
 	sentrygo.Flush(timeout)
 }
 
+type noEventKey struct{}
+
+// WithoutEvent marks ctx so that SlogHandler records an Error-level record as a
+// breadcrumb instead of a Sentry event. For a caller that has already sent the
+// real event (a recovered panic, with its stack) and is about to log the same
+// failure: without it Sentry gets two issues for one fault, and the second, a
+// bare message, groups with every other 5xx.
+func WithoutEvent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noEventKey{}, true)
+}
+
+func eventSuppressed(ctx context.Context) bool {
+	v, _ := ctx.Value(noEventKey{}).(bool)
+	return v
+}
+
 // SlogHandler is a slog.Handler that forwards records to Sentry.
 //
 //   - Error level → Sentry event (CaptureMessage with Error severity)
@@ -88,7 +104,7 @@ func (h *SlogHandler) Handle(ctx context.Context, r slog.Record) error {
 	})
 
 	switch {
-	case r.Level >= slog.LevelError:
+	case r.Level >= slog.LevelError && !eventSuppressed(ctx):
 		hub.WithScope(func(scope *sentrygo.Scope) {
 			if len(data) > 0 {
 				scope.SetContext("log", sentrygo.Context(data))
@@ -97,9 +113,13 @@ func (h *SlogHandler) Handle(ctx context.Context, r slog.Record) error {
 			hub.CaptureMessage(r.Message)
 		})
 	case r.Level >= slog.LevelWarn:
+		level := sentrygo.LevelWarning
+		if r.Level >= slog.LevelError {
+			level = sentrygo.LevelError // an Error record whose event was suppressed
+		}
 		hub.AddBreadcrumb(&sentrygo.Breadcrumb{
 			Message:   r.Message,
-			Level:     sentrygo.LevelWarning,
+			Level:     level,
 			Data:      data,
 			Timestamp: r.Time,
 		}, nil)

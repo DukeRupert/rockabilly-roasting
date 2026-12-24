@@ -10,7 +10,7 @@ Hiri is a single-merchant ecommerce platform written in Go. It deploys as a **si
 
 ## Tech Stack
 
-- **Go 1.25+**, PostgreSQL via `pgx/v5`, `templ` for server-rendered HTML
+- **Go 1.27+**, PostgreSQL via `pgx/v5`, `templ` for server-rendered HTML
 - **Job queue:** River (`riverqueue/river`) — transactional job enqueueing
 - **Checkout:** Svelte component compiled to JS bundle, embedded via `go:embed`
 - **Metrics:** Prometheus, **Logging:** `log/slog` (JSON), **Errors:** Sentry

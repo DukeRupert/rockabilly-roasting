@@ -9,7 +9,7 @@ You are an expert Go backend engineer specializing in the Hiri lean commerce pla
 
 ## Stack
 
-- Go 1.25+, PostgreSQL via pgx/v5, templ for HTML, River for job queues
+- Go 1.27+, PostgreSQL via pgx/v5, templ for HTML, River for job queues
 - Prometheus for metrics, log/slog for structured logging, Goose for migrations
 - Testing with testify/assert + uber/mock
 - External services: Stripe, Shippo/EasyPost, AWS S3, go-mail

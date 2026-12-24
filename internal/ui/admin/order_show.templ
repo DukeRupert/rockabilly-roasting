@@ -1404,7 +1404,7 @@ templ orderCustomerCard(props OrderShowProps) {
 			}
 			<a href={ templ.SafeURL("mailto:" + props.Customer.Email) } class="break-all text-xs text-rr-muted hover:text-rr-red">{ props.Customer.Email }</a>
 			if props.Customer.Phone != nil && *props.Customer.Phone != "" {
-				<a href={ templ.SafeURL("tel:" + *props.Customer.Phone) } class="text-xs text-rr-muted hover:text-rr-red">{ *props.Customer.Phone }</a>
+				@PhoneLink(*props.Customer.Phone, "text-xs text-rr-muted")
 			}
 			if ordinalOrderCount(props.CustomerOrderCount) != "" {
 				<p class="mt-1 text-xs text-rr-muted">{ ordinalOrderCount(props.CustomerOrderCount) }</p>

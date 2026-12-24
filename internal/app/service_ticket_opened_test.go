@@ -58,6 +58,9 @@ func TestSendTicketOpenedNotice_MailsStaff(t *testing.T) {
 	customer := commitCustomer(t, ctx)
 	machine := commitEquipment(t, ctx, customer)
 
+	_, err := testPool.Exec(ctx, `UPDATE customers SET phone = '(509) 555-0142' WHERE id = $1`, customer)
+	require.NoError(t, err)
+
 	number := "SVC-OPEN" + uuid.New().String()[:6]
 	ticket := commitReportedTicket(t, ctx, customer, machine, number, domain.ServiceSeverityDown)
 
@@ -75,6 +78,8 @@ func TestSendTicketOpenedNotice_MailsStaff(t *testing.T) {
 	assert.Contains(t, msg.HTML, "No pressure at all this morning.")
 	assert.Contains(t, msg.HTML, "La Marzocco Linea PB")
 	assert.Contains(t, msg.HTML, number)
+	// html/template writes the plus as an entity; mail clients read it as "+".
+	assert.Contains(t, msg.HTML, `<a href="tel:&#43;15095550142">(509) 555-0142</a>`)
 	assert.Contains(t, msg.Text, "No pressure at all this morning.")
 	assert.Contains(t, msg.Text, number)
 }

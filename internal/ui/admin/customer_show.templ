@@ -367,7 +367,7 @@ templ customerWholesaleBanner(props CustomerShowProps) {
 			}
 			if props.Customer.Phone != nil && *props.Customer.Phone != "" {
 				@wholesaleApplicationRow("Phone") {
-					<a href={ templ.SafeURL("tel:" + *props.Customer.Phone) } class="hover:text-rr-red">{ *props.Customer.Phone }</a>
+					@PhoneLink(*props.Customer.Phone, "")
 				}
 			}
 			@wholesaleApplicationRow("Applied") {
@@ -596,7 +596,9 @@ templ customerContactCard(props CustomerShowProps) {
 			if props.Customer.Phone != nil && *props.Customer.Phone != "" {
 				<div class="px-4 py-3">
 					<dt class="text-xs font-medium uppercase tracking-wide text-rr-muted">Phone</dt>
-					<dd class="mt-1 text-sm text-rr-heading">{ *props.Customer.Phone }</dd>
+					<dd class="mt-1 text-sm text-rr-heading">
+						@PhoneLink(*props.Customer.Phone, "")
+					</dd>
 				</div>
 			}
 			<div class="px-4 py-3">

@@ -87,6 +87,7 @@ func (s *ServiceTicketService) SendTicketOpenedNotice(ctx context.Context, pool 
 		data.Customer = digestCustomerName(customer)
 		data.CustomerEmail = customer.Email
 		data.Phone = customerPhone(customer)
+		data.PhoneDial = domain.DialNumber(data.Phone)
 	}
 	if machine != nil {
 		data.Machine = machine.Description()

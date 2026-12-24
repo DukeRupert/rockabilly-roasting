@@ -376,7 +376,9 @@ templ SubscriptionShowContent(props SubscriptionShowProps) {
 			</dd>
 			<dd class="text-xs text-rr-muted">{ props.Customer.Email }</dd>
 			if props.Customer.Phone != nil && *props.Customer.Phone != "" {
-				<dd class="text-xs text-rr-muted">{ *props.Customer.Phone }</dd>
+				<dd class="text-xs text-rr-muted">
+					@PhoneLink(*props.Customer.Phone, "")
+				</dd>
 			}
 		</div>
 		<div class="border border-rr-border bg-rr-surface p-4">

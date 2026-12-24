@@ -50,6 +50,32 @@ func (q *Queries) CreateWebhookEvent(ctx context.Context, arg CreateWebhookEvent
 	return i, err
 }
 
+const getWebhookEventByIDForUpdate = `-- name: GetWebhookEventByIDForUpdate :one
+SELECT id, provider, event_id, event_type, payload, processed_at, failed_at, failure_reason, created_at FROM webhook_events
+WHERE id = $1
+FOR UPDATE
+`
+
+// The worker takes the row lock so two workers (or a worker and a manual
+// replay) can never process one event at the same time; the second waits,
+// then sees processed_at set and does nothing.
+func (q *Queries) GetWebhookEventByIDForUpdate(ctx context.Context, id uuid.UUID) (WebhookEvent, error) {
+	row := q.db.QueryRow(ctx, getWebhookEventByIDForUpdate, id)
+	var i WebhookEvent
+	err := row.Scan(
+		&i.ID,
+		&i.Provider,
+		&i.EventID,
+		&i.EventType,
+		&i.Payload,
+		&i.ProcessedAt,
+		&i.FailedAt,
+		&i.FailureReason,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getWebhookEventByProviderAndEventID = `-- name: GetWebhookEventByProviderAndEventID :one
 SELECT id, provider, event_id, event_type, payload, processed_at, failed_at, failure_reason, created_at FROM webhook_events
 WHERE provider = $1 AND event_id = $2
@@ -131,10 +157,12 @@ func (q *Queries) MarkWebhookEventFailed(ctx context.Context, arg MarkWebhookEve
 
 const markWebhookEventProcessed = `-- name: MarkWebhookEventProcessed :exec
 UPDATE webhook_events
-SET processed_at = now()
+SET processed_at = now(), failed_at = NULL, failure_reason = NULL
 WHERE id = $1
 `
 
+// A retry that finally succeeds clears the failure left by earlier attempts,
+// so "failed_at set and processed_at null" always means "still stuck".
 func (q *Queries) MarkWebhookEventProcessed(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markWebhookEventProcessed, id)
 	return err

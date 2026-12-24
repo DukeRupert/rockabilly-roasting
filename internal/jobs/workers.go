@@ -749,11 +749,58 @@ func (RenewalHeadsUpArgs) Kind() string { return "renewal_heads_up_sweep" }
 
 // RefundConfirmationArgs sends a refund-issued confirmation. The amount is the
 // refunded total in cents (may be partial).
+//
+// RefundID is the Stripe refund this mail is about, and the only field in the
+// unique key: the admin refund and the charge.refunded webhook both enqueue
+// this job for the same refund, in either order, and must produce one mail.
+// The amount, order and customer are deliberately not part of the key, so a
+// path that knows less than the other still lands on the same one.
 type RefundConfirmationArgs struct {
 	OrderID      uuid.UUID `json:"order_id"`
 	CustomerID   uuid.UUID `json:"customer_id"`
 	RefundAmount int       `json:"refund_amount"`
+	RefundID     string    `json:"refund_id,omitempty" river:"unique"`
 }
 
 // Kind returns the job kind identifier.
 func (RefundConfirmationArgs) Kind() string { return "email:refund_confirmation" }
+
+// RefundConfirmationInsertOpts is the only way to enqueue a
+// RefundConfirmationArgs.
+//
+// # What the guarantee is, and where it stops
+//
+// River builds the unique key from the args fields tagged `river:"unique"`
+// (RefundID) and, with ByArgs set, refuses an insert whose key matches a job
+// already in one of the unique states. The defaults are available, pending,
+// running, retryable, scheduled and completed. Two caveats follow from that:
+//
+//   - A job in no unique state does not block a new one. A discarded or
+//     cancelled confirmation (the mail failed all its attempts) can be asked
+//     for again, which is what you want: nothing was sent.
+//   - A completed job blocks only while River still holds it. River deletes
+//     completed jobs after its retention period (24 hours by default), after
+//     which the same refund could be enqueued again. Both paths run within
+//     seconds of the refund, and a webhook is processed once, so reaching
+//     that takes an event job that sat retrying for a day while the admin's
+//     mail had long since gone. Not closed, and cheap to live with.
+//
+// An empty refundID cannot be told apart from any other empty one, so it gets
+// no uniqueness at all rather than a key that would swallow unrelated mail.
+func RefundConfirmationInsertOpts(refundID string) *river.InsertOpts {
+	if refundID == "" {
+		return nil
+	}
+	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}
+
+// StripeWebhookArgs processes one persisted Stripe event. The webhook handler
+// inserts it in the same transaction that stores the event row, so a stored
+// event always has a job and a job always has its event.
+type StripeWebhookArgs struct {
+	// WebhookEventID is the webhook_events row id, not Stripe's evt_ id.
+	WebhookEventID uuid.UUID `json:"webhook_event_id"`
+}
+
+// Kind returns the job kind identifier.
+func (StripeWebhookArgs) Kind() string { return "stripe_webhook_event" }

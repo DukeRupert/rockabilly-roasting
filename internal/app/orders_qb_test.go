@@ -59,6 +59,12 @@ func (f *fakeEnqueuer) EnqueueOrderUpdated(_ context.Context, _ pgx.Tx, orderID,
 	f.updated = append(f.updated, orderID)
 	return nil
 }
+func (f *fakeEnqueuer) EnqueueSubscriptionConfirm(context.Context, pgx.Tx, []uuid.UUID, uuid.UUID) error {
+	return nil
+}
+func (f *fakeEnqueuer) EnqueueRefundConfirmation(context.Context, pgx.Tx, uuid.UUID, uuid.UUID, string, int) error {
+	return nil
+}
 func (f *fakeEnqueuer) EnqueueOrderConfirm(context.Context, pgx.Tx, uuid.UUID, uuid.UUID) error {
 	return nil
 }

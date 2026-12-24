@@ -12,6 +12,7 @@ import (
 	"errors"
 	"reflect"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -45,6 +46,8 @@ type Provider struct {
 	// LoseRefundResponses makes every refund go through and then report
 	// ErrTimeout: the refund a client cannot tell from one that failed.
 	LoseRefundResponses bool
+	// ListRefundsErr, when set, fails every ListRefunds call.
+	ListRefundsErr error
 	// OnCreate, when set, runs inside CreatePaymentIntent before the outcome
 	// is decided — the moment between a renewal's charge and its write. It is
 	// called with the mutex released, so it may read back through the
@@ -52,14 +55,16 @@ type Provider struct {
 	// diagnostic until go test's timeout.
 	OnCreate func()
 
-	mu       sync.Mutex
-	script   []Outcome
-	requests []payments.CreatePaymentIntentRequest
-	charges  []payments.PaymentIntent
-	intents  map[string]*payments.PaymentIntent
-	refunds  []payments.RefundRequest
-	canceled []string
-	refunded map[string]bool
+	mu              sync.Mutex
+	script          []Outcome
+	requests        []payments.CreatePaymentIntentRequest
+	charges         []payments.PaymentIntent
+	intents         map[string]*payments.PaymentIntent
+	refunds         []payments.RefundRequest
+	canceled        []string
+	refundedCents   map[string]int64
+	refundRecords   []refundRecord
+	listRefundCalls int
 	// refundKeys is what Stripe stores under a refund's idempotency key.
 	refundKeys map[string]payments.RefundResult
 	// keyed is what Stripe stores under an idempotency key: the request that
@@ -68,6 +73,11 @@ type Provider struct {
 	// executed counts the creates that reached the card network rather than
 	// being answered from a stored key.
 	executed int
+}
+
+type refundRecord struct {
+	pi  string
+	rec payments.RefundRecord
 }
 
 type keyedResult struct {
@@ -230,25 +240,49 @@ func (p *Provider) Refund(_ context.Context, req payments.RefundRequest) (*payme
 	}
 	if prior, ok := p.refundKeys[req.IdempotencyKey]; ok && req.IdempotencyKey != "" {
 		got := prior
+		if p.LoseRefundResponses {
+			return nil, ErrTimeout
+		}
 		return &got, nil
 	}
-	// As Stripe: only a charged intent can be refunded, and only once.
-	if pi, ok := p.intents[req.PaymentIntentID]; !ok || pi.Status != payments.PaymentIntentStatusSucceeded {
+	// As Stripe: only a charged intent can be refunded, and never for more
+	// than is left on it. An amount of 0 refunds whatever is left.
+	pi, ok := p.intents[req.PaymentIntentID]
+	if !ok || pi.Status != payments.PaymentIntentStatusSucceeded {
 		return nil, errors.New("paymentstest: no charge to refund on " + req.PaymentIntentID)
 	}
-	if p.refunded[req.PaymentIntentID] {
+	remaining := pi.AmountCents - p.refundedCents[req.PaymentIntentID]
+	if remaining <= 0 {
 		return nil, errors.New("paymentstest: charge already refunded on " + req.PaymentIntentID)
 	}
-	if p.refunded == nil {
-		p.refunded = map[string]bool{}
+	amount := req.AmountCents
+	if amount == 0 {
+		amount = remaining
 	}
-	p.refunded[req.PaymentIntentID] = true
+	if amount > remaining {
+		return nil, errors.New("paymentstest: refund exceeds the charge's remaining balance on " + req.PaymentIntentID)
+	}
+	if p.refundedCents == nil {
+		p.refundedCents = map[string]int64{}
+	}
+	p.refundedCents[req.PaymentIntentID] += amount
 	p.refunds = append(p.refunds, req)
 	result := payments.RefundResult{
 		ID:          "re_test_" + uuid.NewString(),
 		Status:      payments.RefundStatusSucceeded,
-		AmountCents: req.AmountCents,
+		AmountCents: amount,
 	}
+	p.refundRecords = append(p.refundRecords, refundRecord{
+		pi: req.PaymentIntentID,
+		rec: payments.RefundRecord{
+			ID:          result.ID,
+			Status:      result.Status,
+			AmountCents: amount,
+			// One second apart, as ordered as Stripe's own clock would
+			// make them for refunds made seconds apart.
+			Created: time.Unix(1_700_000_000+int64(len(p.refundRecords)), 0).UTC(),
+		},
+	})
 	if req.IdempotencyKey != "" {
 		if p.refundKeys == nil {
 			p.refundKeys = map[string]payments.RefundResult{}
@@ -259,6 +293,38 @@ func (p *Provider) Refund(_ context.Context, req payments.RefundRequest) (*payme
 		return nil, ErrTimeout
 	}
 	return &result, nil
+}
+
+// ListRefunds is every refund made on the intent, newest first, as Stripe's
+// list endpoint orders them. ListRefundsErr, when set, fails the call.
+func (p *Provider) ListRefunds(_ context.Context, paymentIntentID string) ([]payments.RefundRecord, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.listRefundCalls++
+	if p.ListRefundsErr != nil {
+		return nil, p.ListRefundsErr
+	}
+	var out []payments.RefundRecord
+	for i := len(p.refundRecords) - 1; i >= 0; i-- {
+		if p.refundRecords[i].pi == paymentIntentID {
+			out = append(out, p.refundRecords[i].rec)
+		}
+	}
+	return out, nil
+}
+
+// ListRefundCalls is how many times ListRefunds was asked, failed or not.
+func (p *Provider) ListRefundCalls() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.listRefundCalls
+}
+
+// RefundedCents is how much of the intent has been refunded.
+func (p *Provider) RefundedCents(paymentIntentID string) int64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.refundedCents[paymentIntentID]
 }
 
 func (p *Provider) CancelPaymentIntent(_ context.Context, id string) error {
@@ -324,4 +390,22 @@ func (p *Provider) Canceled() []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return append([]string(nil), p.canceled...)
+}
+
+// RefundCount is how many refunds were made.
+func (p *Provider) RefundCount() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.refundRecords)
+}
+
+// RefundIDs is the id of every refund made, oldest first.
+func (p *Provider) RefundIDs() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ids := make([]string, len(p.refundRecords))
+	for i, r := range p.refundRecords {
+		ids[i] = r.rec.ID
+	}
+	return ids
 }

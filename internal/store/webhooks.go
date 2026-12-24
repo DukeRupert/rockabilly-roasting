@@ -52,6 +52,16 @@ func (s *WebhookStore) GetByProviderAndEventID(ctx context.Context, tx pgx.Tx, p
 	return webhookEventFromRow(row), nil
 }
 
+// GetByIDForUpdate returns a webhook event by its row id and holds a row lock
+// until the transaction ends, so only one worker processes an event at a time.
+func (s *WebhookStore) GetByIDForUpdate(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*domain.WebhookEvent, error) {
+	row, err := sqlcgen.New(tx).GetWebhookEventByIDForUpdate(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("get webhook event %s: %w", id, err)
+	}
+	return webhookEventFromRow(row), nil
+}
+
 // MarkProcessed marks a webhook event as processed.
 func (s *WebhookStore) MarkProcessed(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	if err := sqlcgen.New(tx).MarkWebhookEventProcessed(ctx, id); err != nil {

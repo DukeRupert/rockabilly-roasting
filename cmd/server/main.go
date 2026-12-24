@@ -638,6 +638,7 @@ func run() error {
 	river.AddWorker(workers, jobs.NewSubscriptionChangedWorker(subscriptionSvc, pool))
 	river.AddWorker(workers, jobs.NewSubscriptionDunningEndedWorker(subscriptionSvc, pool))
 	river.AddWorker(workers, jobs.NewRefundConfirmationWorker(orderSvc, pool))
+	river.AddWorker(workers, jobs.NewStripeWebhookWorker(webhookSvc, pool, metricsReg))
 	river.AddWorker(workers, jobs.NewOrderShippedEmailWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewOrderReadyForPickupEmailWorker(orderSvc, pool))
 	river.AddWorker(workers, jobs.NewOrderOutForDeliveryEmailWorker(orderSvc, pool))
@@ -876,6 +877,10 @@ func run() error {
 	jobHealthSvc := app.NewJobHealthService(store.NewJobStore(), enqueuer, auditWriter)
 	checkoutSvc.WithCheckoutConfirmDeps(cartStore, enqueuer)
 	orderSvc.WithEnqueuer(enqueuer)
+	// Stripe events are processed by a River job (see jobs.StripeWebhookWorker),
+	// and staff refunds go through Stripe from the order service.
+	webhookSvc.WithProcessing(orderSvc, checkoutSvc, subscriptionSvc, enqueuer, paymentProvider)
+	orderSvc.WithRefunds(paymentProvider, auditStore)
 	// Staff revising a wholesale order's lines before it is packed or
 	// invoiced; it emails the customer through the same enqueuer.
 	orderRevisionSvc := app.NewOrderRevisionService(orderStore, customerStore, catalogStore, settingsStore, invoiceStore, pricingSvc, auditWriter).

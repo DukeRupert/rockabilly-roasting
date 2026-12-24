@@ -118,6 +118,29 @@ func (e *Enqueuer) EnqueueSubscriptionEnded(ctx context.Context, tx pgx.Tx, subs
 	return err
 }
 
+// EnqueueSubscriptionConfirm enqueues the signup confirmation in tx. It goes
+// out at once, as it always has: the customer has just paid and is waiting.
+func (e *Enqueuer) EnqueueSubscriptionConfirm(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID) error {
+	_, err := e.client.InsertTx(ctx, tx, SubscriptionConfirmEmailArgs{
+		SubscriptionIDs: subscriptionIDs,
+		CustomerID:      customerID,
+	}, nil)
+	return err
+}
+
+// EnqueueRefundConfirmation enqueues the refund-issued email in tx, at most
+// once per refundID. See RefundConfirmationInsertOpts for how, and for what
+// River's uniqueness does and does not promise.
+func (e *Enqueuer) EnqueueRefundConfirmation(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID, refundID string, amountCents int) error {
+	_, err := e.client.InsertTx(ctx, tx, RefundConfirmationArgs{
+		OrderID:      orderID,
+		CustomerID:   customerID,
+		RefundAmount: amountCents,
+		RefundID:     refundID,
+	}, RefundConfirmationInsertOpts(refundID))
+	return err
+}
+
 // EnqueueOrderConfirm enqueues an order-confirmation email job in tx.
 func (e *Enqueuer) EnqueueOrderConfirm(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error {
 	_, err := e.client.InsertTx(ctx, tx, OrderConfirmEmailArgs{

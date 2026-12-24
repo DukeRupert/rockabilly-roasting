@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/stripe/stripe-go/v82"
 	"github.com/stripe/stripe-go/v82/client"
@@ -128,6 +129,38 @@ func (p *StripeProvider) Refund(_ context.Context, req RefundRequest) (*RefundRe
 		Status:      RefundStatus(r.Status),
 		AmountCents: r.Amount,
 	}, nil
+}
+
+// ListRefunds pages through every refund on a payment intent.
+func (p *StripeProvider) ListRefunds(_ context.Context, paymentIntentID string) ([]RefundRecord, error) {
+	params := &stripe.RefundListParams{PaymentIntent: stripe.String(paymentIntentID)}
+	params.Limit = stripe.Int64(100)
+	it := p.client.Refunds.List(params)
+	var out []RefundRecord
+	for it.Next() {
+		r := it.Refund()
+		out = append(out, RefundRecord{
+			ID:          r.ID,
+			Status:      RefundStatus(r.Status),
+			AmountCents: r.Amount,
+			Created:     time.Unix(r.Created, 0).UTC(),
+		})
+	}
+	if err := it.Err(); err != nil {
+		return nil, fmt.Errorf("list refunds: %w", err)
+	}
+	return out, nil
+}
+
+// ReachedStripe reports whether err is Stripe's own answer to a request, as
+// opposed to a request that may never have arrived or whose answer was lost
+// (a timeout, a dropped connection). Stripe stores the answer to an idempotency
+// key, errors included, so a caller retrying after a real answer needs a new
+// key to get a fresh attempt, while one retrying after a lost answer wants the
+// same key so it gets that answer back.
+func ReachedStripe(err error) bool {
+	var stripeErr *stripe.Error
+	return errors.As(err, &stripeErr) && stripeErr.HTTPStatusCode != 0
 }
 
 // refundParams is the Stripe request Refund sends; see paymentIntentParams.

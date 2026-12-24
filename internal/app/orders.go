@@ -59,6 +59,8 @@ type OrderService struct {
 	// merchantTZ is the shop's local timezone, used to decide when an invoice
 	// date has actually passed. Nil falls back to UTC.
 	merchantTZ *time.Location
+	// refunds is wired by WithRefunds; IssueRefund needs it.
+	refunds refunds
 }
 
 // WithMerchantTZ wires the shop's local timezone. Without it, "the due date
@@ -478,8 +480,11 @@ func (s *OrderService) CancelOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID,
 
 // RefundOrder marks an order as refunded if allowed by the state machine.
 // The actual Stripe refund call must happen BEFORE this method is called.
+//
+// It locks the order row: the admin refund and the charge.refunded webhook
+// both finish by writing this state and race each other doing it.
 func (s *OrderService) RefundOrder(ctx context.Context, tx pgx.Tx, id uuid.UUID, actor Actor) (*domain.Order, error) {
-	order, err := s.orders.GetOrderByIDAsStaff(ctx, tx, id)
+	order, err := s.orders.GetOrderByIDForUpdate(ctx, tx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrOrderNotFound

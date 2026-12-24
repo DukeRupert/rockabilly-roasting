@@ -17,7 +17,6 @@ import (
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/platform/logging"
-	"github.com/dukerupert/hiri/internal/platform/payments"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/ui/admin"
 )
@@ -789,7 +788,6 @@ func (d *Deps) handleAdminOrderMarkPaid(w http.ResponseWriter, r *http.Request) 
 
 func (d *Deps) handleAdminOrderRefund(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	logger := logging.FromContext(ctx)
 
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
@@ -797,41 +795,10 @@ func (d *Deps) handleAdminOrderRefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Phase 1: read the order and validate it's refundable.
-	var order *domain.Order
-	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		var txErr error
-		order, txErr = d.OrderService.GetOrderAsStaff(ctx, tx, id)
-		return txErr
-	})
-	if err != nil {
-		Error(w, r, err)
-		return
-	}
-
-	if order.StripePaymentIntentID == nil || *order.StripePaymentIntentID == "" {
-		Error(w, r, app.ErrOrderNotRefundable)
-		return
-	}
-
-	// Phase 2: issue the refund against Stripe (outside any transaction).
-	if _, err := d.PaymentProvider.Refund(ctx, payments.RefundRequest{
-		PaymentIntentID: *order.StripePaymentIntentID,
-	}); err != nil {
-		logger.Error("admin refund: stripe call failed", "order_id", id, "error", err)
-		Error(w, r, err)
-		return
-	}
-
-	// Phase 3: mark the order refunded in our DB (writes audit + status).
-	err = store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
-		_, txErr := d.OrderService.RefundOrder(ctx, tx, id, staffActor(r))
-		return txErr
-	})
-	if err != nil {
-		// Stripe refund already succeeded; the charge.refunded webhook will
-		// reconcile our DB. Log loudly so we notice if that doesn't happen.
-		logger.Error("admin refund: stripe succeeded but db update failed", "order_id", id, "error", err)
+	// The service checks the order is refundable before Stripe is called, calls
+	// Stripe outside any transaction, then records the result. If the
+	// charge.refunded webhook beat it to recording, that is still a success.
+	if err := d.OrderService.IssueRefund(ctx, d.Pool, id, staffActor(r)); err != nil {
 		Error(w, r, err)
 		return
 	}

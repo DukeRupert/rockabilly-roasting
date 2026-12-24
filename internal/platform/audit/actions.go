@@ -102,9 +102,17 @@ const (
 	AuditModuleEnabled  = "module.enabled"
 	AuditModuleDisabled = "module.disabled"
 
-	AuditOrderCreated                = "order.created"
-	AuditOrderStatusChanged          = "order.status_changed"
-	AuditOrderRefunded               = "order.refunded"
+	AuditOrderCreated       = "order.created"
+	AuditOrderStatusChanged = "order.status_changed"
+	AuditOrderRefunded      = "order.refunded"
+	// AuditOrderPartiallyRefunded is a refund for less than the charge. The
+	// order is left as it was: it still ships and can still be refunded for
+	// what remains.
+	AuditOrderPartiallyRefunded = "order.partially_refunded"
+	// AuditOrderRefundFailed is staff asking Stripe for a refund and Stripe
+	// answering no. It is what tells the next attempt to use a fresh
+	// idempotency key.
+	AuditOrderRefundFailed           = "order.refund_failed"
 	AuditOrderCancelled              = "order.cancelled"
 	AuditOrderFulfilled              = "order.fulfilled"
 	AuditOrderShipped                = "order.shipped"

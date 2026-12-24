@@ -222,6 +222,10 @@ type Querier interface {
 	GetValidStaffInviteToken(ctx context.Context, tokenHash string) (StaffInviteToken, error)
 	GetVariantByID(ctx context.Context, id uuid.UUID) (Variant, error)
 	GetVariantBySKU(ctx context.Context, sku string) (Variant, error)
+	// The worker takes the row lock so two workers (or a worker and a manual
+	// replay) can never process one event at the same time; the second waits,
+	// then sees processed_at set and does nothing.
+	GetWebhookEventByIDForUpdate(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
 	GetWebhookEventByProviderAndEventID(ctx context.Context, arg GetWebhookEventByProviderAndEventIDParams) (WebhookEvent, error)
 	InsertAPIIdempotencyKey(ctx context.Context, arg InsertAPIIdempotencyKeyParams) error
 	ListAPITokensForStaff(ctx context.Context, staffIds []uuid.UUID) ([]ApiToken, error)
@@ -328,6 +332,8 @@ type Querier interface {
 	// refund is retried.
 	MarkSubscriptionRenewalRefunding(ctx context.Context, paymentIntentID string) error
 	MarkWebhookEventFailed(ctx context.Context, arg MarkWebhookEventFailedParams) error
+	// A retry that finally succeeds clears the failure left by earlier attempts,
+	// so "failed_at set and processed_at null" always means "still stuck".
 	MarkWebhookEventProcessed(ctx context.Context, id uuid.UUID) error
 	// Moves every live subscription at one address to another, together, so the
 	// box they renew in (grouped by address) stays one box.

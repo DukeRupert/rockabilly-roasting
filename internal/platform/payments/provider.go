@@ -1,6 +1,9 @@
 package payments
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // PaymentIntentStatus represents the state of a payment intent.
 type PaymentIntentStatus string
@@ -72,6 +75,15 @@ type RefundRequest struct {
 	IdempotencyKey  string // see CreatePaymentIntentRequest; empty sends none
 }
 
+// RefundRecord is one refund as Stripe holds it, as ListRefunds reports it.
+type RefundRecord struct {
+	ID          string
+	Status      RefundStatus
+	AmountCents int64
+	// Created is when Stripe made the refund, to the second.
+	Created time.Time
+}
+
 // RefundResult represents the result of a refund operation.
 type RefundResult struct {
 	ID          string
@@ -129,6 +141,12 @@ type Provider interface {
 
 	// Refund creates a refund for a payment intent.
 	Refund(ctx context.Context, req RefundRequest) (*RefundResult, error)
+
+	// ListRefunds returns every refund made against a payment intent, in no
+	// promised order (callers sort by Created). A charge.refunded event cannot
+	// be relied on to say which refund it fired for: current Stripe API
+	// versions leave the charge's refunds list out of the event.
+	ListRefunds(ctx context.Context, paymentIntentID string) ([]RefundRecord, error)
 
 	// CreateCustomer creates a Stripe customer for the given email.
 	CreateCustomer(ctx context.Context, req CreateCustomerRequest) (*Customer, error)

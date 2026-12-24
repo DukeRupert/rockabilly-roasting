@@ -11,13 +11,16 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/jobs"
 	"github.com/dukerupert/hiri/internal/platform/auth"
 	"github.com/dukerupert/hiri/internal/platform/payments"
 	"github.com/dukerupert/hiri/internal/store"
@@ -559,10 +562,20 @@ func TestPaymentIntentSucceededWebhook_ActivatesEveryLine(t *testing.T) {
 	withRiver(t, d)
 
 	intentID, customerID := signUp(t, d, fake, f.twoLines())
-	require.NoError(t, d.handlePaymentIntentSucceeded(context.Background(), &payments.WebhookEvent{
-		ID: "evt_" + uuid.NewString(), Type: "payment_intent.succeeded",
-		Data: []byte(`{"id":"` + intentID + `"}`),
+	// The webhook path now runs as a River job over a stored event: store the
+	// event, then process it as the worker would.
+	webhooks := app.NewWebhookService(store.NewWebhookStore()).WithProcessing(
+		d.OrderService, d.CheckoutService, d.SubscriptionService, jobs.NewEnqueuer(d.RiverClient), nil)
+	var stored *domain.WebhookEvent
+	require.NoError(t, store.Tx(context.Background(), testPool, func(tx pgx.Tx) error {
+		var err error
+		stored, err = webhooks.PersistEvent(context.Background(), tx, "stripe", "evt_"+uuid.NewString(),
+			payments.EventPaymentIntentSucceeded, json.RawMessage(`{"id":"`+intentID+`"}`))
+		return err
 	}))
+	_, outcome, err := webhooks.ProcessStripeEvent(context.Background(), testPool, stored.ID)
+	require.NoError(t, err)
+	require.Equal(t, app.WebhookSucceeded, outcome)
 
 	order, _ := orderForIntent(t, d, intentID)
 	subs := subscriptionsOfOrder(t, order.ID)

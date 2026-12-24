@@ -19,6 +19,17 @@ type JobEnqueuer interface {
 	// subscription a failed charge covered. subscriptionIDs is never empty.
 	EnqueuePastDueNotice(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID, stage int) error
 	EnqueueSubscriptionEnded(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID) error
+	// EnqueueSubscriptionConfirm sends one confirmation for a signup, naming
+	// every subscription it started. Both activation paths (the customer's
+	// confirm and the Stripe webhook) ask for it; whichever lands second finds
+	// the subscriptions already active and does not ask again.
+	EnqueueSubscriptionConfirm(ctx context.Context, tx pgx.Tx, subscriptionIDs []uuid.UUID, customerID uuid.UUID) error
+	// EnqueueRefundConfirmation emails the customer that refundID, for
+	// amountCents, was issued. It is asked for by both the admin refund and the
+	// charge.refunded webhook, and at most one mail goes per refundID: the
+	// implementation must deduplicate on it. An empty refundID cannot be
+	// deduplicated and is the caller's last resort.
+	EnqueueRefundConfirmation(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID, refundID string, amountCents int) error
 	EnqueueOrderConfirm(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error
 	// EnqueueOrderUpdated emails the customer their order as it stands after
 	// staff revised its lines.

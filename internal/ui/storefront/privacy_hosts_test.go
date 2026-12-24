@@ -104,7 +104,6 @@ var disclosedAs = map[string]string{
 	"googleads.g.doubleclick.net": "Google Ads",
 	"www.google.com":              "Google Ads",
 	"td.doubleclick.net":          "Google Ads",
-	"cdn.jsdelivr.net":            "jsDelivr",
 	"js.sentry-cdn.com":           "Sentry",
 	"cdn.rockabillyroasting.shop": "Cloudflare",
 	"challenges.cloudflare.com":   "Cloudflare",
@@ -202,7 +201,6 @@ var loadedByThePrivacyPage = []string{
 	"fonts.googleapis.com",
 	"fonts.gstatic.com",
 	"www.googletagmanager.com",
-	"cdn.jsdelivr.net",
 	"js.sentry-cdn.com",
 	"cdn.rockabillyroasting.shop",
 }

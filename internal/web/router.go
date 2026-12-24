@@ -896,6 +896,10 @@ func NewRouter(deps *Deps) http.Handler {
 	handler = crossOriginProtection(handler)
 	handler = maxBodySizeMiddleware(handler, 1<<20) // 1 MB limit, excludes /webhooks/
 	handler = ratelimit.GlobalLimit(deps.RateLimiter, ratelimit.GlobalIPLimit, ratelimit.GlobalWindow)(handler)
+	// Handler panics become a logged, counted 500 (recover.go). Outside the
+	// limiter and the cross-origin check so a panic in either is caught too,
+	// inside markAPIRequests so the answer to an API request is in JSON.
+	handler = recoverPanics(handler)
 	// Outside the limiter and the cross-origin check, so both answer an API
 	// request in JSON.
 	handler = markAPIRequests(handler)

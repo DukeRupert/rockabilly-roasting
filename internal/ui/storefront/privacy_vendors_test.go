@@ -63,7 +63,6 @@ var vendorsOnThePage = map[string]string{
 	"Google Geocoding":   "platform/geocode/google.go — local-delivery addresses",
 	"Google Fonts":       "layouts/storefront.templ — the fonts.googleapis.com stylesheet",
 	"Cloudflare":         "media delivery, and platform/turnstile on the wholesale form",
-	"jsDelivr":           "layouts/storefront.templ — the Alpine.js script tag",
 	"Sentry":             "platform/sentry — error reports",
 }
 

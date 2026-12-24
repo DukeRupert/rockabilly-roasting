@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/dukerupert/hiri/internal/platform/logging"
 	"github.com/dukerupert/hiri/internal/platform/ratelimit"
+	hiresentry "github.com/dukerupert/hiri/internal/platform/sentry"
 )
 
 // truncate clips a string to n runes with a trailing ellipsis, so a pathological
@@ -162,7 +164,14 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			attrs = append(attrs, slog.String(logging.FieldError, err.Error()))
 		}
-		logger.Error("request failed", attrs...)
+		// An error that was already sent to Sentry as an event of its own (a
+		// recovered panic) is logged without a second one; see recoverPanics.
+		var reported interface{ reportedToSentry() bool }
+		ctx := r.Context()
+		if errors.As(err, &reported) && reported.reportedToSentry() {
+			ctx = hiresentry.WithoutEvent(ctx)
+		}
+		logger.ErrorContext(ctx, "request failed", attrs...)
 	})
 }
 

@@ -39,17 +39,23 @@ Origins the browser actually fetches, and where they're loaded from:
 
 | Directive | Origins | Source |
 |---|---|---|
-| `script-src` | `js.sentry-cdn.com`, `www.googletagmanager.com`, `cdn.jsdelivr.net` (Alpine — storefront only), `challenges.cloudflare.com` (Turnstile), `js.stripe.com` (loaded by the Svelte checkout bundle), Google Ads (`www.googleadservices.com`, `googleads.g.doubleclick.net`, `www.google.com`) | `layouts/storefront.templ:55,67,246`, `storefront/wholesale_apply.templ:12` |
+| `script-src` | `js.sentry-cdn.com`, `www.googletagmanager.com`, `challenges.cloudflare.com` (Turnstile), `js.stripe.com` (loaded by the Svelte checkout bundle), Google Ads (`www.googleadservices.com`, `googleads.g.doubleclick.net`, `www.google.com`) | `layouts/storefront.templ:55,67`, `storefront/wholesale_apply.templ:12` |
 | `style-src` | `fonts.googleapis.com` | layout heads (`storefront.templ:243`, `admin.templ:122`, `staff_login.templ:84`) |
 | `font-src` | `fonts.gstatic.com` | layout heads |
 | `img-src` | `cdn.rockabillyroasting.shop` (Cloudflare Image Transformations), GA pixels (`www.googletagmanager.com`, `www.google-analytics.com`), Google Ads conversion pixels (`www.googleadservices.com`, `googleads.g.doubleclick.net`, `www.google.com`), `data:` | `platform/media/media.go:34`, preconnect at `storefront.templ:242` |
 | `connect-src` | Sentry ingest (`*.sentry.io`), `www.google-analytics.com`, Google Ads (`www.googleadservices.com`, `googleads.g.doubleclick.net`, `www.google.com`), `api.stripe.com` | Sentry/GA/Ads init blocks, Stripe.js |
 | `frame-src` | `js.stripe.com`, `hooks.stripe.com` (Stripe Elements), `challenges.cloudflare.com` (Turnstile widget), `td.doubleclick.net` (Google Ads remarketing) | checkout, wholesale apply, Ads tag on every storefront page |
 
-> **Inconsistency to note:** the storefront loads Alpine from the `cdn.jsdelivr.net`
-> CDN (`storefront.templ:246`) while the admin self-hosts it from
-> `/static/js/alpine.min.js` (`admin.templ:125`). Vendoring the storefront Alpine
-> too would let us drop `cdn.jsdelivr.net` from `script-src` entirely.
+> **Alpine is self-hosted on both surfaces.** The storefront used to load
+> Alpine from the jsDelivr CDN (a floating 3.x.x version, no integrity hash); it now serves `/static/js/alpine.min.js` through
+> `utils.ScriptURL` like the admin, so jsDelivr is no longer an origin
+> and has left `script-src` below. The vendored file is the unmodified
+> `alpinejs@3.17.6` `dist/cdn.min.js` (sha256
+> `ec12bbfe1107631b4947819a300ba3a10d648ce440902b66e791f97c044c23fe`, identical to
+> the npm tarball). To upgrade, replace the file with the new release's
+> `dist/cdn.min.js` and record the version and checksum here. The live Caddy
+> snippet may still list the jsDelivr host; it is now dead weight and
+> can be dropped the next time that file is edited.
 
 ---
 
@@ -113,7 +119,7 @@ Content-Security-Policy-Report-Only:
   default-src 'self';
   script-src 'self' 'unsafe-inline' 'unsafe-eval'
     https://js.sentry-cdn.com https://www.googletagmanager.com
-    https://cdn.jsdelivr.net https://challenges.cloudflare.com https://js.stripe.com
+    https://challenges.cloudflare.com https://js.stripe.com
     https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
@@ -168,7 +174,7 @@ Each item independently tightens the policy. Not prerequisites for Phase 1.
 - [ ] **Migrate to the Alpine CSP build** (§1) to drop `script-src 'unsafe-eval'`.
 - [ ] **Reduce inline styles** (§3) toward Tailwind utility classes to drop
       `style-src 'unsafe-inline'`.
-- [ ] **Vendor the storefront Alpine** so `cdn.jsdelivr.net` leaves `script-src`.
+- [x] **Vendor the storefront Alpine** so `cdn.jsdelivr.net` leaves `script-src` (done 2026-12-24).
 - [ ] (Optional) add a `report-to` collector for ongoing violation telemetry.
 
 ---
@@ -177,3 +183,5 @@ Each item independently tightens the policy. Not prerequisites for Phase 1.
 
 - **2026-06-04** — Initial audit. Phase 1 report-only policy drafted; deployed in
   Caddy `(security_headers)` snippet.
+- **2026-12-24** — Storefront Alpine self-hosted (pinned 3.17.6, shared with the
+  admin); `cdn.jsdelivr.net` removed from the origins table and the policy.

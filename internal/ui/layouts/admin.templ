@@ -253,7 +253,7 @@ templ Admin(props AdminProps) {
 			<!-- Registers Alpine.data('adminConfirm'); must load BEFORE alpine.min.js
 			     so its alpine:init listener is attached in time. -->
 			<script defer src={ utils.ScriptURL("/static/js/admin-confirm.js") }></script>
-			<script defer src="/static/js/alpine.min.js"></script>
+			<script defer src={ utils.ScriptURL("/static/js/alpine.min.js") }></script>
 			<script src="/static/js/htmx.min.js"></script>
 			<style>[x-cloak] { display: none !important; }</style>
 			<style>

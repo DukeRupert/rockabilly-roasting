@@ -306,7 +306,11 @@ templ storefrontDocument(props StorefrontProps) {
 			<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=DM+Serif+Display:ital@0;1&family=Oswald:wght@400;500;600;700&family=Special+Elite&family=Yellowtail&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href={ utils.ScriptURL("/static/css/output.css") }/>
 			<script defer src="/static/js/htmx.min.js"></script>
-			<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+			<!-- Alpine is self-hosted (pinned 3.17.6, see docs/security/csp-audit.md),
+			     not loaded from a CDN. ScriptURL busts the browser cache on deploy.
+			     No storefront template registers on alpine:init, so order against
+			     htmx is free; keep this defer so it runs after the DOM is parsed. -->
+			<script defer src={ utils.ScriptURL("/static/js/alpine.min.js") }></script>
 			<style>[x-cloak] { display: none !important; }</style>
 		</head>
 		<body class="min-h-screen font-oswald text-ink bg-paper" hx-boost="true" hx-target="#main-content" hx-swap="innerHTML show:window:top">

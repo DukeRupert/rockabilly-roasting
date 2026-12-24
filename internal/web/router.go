@@ -268,7 +268,13 @@ func NewRouter(deps *Deps) http.Handler {
 	})
 	mux.Handle("POST /api/checkout/coupon", couponIPLimit(http.HandlerFunc(deps.handleCheckoutApplyCoupon)))
 	mux.HandleFunc("DELETE /api/checkout/coupon", deps.handleCheckoutRemoveCoupon)
-	mux.HandleFunc("POST /api/checkout/payment-intent", deps.handleCheckoutPaymentIntent)
+	// payment-intent is a card-testing target like the subscribe one: it
+	// creates a Stripe PaymentIntent and an order with no sign-in. confirm
+	// creates nothing at Stripe and stays under the global limiter.
+	checkoutIPLimit := ratelimit.EndpointLimit(deps.RateLimiter, ratelimit.CheckoutIPLimit, ratelimit.CheckoutWindow, func(r *http.Request) string {
+		return ratelimit.CheckoutIPKey(ratelimit.ClientIP(r))
+	})
+	mux.Handle("POST /api/checkout/payment-intent", checkoutIPLimit(http.HandlerFunc(deps.handleCheckoutPaymentIntent)))
 	mux.HandleFunc("POST /api/checkout/confirm", deps.handleCheckoutConfirm)
 
 	// Wholesale application and password setup (public)

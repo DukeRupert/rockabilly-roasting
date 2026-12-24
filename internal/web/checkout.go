@@ -890,29 +890,16 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 			return fmt.Errorf("get customer for tax: %w", txErr)
 		}
 
-		// Order creation is no longer part of what this costs: PlaceOrder
-		// verifies address ownership itself and refuses a foreign one. Do not
-		// read that guard as closing this, though — it is downstream of here,
-		// and two things upstream of it are still live.
-		//
-		// The address is read unscoped on the next line, used for the tax
-		// calculation, and sent to Stripe as the payment intent's shipping
-		// address in phase 2 — name, street, second line, city, state, postal
-		// code, country — all of which happens before phase 3 refuses the order.
-		// The address is never echoed back and the intent is cancelled
-		// best-effort, but the egress has already happened by then.
-		//
-		// The response is not quite silent either: a foreign address id that
-		// exists now answers 404 from phase 3, while one that does not exist
-		// answers 422 from phase 1, which distinguishes the two to anyone
-		// counting. Infeasible against v4 UUIDs, and it predates this — the two
-		// answers were 500 and 422 before — but it is not nothing. The fix for
-		// both is to use the address phase 1 resolved rather than look it up
-		// again unscoped.
-		//
-		// scoping: addressID comes from client-submitted JSON and is not scoped
-		// to customerID — see above for what that still costs.
-		shippingAddr, txErr = d.CustomerService.GetAddressByIDAsStaff(ctx, tx, addressID)
+		// Read the address as this customer's own. addressID and customerID
+		// are both client-submitted JSON, and what is read here is used for
+		// tax and sent to Stripe as the intent's shipping address, so it has
+		// to be checked before either happens, not by PlaceOrder afterwards.
+		// The lookup is scoped to customerID: an address that belongs to
+		// someone else and one that does not exist both come back as
+		// ErrAddressNotFound, and are answered identically below, with nothing
+		// sent to Stripe. A guest checks out as the customer the address step
+		// created for them, and that step created the address under it.
+		shippingAddr, txErr = d.CustomerService.GetAddress(ctx, tx, addressID, customerID)
 		if txErr != nil {
 			return fmt.Errorf("get address: %w", txErr)
 		}
@@ -1070,7 +1057,8 @@ func (d *Deps) handleCheckoutPaymentIntent(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		logger.Error("checkout payment-intent: phase 3", "error", err, "payment_intent_id", pi.ID)
 		// Best-effort cancel the orphaned PI so the customer can retry. If
-		// the cancel call fails too, Stripe auto-cancels after 48h.
+		// the cancel call fails too, the intent stays payable at Stripe (card
+		// intents do not expire) and has no order for the sweep to find.
 		if cancelErr := d.PaymentProvider.CancelPaymentIntent(ctx, pi.ID); cancelErr != nil {
 			logger.Warn("orphaned payment intent cancel failed", "payment_intent_id", pi.ID, "error", cancelErr)
 		}
@@ -1305,6 +1293,8 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var resp checkoutConfirmResponse
+	// Set when a payment arrived for an order that was already cancelled.
+	var paidCancelled *domain.Order
 
 	switch pi.Status {
 	case payments.PaymentIntentStatusSucceeded:
@@ -1316,6 +1306,13 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 			})
 			if txErr != nil {
 				return txErr
+			}
+			// ConfirmCheckoutPayment never resurrects a cancelled order and
+			// reports that as "not transitioned" with the order. The money has
+			// moved, so this must not look like success. Nothing was written.
+			if app.PaymentArrivedAfterCancel(order) {
+				paidCancelled = order
+				return app.ErrPaymentOnCancelledOrder
 			}
 			if txErr := d.queueNewsletterSubscribe(ctx, tx, pi, order); txErr != nil {
 				return txErr
@@ -1339,6 +1336,10 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 			if txErr != nil {
 				return fmt.Errorf("get order for processing pi: %w", txErr)
 			}
+			if app.PaymentArrivedAfterCancel(order) {
+				paidCancelled = order
+				return app.ErrPaymentOnCancelledOrder
+			}
 			if txErr := d.queueNewsletterSubscribe(ctx, tx, pi, order); txErr != nil {
 				return txErr
 			}
@@ -1354,6 +1355,11 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if errors.Is(err, app.ErrPaymentOnCancelledOrder) {
+		d.Metrics.CheckoutDuration.WithLabelValues("retail").Observe(time.Since(checkoutStart).Seconds())
+		d.respondPaymentOnCancelledOrder(w, r, "retail", paidCancelled, req.PaymentIntentID)
+		return
+	}
 	if err != nil {
 		logger.Error("checkout confirm", "error", err, "payment_intent_id", req.PaymentIntentID)
 		reason := classifyCheckoutError(err)
@@ -1385,6 +1391,32 @@ func (d *Deps) handleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 
 	JSON(w, http.StatusOK, resp)
+}
+
+// paymentNeedsAttentionCode is the code the checkout UI keys on to show the
+// "payment received, order needs attention" message instead of a payment form.
+const paymentNeedsAttentionCode = "payment_needs_attention"
+
+// respondPaymentOnCancelledOrder answers a confirm call whose payment has been
+// taken for an order that was cancelled first (an old checkout tab paid after
+// the abandoned-order sweep ran, or staff cancelled it). It is not a success:
+// no confirmation redirect, no confirmation cookies, no cart cookie cleared,
+// no newsletter queued, not counted as completed. The shopper is told the
+// payment arrived and who to write to; the log line carries the ids someone
+// needs to find the charge. It does not refund: that is a decision for the
+// merchant, not for a request handler.
+func (d *Deps) respondPaymentOnCancelledOrder(w http.ResponseWriter, r *http.Request, channel string, order *domain.Order, intentID string) {
+	logger := logging.FromContext(r.Context())
+	args := []any{"payment_intent_id", intentID, "channel", channel}
+	if order != nil {
+		args = append(args, "order_id", order.ID, "order_number", order.Number)
+	}
+	logger.ErrorContext(r.Context(), "payment succeeded for a cancelled order; needs manual refund or recovery", args...)
+	d.Metrics.CheckoutFailed.WithLabelValues(channel, "payment_on_cancelled_order").Inc()
+	JSON(w, http.StatusConflict, map[string]string{
+		"error": app.ErrPaymentOnCancelledOrder.Error(),
+		"code":  paymentNeedsAttentionCode,
+	})
 }
 
 // marketingOptInKey is the PaymentIntent metadata key that carries checkout's

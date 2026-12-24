@@ -1,3 +1,5 @@
+import { readFailure } from './failure';
+
 // One line of the box being signed up for. Mirrors internal/web/subscribe.go's
 // subscribeLineRequest — a variant, the plan it renews on, and how many.
 export interface SubscribeLineRequest {
@@ -115,16 +117,31 @@ export interface SubscribeConfirmResponse {
   status: 'active' | 'processing';
 }
 
+// SubscribeError carries the server's machine tag with its message, so the
+// page can tell "your payment arrived but the order needs us" from a failure.
+export class SubscribeError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'SubscribeError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
-  const data = await res.json();
+  const text = await res.text();
   if (!res.ok) {
-    throw new Error(data.error || `Request failed: ${res.status}`);
+    const failure = readFailure(res.status, text);
+    throw new SubscribeError(failure.message, res.status, failure.code);
   }
-  return data as T;
+  return JSON.parse(text) as T;
 }
 
 export interface SubscribePrefill {

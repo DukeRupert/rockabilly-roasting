@@ -877,6 +877,19 @@ func (s *CheckoutService) ConfirmCheckoutPayment(ctx context.Context, tx pgx.Tx,
 	return order, true, nil
 }
 
+// PaymentArrivedAfterCancel reports whether an order that ConfirmCheckoutPayment
+// declined to confirm is one whose payment was taken after it was cancelled:
+// cancelled and never captured. A confirm endpoint answers that with the
+// "needs our attention" message rather than a confirmation.
+//
+// A cancelled order whose payment WAS captured (staff cancelled it after
+// the fact, perhaps refunded it) is not this case. The shopper's payment is
+// accounted for there, and a browser re-confirming it is no news.
+func PaymentArrivedAfterCancel(o *domain.Order) bool {
+	return o.Status == domain.OrderStatusCancelled &&
+		(o.PaymentStatus == domain.PaymentStatusAwaiting || o.PaymentStatus == domain.PaymentStatusFailed)
+}
+
 // redeemOrderCoupon claims the coupon code this order was placed with.
 //
 // Redemption happens at capture, not at placement. The payment step re-runs

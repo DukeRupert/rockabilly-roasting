@@ -12,10 +12,16 @@ var (
 	ErrOrderNotFound = errors.New("order not found")
 	// ErrHeardAboutInvalid: an answer that isn't one of the confirmation
 	// page's chips.
-	ErrHeardAboutInvalid             = errors.New("pick one of the answers")
-	ErrOrderNotRefundable            = errors.New("order is not refundable")
-	ErrOrderNotPayable               = errors.New("order cannot be manually marked paid")
-	ErrOrderNotCancellable           = errors.New("order is not cancellable")
+	ErrHeardAboutInvalid   = errors.New("pick one of the answers")
+	ErrOrderNotRefundable  = errors.New("order is not refundable")
+	ErrOrderNotPayable     = errors.New("order cannot be manually marked paid")
+	ErrOrderNotCancellable = errors.New("order is not cancellable")
+	// ErrPaymentOnCancelledOrder: a payment succeeded for an order that was
+	// already cancelled. The text is what the shopper reads, so it says the
+	// payment arrived, that nothing is lost, and who to write to. The confirm
+	// endpoints answer it themselves, with a code the checkout UI keys on;
+	// respond.go maps it too, so any other caller gets the same words.
+	ErrPaymentOnCancelledOrder       = errors.New("We received your payment, but this order had already been cancelled, so it needs our attention. Please email info@rockabillyroasting.com with your email address and we will sort it out. There is no need to pay again.")
 	ErrOrderAlreadyFulfilled         = errors.New("order is already fulfilled")
 	ErrOrderFulfillmentNotRevertible = errors.New("order fulfillment cannot be reverted")
 	ErrOrderShipmentNotRevertible    = errors.New("order shipment cannot be reverted")

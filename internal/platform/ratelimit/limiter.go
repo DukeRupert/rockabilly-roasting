@@ -33,9 +33,13 @@ var (
 	CouponIPLimit      = 30
 	CouponWindow       = time.Hour
 
-	// Checkout attempts.
-	CheckoutSessionLimit = 5
-	CheckoutWindow       = 10 * time.Minute
+	// Retail checkout payment-intent attempts. Like the subscribe endpoint this
+	// creates a Stripe PaymentIntent (and an order) with no sign-in, so it is a
+	// card-testing target. A real shopper recreates the intent on every
+	// shipping-method or coupon change, and an office or a shop can share one
+	// IP, so the cap sits at subscribe's rather than at a single careful run.
+	CheckoutIPLimit = 30
+	CheckoutWindow  = 10 * time.Minute
 
 	// Subscribe payment-intent attempts. This endpoint creates Stripe
 	// customers and PaymentIntents unauthenticated, so it's a card-testing
@@ -259,16 +263,16 @@ func HashIdentifier(identifier string) string {
 
 // Key builders for consistent rate limit key construction.
 
-func MagicLinkIPKey(ip string) string            { return "magic:ip:" + ip }
-func CouponSessionKey(sessionID string) string   { return "coupon:sess:" + sessionID }
-func CouponIPKey(ip string) string               { return "coupon:ip:" + ip }
-func SubscribeIPKey(ip string) string            { return "subscribe:ip:" + ip }
-func CheckoutSessionKey(sessionID string) string { return "checkout:sess:" + sessionID }
-func ContactIPKey(ip string) string              { return "contact:ip:" + ip }
-func WholesaleApplyIPKey(ip string) string       { return "wholesale-apply:ip:" + ip }
-func NewsletterIPKey(ip string) string           { return "newsletter:ip:" + ip }
-func WhiteLabelIPKey(ip string) string           { return "white-label:ip:" + ip }
-func GlobalIPKey(ip string) string               { return "global:ip:" + ip }
+func MagicLinkIPKey(ip string) string          { return "magic:ip:" + ip }
+func CouponSessionKey(sessionID string) string { return "coupon:sess:" + sessionID }
+func CouponIPKey(ip string) string             { return "coupon:ip:" + ip }
+func SubscribeIPKey(ip string) string          { return "subscribe:ip:" + ip }
+func CheckoutIPKey(ip string) string           { return "checkout:ip:" + ip }
+func ContactIPKey(ip string) string            { return "contact:ip:" + ip }
+func WholesaleApplyIPKey(ip string) string     { return "wholesale-apply:ip:" + ip }
+func NewsletterIPKey(ip string) string         { return "newsletter:ip:" + ip }
+func WhiteLabelIPKey(ip string) string         { return "white-label:ip:" + ip }
+func GlobalIPKey(ip string) string             { return "global:ip:" + ip }
 
 // Auth counter scopes. See AuthLimit.
 const (

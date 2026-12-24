@@ -399,6 +399,9 @@ func mapError(err error) (int, string) {
 	case errors.Is(err, app.ErrVariantNotSubscribable):
 		return http.StatusUnprocessableEntity, app.ErrVariantNotSubscribable.Error()
 
+	case errors.Is(err, app.ErrPaymentOnCancelledOrder):
+		return http.StatusConflict, app.ErrPaymentOnCancelledOrder.Error()
+
 	case errors.Is(err, app.ErrOrderNotRefundable),
 		errors.Is(err, app.ErrOrderNotPayable),
 		errors.Is(err, app.ErrOrderNotCancellable),

@@ -15,6 +15,7 @@
     type SubscribeConfirmResponse,
   } from './lib/subscribe-api';
   import { formatCents } from './lib/format';
+  import { PAYMENT_NEEDS_ATTENTION } from './lib/failure';
   import { IntentSequencer, intentIdOf } from './lib/intent-sequencer';
 
   // One line of the box, as the mount div's data-lines attribute carries it —
@@ -65,6 +66,10 @@
   // True while we're handling a Stripe redirect-back (async payment methods).
   // Suppresses the form and shows a finalizing state instead.
   let finalizing = $state(false);
+  // Set when the server took the payment but the order had already been
+  // cancelled. Replaces the form so the shopper does not pay a second time.
+  let needsAttention = $state(false);
+  let needsAttentionMessage = $state('');
 
   // Form fields
   let email = $state('');
@@ -241,6 +246,15 @@
     return true;
   }
 
+  // showNeedsAttention replaces the form with the server's message: the
+  // payment was taken for an order that had already been cancelled. Not a
+  // confirmation, and not a form to pay with again.
+  function showNeedsAttention(message: string) {
+    needsAttentionMessage = message;
+    needsAttention = true;
+    finalizing = false;
+  }
+
   function reportPurchase(result: SubscribeConfirmResponse) {
     const w = window as unknown as { rrPurchase?: (data: unknown) => void };
     if (result.purchase && w.rrPurchase) w.rrPurchase(result.purchase);
@@ -281,7 +295,12 @@
       confirmationStatus = result.status === 'processing' ? 'processing' : 'active';
       step = 'confirmation';
       window.history.replaceState({}, '', baseURL());
-    } catch {
+    } catch (e: any) {
+      if (e?.code === PAYMENT_NEEDS_ATTENTION) {
+        showNeedsAttention(e.message);
+        window.history.replaceState({}, '', baseURL());
+        return;
+      }
       // Payment is in Stripe's hands and the webhook will finish activation
       // server-side — show the truthful processing state, not a dead end.
       confirmationStatus = 'processing';
@@ -457,7 +476,11 @@
         confirmedSubscriptionIds = result.subscription_ids || (result.subscription_id ? [result.subscription_id] : []);
         reportPurchase(result);
         confirmationStatus = result.status === 'processing' ? 'processing' : 'active';
-      } catch {
+      } catch (e: any) {
+        if (e?.code === PAYMENT_NEEDS_ATTENTION) {
+          showNeedsAttention(e.message);
+          return;
+        }
         // The charge went through; the payment_intent.succeeded webhook will
         // activate the subscriptions server-side. Show the truthful
         // processing state instead of an error the customer can't act on.
@@ -617,7 +640,16 @@
   }
 </script>
 
-{#if finalizing}
+{#if needsAttention}
+  <div class="mt-8 border-2 border-rust bg-cream-hi p-8 text-center shadow-stamp" role="alert">
+    <p class="font-oswald font-bold text-ink text-sm" style="letter-spacing:0.16em; text-transform:uppercase;">
+      Your payment arrived
+    </p>
+    <p class="font-oswald text-ink text-sm mt-2" style="letter-spacing:0.04em;">
+      {needsAttentionMessage}
+    </p>
+  </div>
+{:else if finalizing}
   <div class="mt-8 border-2 border-ink bg-cream-hi p-8 text-center shadow-stamp">
     <svg class="mx-auto size-6 animate-spin text-ink mb-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>

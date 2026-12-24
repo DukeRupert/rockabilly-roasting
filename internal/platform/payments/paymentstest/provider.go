@@ -54,6 +54,17 @@ type Provider struct {
 	// Provider; a hook that re-entered under the lock would deadlock with no
 	// diagnostic until go test's timeout.
 	OnCreate func()
+	// GetErr, when set, fails every GetPaymentIntent: Stripe not answering.
+	GetErr error
+	// CancelErr, when set, fails every CancelPaymentIntent before it touches
+	// the intent.
+	CancelErr error
+	// OnCancel, when set, runs inside CancelPaymentIntent before the intent is
+	// touched, with the id — the moment between a sweep's read of an intent
+	// and its cancel, which is where a shopper's payment lands. Called with
+	// the mutex released, so it may call SetStatus or read back through the
+	// Provider.
+	OnCancel func(id string)
 
 	mu              sync.Mutex
 	script          []Outcome
@@ -224,6 +235,9 @@ func (p *Provider) CreatePaymentIntent(_ context.Context, req payments.CreatePay
 func (p *Provider) GetPaymentIntent(_ context.Context, id string) (*payments.PaymentIntent, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.GetErr != nil {
+		return nil, p.GetErr
+	}
 	pi, ok := p.intents[id]
 	if !ok {
 		return nil, errors.New("paymentstest: no such payment intent " + id)
@@ -328,15 +342,50 @@ func (p *Provider) RefundedCents(paymentIntentID string) int64 {
 }
 
 func (p *Provider) CancelPaymentIntent(_ context.Context, id string) error {
+	if p.OnCancel != nil {
+		p.OnCancel(id)
+	}
+
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	// Stripe refuses to cancel an intent that has already taken the money;
-	// that charge can only be refunded.
-	if pi, ok := p.intents[id]; ok && pi.Status == payments.PaymentIntentStatusSucceeded {
-		return errors.New("paymentstest: cannot cancel succeeded payment intent " + id)
+	if p.CancelErr != nil {
+		return p.CancelErr
+	}
+	// As Stripe: only an intent still waiting on the customer can be
+	// cancelled. One that has taken the money can only be refunded, one that is
+	// processing is out of our hands, and a cancelled one cannot be cancelled
+	// again. An id this Provider never saw is recorded, as it always was.
+	if pi, ok := p.intents[id]; ok {
+		switch pi.Status {
+		case payments.PaymentIntentStatusSucceeded, payments.PaymentIntentStatusProcessing,
+			payments.PaymentIntentStatusCanceled:
+			return errors.New("paymentstest: cannot cancel " + string(pi.Status) + " payment intent " + id)
+		}
+		pi.Status = payments.PaymentIntentStatusCanceled
 	}
 	p.canceled = append(p.canceled, id)
 	return nil
+}
+
+// Seed registers an intent in status, as one a shopper started and left.
+// Metadata is empty. Re-seeding an id replaces it.
+func (p *Provider) Seed(id string, status payments.PaymentIntentStatus) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.intents == nil {
+		p.intents = map[string]*payments.PaymentIntent{}
+	}
+	p.intents[id] = &payments.PaymentIntent{ID: id, Status: status}
+}
+
+// SetStatus moves a known intent to status: the shopper paying, Stripe
+// finishing a Klarna payment.
+func (p *Provider) SetStatus(id string, status payments.PaymentIntentStatus) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if pi, ok := p.intents[id]; ok {
+		pi.Status = status
+	}
 }
 
 // Requests is every CreatePaymentIntent call in order, charged or not.

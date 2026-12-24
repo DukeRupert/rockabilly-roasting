@@ -595,7 +595,7 @@ templ fulfillmentFlatView(props FulfillmentListProps) {
 // without comparing dates by eye.
 templ fulfillmentRow(row OrderRow, props FulfillmentListProps) {
 	{{ stale := orderIsStale(row.Order, props.MerchantTZ, props.Now) }}
-	<tr class={ "row-link", templ.KV("row-link-stale", stale) }>
+	<tr class={ "row-link", templ.KV("row-link-stale", stale), templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 		<td class="relative z-10 w-10 px-3 py-4 sm:pl-6" @click.stop>
 			<input
 				type="checkbox"
@@ -610,9 +610,7 @@ templ fulfillmentRow(row OrderRow, props FulfillmentListProps) {
 			<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", row.Order.ID)) } class="row-link-target block">
 				<div class="flex items-baseline gap-2 leading-none">
 					<span class="font-bold text-rr-heading tabular-nums tracking-wide uppercase" style="font-size:0.95rem;">{ row.Order.Number }</span>
-					if row.AccountType == domain.AccountTypeWholesale {
-						<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
-					}
+					@orderRowType(row)
 				</div>
 				<div class="mt-1.5 text-sm text-rr-body">{ row.CustomerName }</div>
 				if row.CustomerEmail != "" {
@@ -635,14 +633,12 @@ templ fulfillmentRow(row OrderRow, props FulfillmentListProps) {
 // apply), but with a Ship-via column since the ship-method grouping that
 // answered that question on the action views is gone.
 templ fulfillmentFlatRow(row OrderRow, props FulfillmentListProps) {
-	<tr class="row-link">
+	<tr class={ "row-link", templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 		<td class="py-4 pl-4 pr-3 text-sm sm:pl-6">
 			<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", row.Order.ID)) } class="row-link-target block">
 				<div class="flex items-baseline gap-2 leading-none">
 					<span class="font-bold text-rr-heading tabular-nums tracking-wide uppercase" style="font-size:0.95rem;">{ row.Order.Number }</span>
-					if row.AccountType == domain.AccountTypeWholesale {
-						<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
-					}
+					@orderRowType(row)
 				</div>
 				<div class="mt-1.5 text-sm text-rr-body">{ row.CustomerName }</div>
 				if row.CustomerEmail != "" {
@@ -701,9 +697,7 @@ templ fulfillmentCardBody(row OrderRow, tz *time.Location, now time.Time, showSh
 	<div class="flex items-baseline justify-between gap-2">
 		<div class="flex min-w-0 items-baseline gap-2">
 			<span class="font-bold text-rr-heading tabular-nums tracking-wide uppercase" style="font-size:0.95rem;">{ row.Order.Number }</span>
-			if row.AccountType == domain.AccountTypeWholesale {
-				<span class="label-font text-[#0A5E5C]" title="Wholesale customer">Wholesale</span>
-			}
+			@orderRowType(row)
 		</div>
 		<span class={ "shrink-0 text-xs tabular-nums", templ.KV("text-rr-red font-semibold", stale), templ.KV("text-rr-muted", !stale) }>
 			{ relativeOrderDate(row.Order.PlacedAt, tz, now) }
@@ -753,7 +747,7 @@ templ fulfillmentGroupCards(group FulfillmentGroup, props FulfillmentListProps) 
 		<ul class="divide-y divide-rr-border">
 			for _, row := range group.Rows {
 				{{ stale := orderIsStale(row.Order, props.MerchantTZ, props.Now) }}
-				<li class={ "row-link flex items-stretch", templ.KV("row-link-stale", stale) }>
+				<li class={ "row-link flex items-stretch", templ.KV("row-link-stale", stale), templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 					<label class="relative z-10 flex min-w-11 shrink-0 cursor-pointer items-start justify-center px-3 py-3" @click.stop>
 						<input
 							type="checkbox"
@@ -779,7 +773,7 @@ templ fulfillmentFlatCards(props FulfillmentListProps) {
 	<div class="sm:hidden border border-rr-border bg-rr-surface">
 		<ul class="divide-y divide-rr-border">
 			for _, row := range props.Rows {
-				<li class="row-link">
+				<li class={ "row-link", templ.KV("row-link-subscription", orderRowIsSubscription(row)) }>
 					<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", row.Order.ID)) } class="row-link-target block px-3 py-3">
 						@fulfillmentCardBody(row, props.MerchantTZ, props.Now, true)
 					</a>

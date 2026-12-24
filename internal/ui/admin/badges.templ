@@ -197,6 +197,14 @@ templ OrderStatusBadge(status domain.OrderStatus) {
 	</span>
 }
 
+// SubscriptionOrderBadge marks a retail order that came from a subscription.
+// One-time orders are the default and carry no badge. Blue because no order,
+// payment or fulfillment status uses it, so it is not misread as a state;
+// indigo is taken by the wholesale channel.
+templ SubscriptionOrderBadge() {
+	<span class="badge badge-blue" title="Started or renewed a subscription.">Subscription</span>
+}
+
 func paymentStatusBadgeClasses(status domain.PaymentStatus) string {
 	switch status {
 	case domain.PaymentStatusCaptured:

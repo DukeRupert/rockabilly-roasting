@@ -1,0 +1,14 @@
+package admin
+
+import "github.com/dukerupert/hiri/internal/domain"
+
+// PhoneLink shows a customer's phone number as they typed it, linked so a tap
+// or click calls it. A number that cannot be dialed (see domain.DialNumber)
+// renders as plain text. class styles both.
+templ PhoneLink(phone, class string) {
+	if dial := domain.DialNumber(phone); dial != "" {
+		<a href={ templ.SafeURL("tel:" + dial) } class={ class, "underline decoration-rr-border underline-offset-2 hover:text-rr-red hover:decoration-rr-red" }>{ phone }</a>
+	} else {
+		<span class={ class }>{ phone }</span>
+	}
+}

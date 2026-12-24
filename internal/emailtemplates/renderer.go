@@ -357,6 +357,7 @@ type ServiceTicketOpenedData struct {
 	Customer      string
 	CustomerEmail string
 	Phone         string
+	PhoneDial     string // Phone in tel: form; blank when it cannot be dialed
 	ReportedAt    time.Time
 	TicketURL     string // admin ticket detail page
 	StoreName     string

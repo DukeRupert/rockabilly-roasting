@@ -99,6 +99,9 @@ type OrderShowProps struct {
 	// An order covering several leaves the stamp null, so the stamp alone
 	// would show none of them.
 	SubscriptionIDs []uuid.UUID
+	// Subscription marks a subscription order for the header badge. It can be
+	// true with no SubscriptionIDs: a signup still waiting on its payment.
+	Subscription bool
 	// DealersChoice lists the order's dealer's choice packs, if any, with the
 	// dropdowns staff use to record what went in each box.
 	DealersChoice []DealersChoiceLine
@@ -646,6 +649,9 @@ templ railRow(label string) {
 templ orderStatusHeader(props OrderShowProps) {
 	<div class="mt-2 flex flex-wrap items-center gap-2">
 		@OrderChannelBadge(props.Order.Channel)
+		if props.Subscription && props.Order.Channel == domain.OrderChannelRetail {
+			@SubscriptionOrderBadge()
+		}
 		@OrderStatusBadge(props.Order.Status)
 		@PaymentStatusBadge(props.Order.PaymentStatus)
 		@FulfillmentStatusBadge(props.Order.FulfillmentStatus)
@@ -1398,7 +1404,7 @@ templ orderCustomerCard(props OrderShowProps) {
 			}
 			<a href={ templ.SafeURL("mailto:" + props.Customer.Email) } class="break-all text-xs text-rr-muted hover:text-rr-red">{ props.Customer.Email }</a>
 			if props.Customer.Phone != nil && *props.Customer.Phone != "" {
-				<a href={ templ.SafeURL("tel:" + *props.Customer.Phone) } class="text-xs text-rr-muted hover:text-rr-red">{ *props.Customer.Phone }</a>
+				@PhoneLink(*props.Customer.Phone, "text-xs text-rr-muted")
 			}
 			if ordinalOrderCount(props.CustomerOrderCount) != "" {
 				<p class="mt-1 text-xs text-rr-muted">{ ordinalOrderCount(props.CustomerOrderCount) }</p>

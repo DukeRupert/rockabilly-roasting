@@ -484,6 +484,9 @@ templ Admin(props AdminProps) {
 					cursor: pointer;
 					transition: background-color 150ms linear, box-shadow 150ms linear;
 				}
+				/* Retail orders from a subscription, tinted to match their
+				   badge-blue label. Before :hover so hovering still wins. */
+				.row-link-subscription { background: #E9F1FC; }
 				.row-link:hover {
 					background: var(--color-rr-raised);
 					box-shadow: inset 4px 0 0 var(--color-rr-amber);

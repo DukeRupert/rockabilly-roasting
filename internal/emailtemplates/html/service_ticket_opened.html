@@ -36,7 +36,7 @@
       {{if .Phone}}
       <tr>
         <td style="padding:6px 0;font-size:13px;color:#666;">Phone</td>
-        <td style="padding:6px 0;font-size:13px;font-weight:bold;">{{.Phone}}</td>
+        <td style="padding:6px 0;font-size:13px;font-weight:bold;">{{if .PhoneDial}}<a href="tel:{{.PhoneDial}}">{{.Phone}}</a>{{else}}{{.Phone}}{{end}}</td>
       </tr>
       {{end}}
       {{if .CustomerEmail}}

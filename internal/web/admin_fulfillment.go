@@ -201,6 +201,17 @@ func (d *Deps) renderFulfillmentList(w http.ResponseWriter, r *http.Request, cha
 			}
 		}
 
+		// Colors retail rows by type. Wholesale has no subscriptions to flag.
+		if channel == domain.OrderChannelRetail {
+			subscriptionOrders, subErr := d.SubscriptionService.SubscriptionOrderFlags(ctx, tx, orders)
+			if subErr != nil {
+				return subErr
+			}
+			for i := range rows {
+				rows[i].Subscription = subscriptionOrders[rows[i].Order.ID]
+			}
+		}
+
 		// Flag orders whose account is not current (invoices past terms) so
 		// staff hold them instead of fulfilling. Only invoiced wholesale
 		// accounts can be past due, so retail queues skip the lookup.

@@ -8,9 +8,39 @@ on:
 env:
   IMAGE_NAME: dukerupert/rockabilly-roasting
 
+# Least privilege: nothing here touches the GitHub API. The jobs only read the
+# repository; the registry and the VPS are reached with their own secrets.
+permissions:
+  contents: read
+
+# One production deploy at a time, and never cancel one that is running: a
+# half-finished `compose pull`/`up -d` is worse than a slow queue. (GitHub keeps
+# one running and one pending run per group, so a third deploy queued behind
+# two others replaces the pending one. Tag releases minutes apart are the only
+# way to see that, and the later tag is the one that should win.)
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
 jobs:
+  # The gate. Runs the same `mage check` as CI, in this run, on the commit this
+  # run was triggered for (github.sha: the tag's commit for a pushed tag, the
+  # branch tip for a manual dispatch). Reading CI's own result for that commit
+  # instead was rejected: a quick merge can leave a commit with no CI run at all
+  # (see ci.yml), and a run that is still going at tag time would force the
+  # deploy to poll. Calling the workflow means the answer always exists, and
+  # `needs:` skips `deploy` unless this job succeeded, so failure, cancellation
+  # and a skipped or missing result all block the deploy. Cost: about three
+  # minutes on every release, and a second check of a commit CI already passed.
+  check:
+    uses: ./.github/workflows/check.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -40,11 +70,13 @@ jobs:
           key: ${{ secrets.PROD_VPS_SSH_KEY }}
           script: |
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-            cd ${{ secrets.PROD_VPS_DEPLOY_PATH }}
-            docker compose pull
             # The script has no `set -e` and its last line decides the step's
-            # exit status, so a failed `up -d` must exit here or the cleanup
-            # below would turn the run green.
+            # exit status, so every command that must not fail silently says so
+            # itself. A failed `cd` would otherwise run compose in the wrong
+            # directory, a failed `pull` would leave the old image serving, and
+            # a failed `up -d` would be hidden by the cleanup below.
+            cd ${{ secrets.PROD_VPS_DEPLOY_PATH }} || exit 1
+            docker compose pull || exit 1
             docker compose up -d || exit 1
             # Each deploy leaves the previous :latest behind as an untagged
             # (dangling) image. Rollback is a pull by tag from Docker Hub, so
@@ -52,3 +84,31 @@ jobs:
             # other sites, and `prune -a` would delete their unused tagged
             # images too (and postgres:17-alpine, which the restore test uses).
             docker image prune -f || true
+
+      # A green deploy step proves the commands ran, not that the new build is
+      # serving: `up -d` returns once the containers are started, and a
+      # container that dies in `goose up` does so afterwards. /version is
+      # answered only after entrypoint.sh has run the migrations and exec'd the
+      # server, so the commit it reports is proof of both.
+      #
+      # The commit is compared, not the version: VERSION is github.ref_name, so
+      # a manual dispatch from a branch reports the branch name, while COMMIT
+      # (github.sha) is exact for tags and branches alike.
+      - name: Verify the deployed commit is live
+        env:
+          WANT_COMMIT: ${{ github.sha }}
+          WANT_VERSION: ${{ github.ref_name }}
+        run: |
+          url=https://rockabillyroasting.com/version
+          for i in $(seq 1 60); do
+            body=$(curl -sS --max-time 5 "$url" 2>&1) || body="curl failed: $body"
+            got=$(printf '%s' "$body" | jq -r '.commit // empty' 2>/dev/null || true)
+            if [ "$got" = "$WANT_COMMIT" ]; then
+              echo "live after attempt $i: $body"
+              exit 0
+            fi
+            echo "attempt $i/60: want commit $WANT_COMMIT ($WANT_VERSION), got: $body"
+            sleep 5
+          done
+          echo "::error::$url did not report commit $WANT_COMMIT within 5 minutes; the new container did not come up, or the old one is still serving. Read 'docker compose logs' on the VPS."
+          exit 1

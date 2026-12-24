@@ -1,0 +1,80 @@
+name: Check
+
+# The CI gate itself, as a reusable workflow: `mage check` plus the dirty-tree
+# check. Two callers use it, so what CI runs and what a release is gated on
+# cannot drift apart:
+#
+#   ci.yml          on pull requests and pushes to main/dev
+#   deploy-prod.yml as a `needs:` job in front of the production build and deploy
+#
+# It has no `concurrency:` on purpose. A called workflow's concurrency group is
+# evaluated with the CALLER's github context, so a group keyed on github.ref
+# here would put a manual deploy of a branch in the same group as that branch's
+# own CI run, and cancel one of them. Concurrency belongs to the callers.
+#
+# It checks out github.sha, which for a called workflow is the caller's: the
+# exact commit being tested or deployed.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  mage-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/checkout/package-lock.json
+
+      # Derived from go.mod rather than pinned here, because the version has to
+      # match the one that generated the committed files or CheckTemplSync
+      # rewrites every artifact with a different version header and fails on a
+      # clean tree. The Dockerfile derives it the same way; a hardcoded pin
+      # there once drifted behind go.mod despite a comment saying they matched.
+      - name: Install templ (version from go.mod)
+        run: |
+          TEMPL_VERSION="$(go list -m -f '{{.Version}}' github.com/a-h/templ)"
+          echo "templ $TEMPL_VERSION"
+          go install "github.com/a-h/templ/cmd/templ@${TEMPL_VERSION}"
+
+      - name: Install node dependencies
+        run: |
+          npm ci
+          npm ci --prefix ui/checkout
+
+      - name: Install mage
+        run: go install github.com/magefile/mage@v1.15.0  # pinned; matches magefiles/go.mod
+
+      # Runs both generated-artifact sync checks, vet, the scoping check, the
+      # admin-UI lint, the full Go test suite and the checkout unit tests. The testcontainer-backed packages
+      # need a Docker daemon, which the ubuntu runner provides.
+      - name: mage check
+        run: mage check
+
+      # The sync checks rebuild in place, so anything still dirty here is drift
+      # they corrected. `mage check` already fails in that case; this catches a
+      # generator whose output is not reproducible, which would otherwise show
+      # up as a mysteriously dirty tree on someone's machine instead.
+      - name: Fail on an unexpectedly dirty tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Working tree is dirty after mage check:"
+            git status --porcelain
+            git diff --stat
+            exit 1
+          fi

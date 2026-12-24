@@ -88,9 +88,17 @@ Needs `DATABASE_URL` and `GOOGLE_GEOCODING_API_KEY` (except `--dry-run`). Exits 
 
 ## Releasing to production
 
-Production deploys on a pushed tag matching `v*`. `.github/workflows/deploy-prod.yml` builds the image, pushes it to DockerHub as both `:<tag>` and `:latest`, then over SSH runs `docker compose pull` and `docker compose up -d` on the VPS — two separate lines, in a script with no `set -e` — and finally `docker image prune -f` to clear the untagged image the previous `:latest` leaves behind. `up -d` is written `|| exit 1` so the prune after it cannot turn a failed start green; a failed `pull` still can (step 4).
+Production deploys on a pushed tag matching `v*`. `.github/workflows/deploy-prod.yml` runs in three stages:
 
-That workflow also declares `workflow_dispatch`, so a manual run from the Actions tab is a second path to production — and not a passive one. It builds the ref you dispatch (`main` unless you pick another), pushes it as `:latest`, and deploys it. That is an unannotated release of trunk, not a restart of the current one, and it overwrites the `:latest` that had been pointing at the last release. `deploy-dev.yml` only ever pushes `:dev-<sha>`, so this workflow is the only writer of `:latest`. Use a tag unless you are deliberately deploying something that is not a release.
+1. **Gate.** A `check` job calls `.github/workflows/check.yml`, the same reusable workflow CI uses (`mage check` plus the dirty-tree check), on the exact commit being deployed. The `deploy` job has `needs: check`, so a failed, cancelled or skipped gate means nothing is built, nothing is pushed to DockerHub (`:latest` included) and nothing touches the VPS. It costs about three minutes per release and re-checks a commit CI has usually already passed; that is deliberate. Reading CI's own result for the commit was rejected because a quick merge to `main` can leave a commit with no CI run at all (see the note in `ci.yml`), and a tag pushed seconds after the merge would find CI still running. `v1.151.0` deployed 15 seconds after CI started on the same commit, which is the gap this closes.
+2. **Build and deploy.** The image is built, pushed to DockerHub as both `:<tag>` and `:latest`, then over SSH the script runs `cd`, `docker compose pull` and `docker compose up -d` — each with `|| exit 1`, because the script has no `set -e` and its last line decides the step's exit status — and finally `docker image prune -f` to clear the untagged image the previous `:latest` leaves behind. Without the explicit exits, a failed `cd` ran compose in the wrong directory, a failed `pull` left the old image serving, and a failed `up -d` was hidden by the prune.
+3. **Verify.** The workflow polls `https://rockabillyroasting.com/version` every 5 seconds for up to 5 minutes and fails unless it reports the commit that was deployed. It compares the commit, not the version string: `VERSION` is `github.ref_name`, so a dispatch from a branch reports the branch name, while the commit is exact either way. `/version` only answers once `entrypoint.sh` has finished `goose up` and started the server, so a green run now does prove the migrations ran. Step 4 is still the way to look for yourself.
+
+Only one production deploy runs at a time (`concurrency: deploy-prod`, never cancelling a running one). GitHub keeps one running and one pending run per group, so a third deploy queued behind two others replaces the pending one.
+
+That workflow also declares `workflow_dispatch`, so a manual run from the Actions tab is a second path to production — and not a passive one. It builds the ref you dispatch (`main` unless you pick another), pushes it as `:latest`, and deploys it. That is an unannotated release of trunk, not a restart of the current one, and it overwrites the `:latest` that had been pointing at the last release. `deploy-dev.yml` only ever pushes `:dev-<sha>`, so this workflow is the only writer of `:latest`. A dispatch goes through the same gate and the same verification. Use a tag unless you are deliberately deploying something that is not a release.
+
+**If you turn on branch protection for `main`,** require the status check named `check / mage-check` (the `check` job in `ci.yml` calling the `mage-check` job in `check.yml`). The deploy gate is separate and does not depend on it.
 
 ### 1. Check what you are about to ship
 
@@ -111,7 +119,7 @@ This is not a formality. `v1.111.0` was cut believing it carried one PR's route 
 
 **Always number above the highest file in `db/migrations/`. Never into a gap.**
 
-`goose ... up` refuses to apply a migration numbered below the version the database already reports, unless `-allow-missing` is passed — and `entrypoint.sh` does not pass it. So a migration that lands below production's current version does not merely arrive late: it fails, and under `set -e` the container dies before `exec ./server`. Per step 4, the workflow still goes green.
+`goose ... up` refuses to apply a migration numbered below the version the database already reports, unless `-allow-missing` is passed — and `entrypoint.sh` does not pass it. So a migration that lands below production's current version does not merely arrive late: it fails, and under `set -e` the container dies before `exec ./server`. The deploy step still goes green, but the verify step then times out waiting for the new commit on `/version`, so the run ends red after about five minutes.
 
 This is not hypothetical. `073` and `074` were free when the equipment-service branch was cut. By the time it merged, `v1.112.0` had shipped `075` and production had applied it, so both would have arrived below the current version. They were renumbered to `076`/`077` before the merge; the branch would otherwise have taken production down on the next release.
 
@@ -175,12 +183,12 @@ for _ in $(seq 20); do
   sleep 5
 done
 printf '%s\n' "$LIVE"
-# {"version":"v1.111.0","commit":"7c0bcb5...","go":"go1.25.14"}
+# {"version":"v1.111.0","commit":"7c0bcb5...","go":"go1.27.5"}
 ```
 
 It has to report **your** `$TAG`. If it still names the previous release after a minute or two, or reports nothing, the new container did not come up: `ssh` to the VPS and read `docker compose logs`.
 
-**A green workflow run is not this check**, for two independent reasons. `docker compose up -d` has no `--wait`, so it returns as soon as the containers are *started* — one that then dies in `entrypoint.sh` on a failed migration does so after the run has already gone green. And because the SSH script runs `pull` and `up -d` as separate lines with no `set -e`, a `pull` that fails is followed by an `up -d` that does nothing, leaving the previous image serving while the run goes green all the same. That second case is why a 200 from the storefront proves nothing either: the site is up, it is just the old build.
+**A green workflow run used to prove nothing here, and mostly does now.** The workflow's last step polls `/version` for the deployed commit, so a run that finishes green means the new build answered. Check anyway when it matters: the poll gives up after five minutes, and a migration that is slow to apply is a reason to look, not a reason to assume. Before that step existed, `docker compose up -d` (no `--wait`) returned as soon as the containers *started*, and a `pull` that failed was followed by an `up -d` that did nothing, leaving the previous image serving while the run went green. That second case is why a 200 from the storefront proves nothing either: the site is up, it is just the old build.
 
 `/version` settles it because `entrypoint.sh` runs `goose ... up` and only then `exec ./server`, under `set -e`. A server answering with your `$TAG` is therefore proof that that build's migrations ran.
 

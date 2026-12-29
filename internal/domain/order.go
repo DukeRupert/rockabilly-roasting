@@ -299,3 +299,51 @@ func (o *Order) CanRevertFulfillment() bool {
 func (o *Order) CanRevertShipment() bool {
 	return o.FulfillmentStatus == FulfillmentStatusShipped && !o.Closed()
 }
+
+// OrderMetadataManual marks, in an order's metadata, an order staff typed in
+// rather than one a customer checked out.
+const OrderMetadataManual = "manual"
+
+// EnteredByStaff reports whether staff typed this order in. It matters for an
+// unpaid retail order: a storefront one has a card payment open at Stripe for
+// the total the shopper saw, and a staff one has none.
+func (o *Order) EnteredByStaff() bool {
+	v, _ := o.Metadata[OrderMetadataManual].(bool)
+	return v
+}
+
+// OwedToStaff: an unpaid retail order staff typed in, with no card payment
+// behind it. The customer settles it with the shop directly.
+func (o *Order) OwedToStaff() bool {
+	return o.Channel != OrderChannelWholesale && o.EnteredByStaff() &&
+		o.PaymentStatus == PaymentStatusAwaiting && o.StripePaymentIntentID == nil && !o.Closed()
+}
+
+// ManuallyPayable reports whether staff may mark the order paid by hand.
+//
+// Three cases qualify:
+//   - QB-owned orders (QBInvoiceID set): the original fallback for when the QB
+//     reconciliation poll fails to settle a live invoice. Eligible only in an
+//     unsettled invoice state (invoiced / overdue / partially_paid).
+//   - Non-QB wholesale orders: while the QuickBooks integration isn't wired up,
+//     invoicing is handled externally (in QuickBooks directly), so staff confirm
+//     payment by flipping the order straight to captured. These sit in
+//     pending_invoice from placement, so that state qualifies too.
+//   - Unpaid retail orders staff typed in (OwedToStaff). Storefront retail
+//     orders settle via Stripe and never use this path.
+func (o *Order) ManuallyPayable() bool {
+	if o.Closed() {
+		return false
+	}
+	if o.QBInvoiceID != nil {
+		switch o.PaymentStatus {
+		case PaymentStatusInvoiced, PaymentStatusOverdue, PaymentStatusPartiallyPaid:
+			return true
+		}
+		return false
+	}
+	if o.Channel != OrderChannelWholesale {
+		return o.OwedToStaff()
+	}
+	return o.OnTerms()
+}

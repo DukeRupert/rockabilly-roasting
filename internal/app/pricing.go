@@ -379,34 +379,3 @@ func (s *PricingService) LaddersForCustomerBatch(ctx context.Context, tx pgx.Tx,
 	}
 	return ladders, nil
 }
-
-// AttachVariantLadders fills each search result's ListLadders so the manual-order
-// typeahead can show what volume breaks exist.
-//
-// The typeahead deliberately does not resolve a customer's tiered price: it runs
-// before the customer is known — the manual-order form's customer is an email
-// that may be looked up or created on submit — and before any quantity is
-// entered. Guessing a price from a half-typed email would be wrong silently.
-// Showing the ladders lets staff pick the right figure themselves, which they
-// already do routinely since the prefilled price is editable.
-func (s *PricingService) AttachVariantLadders(ctx context.Context, tx pgx.Tx, results []domain.VariantSearchResult, currencyCode string) ([]domain.VariantSearchResult, error) {
-	if len(results) == 0 {
-		return results, nil
-	}
-	ids := make([]uuid.UUID, len(results))
-	for i, r := range results {
-		ids[i] = r.VariantID
-	}
-	ladders, err := s.pricing.ListLaddersByVariants(ctx, tx, ids, currencyCode)
-	if err != nil {
-		return nil, fmt.Errorf("list ladders for variant search: %w", err)
-	}
-	for i, r := range results {
-		for _, ll := range ladders[r.VariantID] {
-			if ll.Ladder.IsTiered() {
-				results[i].ListLadders = append(results[i].ListLadders, ll)
-			}
-		}
-	}
-	return results, nil
-}

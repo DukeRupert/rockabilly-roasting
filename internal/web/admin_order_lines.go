@@ -16,7 +16,7 @@ import (
 	"github.com/dukerupert/hiri/internal/ui/admin"
 )
 
-// Staff changing a wholesale order's lines: GET shows the form, POST either
+// Staff changing an unpaid order's lines and money: GET shows the form, POST either
 // reviews the proposal (intent=review) or saves what was reviewed
 // (intent=save). All the rules live in app.OrderRevisionService; these only
 // move the form in and the page out.
@@ -57,6 +57,15 @@ func (d *Deps) handleAdminOrderLinesSubmit(w http.ResponseWriter, r *http.Reques
 	}
 
 	rows, revs, parseErr := parseOrderLinesForm(r)
+	shipping, discount := r.PostFormValue("shipping"), r.PostFormValue("discount")
+	var money app.RevisionMoney
+	var ok bool
+	if money.Shipping, ok = parseTypedDollars(shipping); !ok {
+		parseErr = dollarsMessage
+	}
+	if money.Discount, ok = parseTypedDollars(discount); !ok {
+		parseErr = dollarsMessage
+	}
 	save := r.PostFormValue("intent") == "save"
 	notify := r.PostFormValue("notify") != ""
 	formErr := parseErr
@@ -65,11 +74,11 @@ func (d *Deps) handleAdminOrderLinesSubmit(w http.ResponseWriter, r *http.Reques
 		var plan *app.LineRevisionPlan
 		err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 			var txErr error
-			plan, txErr = d.OrderRevisionService.ApplyRevision(ctx, tx, orderID, revs, r.PostFormValue("fingerprint"), notify, staffActor(r))
+			plan, txErr = d.OrderRevisionService.ApplyRevision(ctx, tx, orderID, money, revs, r.PostFormValue("fingerprint"), notify, staffActor(r))
 			return txErr
 		})
 		if err == nil {
-			flash := "Order lines saved. New total " + formatCentsPlain(plan.Total) + "."
+			flash := "Order saved. New total " + formatCentsPlain(plan.Total) + "."
 			if notify {
 				flash += " The customer will be emailed the updated order."
 			}
@@ -93,7 +102,7 @@ func (d *Deps) handleAdminOrderLinesSubmit(w http.ResponseWriter, r *http.Reques
 			// An unreadable form has nothing to price.
 			return txErr
 		}
-		plan, planErr := d.OrderRevisionService.PlanRevision(ctx, tx, orderID, revs)
+		plan, planErr := d.OrderRevisionService.PlanRevision(ctx, tx, orderID, money, revs)
 		if planErr != nil {
 			if isOrderRevisionFormError(planErr) {
 				if formErr == "" {
@@ -111,6 +120,7 @@ func (d *Deps) handleAdminOrderLinesSubmit(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	props.Error = formErr
+	props.Shipping, props.Discount = shipping, discount
 	d.renderOrderLines(w, r, props)
 }
 
@@ -124,6 +134,9 @@ func isOrderRevisionFormError(err error) bool {
 		app.ErrOrderRevisionVariant,
 		app.ErrOrderRevisionNoChange,
 		app.ErrOrderRevisionStale,
+		app.ErrOrderAmount,
+		app.ErrOrderDiscountTooBig,
+		app.ErrOrderDiscountWholesale,
 		app.ErrLineItemNotInOrder,
 	} {
 		if errors.Is(err, e) {
@@ -140,7 +153,7 @@ func (d *Deps) orderLinesRefused(w http.ResponseWriter, r *http.Request, orderID
 	case errors.Is(err, app.ErrOrderNotFound):
 		http.NotFound(w, r)
 	case errors.Is(err, app.ErrOrderNotRevisable):
-		http.Redirect(w, r, "/admin/orders/"+orderID.String()+"?flash="+url.QueryEscape("This order's lines can no longer be changed."), http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/orders/"+orderID.String()+"?flash="+url.QueryEscape("This order can no longer be edited."), http.StatusSeeOther)
 	default:
 		Error(w, r, err)
 	}
@@ -173,7 +186,7 @@ func (d *Deps) orderLinesProps(r *http.Request, tx pgx.Tx, orderID uuid.UUID, ro
 		return admin.OrderLinesEditProps{}, err
 	}
 
-	props := admin.OrderLinesEditProps{Order: order}
+	props := admin.OrderLinesEditProps{Order: order, Catalog: orderLinesCatalog(catalog)}
 	if order.CustomerID != nil {
 		if c, cErr := d.CustomerService.GetCustomer(ctx, tx, *order.CustomerID); cErr == nil {
 			props.CustomerName = orderLinesCustomerName(c)
@@ -182,14 +195,9 @@ func (d *Deps) orderLinesProps(r *http.Request, tx pgx.Tx, orderID uuid.UUID, ro
 
 	byProduct := map[uuid.UUID][]admin.SiblingVariant{}
 	titles := map[uuid.UUID]string{}
-	for _, p := range catalog {
-		var opts []admin.SiblingVariant
-		for _, v := range p.Variants {
-			opts = append(opts, admin.SiblingVariant{ID: v.ID, Label: v.Label, Price: v.UnitPrice})
-		}
-		byProduct[p.ID] = opts
+	for i, p := range catalog {
+		byProduct[p.ID] = props.Catalog[i].Variants
 		titles[p.ID] = p.Title
-		props.Catalog = append(props.Catalog, admin.OrderLinesProduct{Title: p.Title, Variants: opts})
 	}
 
 	// Each existing line offers the sizes and grinds of its own coffee. A
@@ -224,15 +232,43 @@ func (d *Deps) orderLinesProps(r *http.Request, tx pgx.Tx, orderID uuid.UUID, ro
 			ProductTitle: title,
 			VariantID:    li.VariantID.String(),
 			Quantity:     strconv.Itoa(li.Quantity),
+			CurrentPrice: li.UnitPrice,
 			Options:      opts,
 		}
 		if s, ok := submitted[row.LineItemID]; ok {
-			row.VariantID, row.Quantity, row.Remove = s.VariantID, s.Quantity, s.Remove
+			row.VariantID, row.Quantity, row.UnitPrice, row.Remove = s.VariantID, s.Quantity, s.UnitPrice, s.Remove
 		}
 		props.Rows = append(props.Rows, row)
 	}
 	props.Rows = append(props.Rows, added...)
 	return props, nil
+}
+
+// orderLinesCatalog is the add-a-line picker's choices.
+func orderLinesCatalog(products []app.RevisionProduct) []admin.OrderLinesProduct {
+	out := make([]admin.OrderLinesProduct, 0, len(products))
+	for _, p := range products {
+		opts := make([]admin.SiblingVariant, 0, len(p.Variants))
+		for _, v := range p.Variants {
+			opts = append(opts, admin.SiblingVariant{ID: v.ID, Label: v.Label, Price: v.UnitPrice})
+		}
+		out = append(out, admin.OrderLinesProduct{Title: p.Title, Variants: opts})
+	}
+	return out
+}
+
+const dollarsMessage = "Enter prices in dollars, like 18.00."
+
+// parseTypedDollars reads an amount staff may leave blank: nil when they did.
+func parseTypedDollars(s string) (*int, bool) {
+	if strings.TrimSpace(s) == "" {
+		return nil, true
+	}
+	cents, ok := parseDollars(s)
+	if !ok {
+		return nil, false
+	}
+	return &cents, true
 }
 
 func siblingHas(opts []admin.SiblingVariant, id uuid.UUID) bool {
@@ -255,8 +291,8 @@ func orderLinesCustomerName(c *domain.Customer) string {
 	return name
 }
 
-// parseOrderLinesForm reads the parallel line_id / variant_id / quantity
-// fields, one triple per row, plus the remove checkboxes keyed by line id. It
+// parseOrderLinesForm reads the parallel line_id / variant_id / quantity /
+// unit_price fields, one set per row, plus the remove checkboxes keyed by line id. It
 // returns the rows to redisplay, the revision to price, and a message when the
 // form itself cannot be read. A row with no line id and no coffee is the blank
 // add row, and is skipped.
@@ -264,7 +300,8 @@ func parseOrderLinesForm(r *http.Request) ([]admin.OrderLinesEditRow, []app.Orde
 	ids := r.PostForm["line_id"]
 	variants := r.PostForm["variant_id"]
 	qtys := r.PostForm["quantity"]
-	if len(variants) != len(ids) || len(qtys) != len(ids) {
+	prices := r.PostForm["unit_price"]
+	if len(variants) != len(ids) || len(qtys) != len(ids) || len(prices) != len(ids) {
 		return nil, nil, "The form came back incomplete. Reload the page and try again."
 	}
 	remove := map[string]bool{}
@@ -280,6 +317,7 @@ func parseOrderLinesForm(r *http.Request) ([]admin.OrderLinesEditRow, []app.Orde
 			LineItemID: strings.TrimSpace(ids[i]),
 			VariantID:  strings.TrimSpace(variants[i]),
 			Quantity:   strings.TrimSpace(qtys[i]),
+			UnitPrice:  strings.TrimSpace(prices[i]),
 		}
 		if row.LineItemID == "" && row.VariantID == "" {
 			continue
@@ -311,7 +349,12 @@ func parseOrderLinesForm(r *http.Request) ([]admin.OrderLinesEditRow, []app.Orde
 			msg = app.ErrOrderRevisionQuantity.Error()
 			continue
 		}
-		rev.VariantID, rev.Quantity = vid, qty
+		price, ok := parseTypedDollars(row.UnitPrice)
+		if !ok {
+			msg = dollarsMessage
+			continue
+		}
+		rev.VariantID, rev.Quantity, rev.UnitPrice = vid, qty, price
 		revs = append(revs, rev)
 	}
 	return rows, revs, msg
@@ -320,8 +363,8 @@ func parseOrderLinesForm(r *http.Request) ([]admin.OrderLinesEditRow, []app.Orde
 func orderLinesPlanView(p *app.LineRevisionPlan) *admin.OrderLinesPlanView {
 	v := &admin.OrderLinesPlanView{
 		Subtotal:    p.Subtotal,
-		Discount:    p.Order.DiscountTotal,
-		Shipping:    p.Order.ShippingTotal,
+		Discount:    p.Discount,
+		Shipping:    p.Shipping,
 		Tax:         p.TaxTotal,
 		Total:       p.Total,
 		OldTotal:    p.Order.Total,

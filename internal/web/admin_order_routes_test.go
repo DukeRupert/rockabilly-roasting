@@ -66,9 +66,9 @@ var orderRoutePerms = map[string]string{
 	"POST /admin/orders/{id}/refund": auth.PermIssueRefunds,
 
 	// Taking an order for a customer.
-	"GET /admin/orders/new":            auth.PermCreateDraftOrders,
-	"GET /admin/orders/variant-search": auth.PermCreateDraftOrders,
-	"POST /admin/orders/new":           auth.PermCreateDraftOrders,
+	"GET /admin/orders/new":           auth.PermCreateDraftOrders,
+	"GET /admin/orders/new/customers": auth.PermCreateDraftOrders,
+	"POST /admin/orders/new":          auth.PermCreateDraftOrders,
 }
 
 var allStaffRoles = []domain.StaffRole{

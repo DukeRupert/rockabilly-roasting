@@ -135,7 +135,7 @@ The heart. Read these, write single-channel versions:
   - Keep: `CalculateShipping` (rewrite as flat-rate, §5), `PlaceOrder`, `ConfirmCheckoutPayment`
     (Stripe two-phase), `Get/UpdateShippingConfig`.
   - Drop: the `isWholesale` parameter threaded through `taxCalculatorForConfig` /
-    `CalculateTax` — pass a single retail path. Drop `CreateManualOrder` unless you want
+    `CalculateTax` — pass a single retail path. Drop `OrderEntryService` unless you want
     admin-created orders. Coupon methods (`ApplyCoupon`, and `domain.Discount.AmountOff` for the math) are optional.
 - `orders.go` — `internal/app/orders.go`. Note the `With*` builder pattern on `OrderService`
   (`WithEmail`, `WithShipments`, etc.) that injects optional deps. Keep the pattern but drop the

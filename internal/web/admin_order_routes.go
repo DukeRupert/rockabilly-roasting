@@ -96,7 +96,7 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 
 	// Taking an order for a customer.
 	mux.Handle("GET /admin/orders/new", draft(d.handleAdminOrderNew))
-	mux.Handle("GET /admin/orders/variant-search", draft(d.handleAdminVariantSearch))
+	mux.Handle("GET /admin/orders/new/customers", draft(d.handleAdminOrderNewCustomers))
 	mux.Handle("POST /admin/orders/new", draft(d.handleAdminOrderCreate))
 }
 

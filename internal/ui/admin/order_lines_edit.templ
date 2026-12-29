@@ -7,8 +7,9 @@ import (
 	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
-// OrderLinesEditProps backs the page where staff change a wholesale order's
-// lines: switch a size or grind, change a quantity, add a coffee, remove one.
+// OrderLinesEditProps backs the page where staff change an unpaid order: switch
+// a size or grind, change a quantity or price, add a coffee, remove one, or set
+// the shipping or discount.
 // The page is one form posted twice: Review prices the proposal and shows the
 // result, and Save writes what was reviewed.
 type OrderLinesEditProps struct {
@@ -19,6 +20,10 @@ type OrderLinesEditProps struct {
 	Rows []OrderLinesEditRow
 	// Catalog is everything this customer can order, for added lines.
 	Catalog []OrderLinesProduct
+	// Shipping and Discount are the amounts as typed, blank to leave the
+	// order's own.
+	Shipping string
+	Discount string
 	// Plan is the priced proposal, nil until staff press Review.
 	Plan *OrderLinesPlanView
 	// Error explains why the last Review or Save was refused.
@@ -34,6 +39,10 @@ type OrderLinesEditRow struct {
 	ProductTitle string
 	VariantID    string
 	Quantity     string
+	// UnitPrice is the price as typed, blank for the catalog's (or, on a line
+	// left alone, the one it has: CurrentPrice, in cents).
+	UnitPrice    string
+	CurrentPrice int
 	Remove       bool
 	// Options are the sizes and grinds of this line's coffee the customer can
 	// order. Empty for an added line, which picks from the whole catalog.
@@ -154,88 +163,168 @@ templ orderLinesCatalogSelect(selected string, catalog []OrderLinesProduct, blan
 	</select>
 }
 
+func orderLinesPriceHint(row OrderLinesEditRow) string {
+	if row.LineItemID == "" {
+		return "auto"
+	}
+	return centsToDollars(row.CurrentPrice)
+}
+
+templ orderLinesQuantity(value, label string) {
+	<input
+		type="number"
+		name="quantity"
+		min="1"
+		max="999"
+		value={ value }
+		aria-label={ label }
+		class="w-20 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums"
+	/>
+}
+
+templ orderLinesPrice(value, placeholder, label string) {
+	<span class="inline-flex items-center gap-1">
+		<span class="text-rr-muted" aria-hidden="true">$</span>
+		<input
+			type="text"
+			inputmode="decimal"
+			name="unit_price"
+			value={ value }
+			placeholder={ placeholder }
+			autocomplete="off"
+			aria-label={ label + ", in dollars" }
+			class="w-24 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums placeholder:text-rr-muted"
+		/>
+	</span>
+}
+
+// orderLinesBlankRow is a row for adding a coffee. Left without one, it is
+// ignored.
+templ orderLinesBlankRow(catalog []OrderLinesProduct) {
+	<tr class="bg-rr-raised">
+		<td class="py-3 pl-4 pr-3 text-sm text-rr-muted">
+			<input type="hidden" name="line_id" value=""/>
+			Add a line
+		</td>
+		<td class="px-3 py-3 text-sm">
+			@orderLinesCatalogSelect("", catalog, "Pick a coffee to add…")
+		</td>
+		<td class="px-3 py-3 text-right text-sm">
+			@orderLinesQuantity("", "Quantity for the new line")
+		</td>
+		<td class="px-3 py-3 text-right text-sm">
+			@orderLinesPrice("", "auto", "Unit price for the new line")
+		</td>
+		<td></td>
+	</tr>
+}
+
+// orderLinesAddButton appends another blank row to the table body marked
+// x-ref="rows". Both sit in one x-data.
+templ orderLinesAddButton(catalog []OrderLinesProduct) {
+	<template x-ref="blank">
+		@orderLinesBlankRow(catalog)
+	</template>
+	<button
+		type="button"
+		class="btn-secondary mt-3"
+		@click="$refs.rows.append($refs.blank.content.cloneNode(true)); $refs.rows.lastElementChild.querySelector('select').focus()"
+	>
+		+ Add another line
+	</button>
+}
+
+// orderMoneyField is an amount on the order itself that staff may type over.
+templ orderMoneyField(name, label, value, placeholder, hint string) {
+	<div>
+		<label class="block text-sm font-medium text-rr-heading" for={ "money-" + name }>{ label }</label>
+		<div class="mt-1 flex items-center gap-1">
+			<span class="text-sm text-rr-muted" aria-hidden="true">$</span>
+			<input
+				id={ "money-" + name }
+				type="text"
+				inputmode="decimal"
+				name={ name }
+				value={ value }
+				placeholder={ placeholder }
+				autocomplete="off"
+				aria-describedby={ "money-" + name + "-hint" }
+				class="w-28 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums placeholder:text-rr-muted"
+			/>
+		</div>
+		<p id={ "money-" + name + "-hint" } class="mt-1 text-xs text-rr-muted">{ hint }</p>
+	</div>
+}
+
 templ orderLinesForm(props OrderLinesEditProps) {
 	<form method="POST" action={ templ.SafeURL(orderLinesEditURL(props.Order)) } class="mt-6">
-		<div class="overflow-x-auto border border-rr-border bg-rr-surface">
-			<table class="min-w-full divide-y divide-rr-border">
-				<thead class="bg-rr-raised">
-					<tr>
-						<th scope="col" class="py-3 pl-4 pr-3 text-left text-sm font-semibold text-rr-heading">Coffee</th>
-						<th scope="col" class="px-3 py-3 text-left text-sm font-semibold text-rr-heading">Size / grind</th>
-						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Qty</th>
-						<th scope="col" class="px-3 py-3 text-center text-sm font-semibold text-rr-heading">Remove</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-rr-border">
-					for i, row := range props.Rows {
+		<div x-data>
+			<div class="overflow-x-auto border border-rr-border bg-rr-surface">
+				<table class="min-w-full divide-y divide-rr-border">
+					<thead class="bg-rr-raised">
 						<tr>
-							<td class="py-3 pl-4 pr-3 text-sm font-medium text-rr-heading">
-								<input type="hidden" name="line_id" value={ row.LineItemID }/>
-								if row.LineItemID == "" {
-									<span class="badge badge-green">New line</span>
-								} else {
-									{ row.ProductTitle }
-								}
-							</td>
-							<td class="px-3 py-3 text-sm">
-								if row.LineItemID == "" {
-									@orderLinesCatalogSelect(row.VariantID, props.Catalog, "Don't add this line")
-								} else {
-									@orderLinesVariantSelect("variant_id", row.VariantID, row.Options, "", fmt.Sprintf("Size and grind for line %d", i+1))
-								}
-							</td>
-							<td class="px-3 py-3 text-right text-sm">
-								<input
-									type="number"
-									name="quantity"
-									min="1"
-									max="999"
-									value={ row.Quantity }
-									aria-label={ fmt.Sprintf("Quantity for line %d", i+1) }
-									class="w-20 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums"
-								/>
-							</td>
-							<td class="px-3 py-3 text-center text-sm">
-								if row.LineItemID != "" {
-									<input
-										type="checkbox"
-										name="remove"
-										value={ row.LineItemID }
-										checked?={ row.Remove }
-										aria-label={ fmt.Sprintf("Remove line %d", i+1) }
-										class="size-4 border-rr-border"
-									/>
-								}
-							</td>
+							<th scope="col" class="py-3 pl-4 pr-3 text-left text-sm font-semibold text-rr-heading">Coffee</th>
+							<th scope="col" class="px-3 py-3 text-left text-sm font-semibold text-rr-heading">Size / grind</th>
+							<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Qty</th>
+							<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Unit price</th>
+							<th scope="col" class="px-3 py-3 text-center text-sm font-semibold text-rr-heading">Remove</th>
 						</tr>
-					}
-					<tr class="bg-rr-raised">
-						<td class="py-3 pl-4 pr-3 text-sm text-rr-muted">
-							<input type="hidden" name="line_id" value=""/>
-							Add a line
-						</td>
-						<td class="px-3 py-3 text-sm">
-							@orderLinesCatalogSelect("", props.Catalog, "Pick a coffee to add…")
-						</td>
-						<td class="px-3 py-3 text-right text-sm">
-							<input
-								type="number"
-								name="quantity"
-								min="1"
-								max="999"
-								value=""
-								aria-label="Quantity for the new line"
-								class="w-20 border border-rr-border bg-rr-surface px-2 py-1 text-right text-sm text-rr-heading tabular-nums"
-							/>
-						</td>
-						<td></td>
-					</tr>
-				</tbody>
-			</table>
+					</thead>
+					<tbody x-ref="rows" class="divide-y divide-rr-border">
+						for i, row := range props.Rows {
+							<tr>
+								<td class="py-3 pl-4 pr-3 text-sm font-medium text-rr-heading">
+									<input type="hidden" name="line_id" value={ row.LineItemID }/>
+									if row.LineItemID == "" {
+										<span class="badge badge-green">New line</span>
+									} else {
+										{ row.ProductTitle }
+									}
+								</td>
+								<td class="px-3 py-3 text-sm">
+									if row.LineItemID == "" {
+										@orderLinesCatalogSelect(row.VariantID, props.Catalog, "Don't add this line")
+									} else {
+										@orderLinesVariantSelect("variant_id", row.VariantID, row.Options, "", fmt.Sprintf("Size and grind for line %d", i+1))
+									}
+								</td>
+								<td class="px-3 py-3 text-right text-sm">
+									@orderLinesQuantity(row.Quantity, fmt.Sprintf("Quantity for line %d", i+1))
+								</td>
+								<td class="px-3 py-3 text-right text-sm">
+									@orderLinesPrice(row.UnitPrice, orderLinesPriceHint(row), fmt.Sprintf("Unit price for line %d", i+1))
+								</td>
+								<td class="px-3 py-3 text-center text-sm">
+									if row.LineItemID != "" {
+										<input
+											type="checkbox"
+											name="remove"
+											value={ row.LineItemID }
+											checked?={ row.Remove }
+											aria-label={ fmt.Sprintf("Remove line %d", i+1) }
+											class="size-4 border-rr-border"
+										/>
+									}
+								</td>
+							</tr>
+						}
+						@orderLinesBlankRow(props.Catalog)
+					</tbody>
+				</table>
+			</div>
+			@orderLinesAddButton(props.Catalog)
 		</div>
 		<p class="mt-2 text-xs text-rr-muted">
-			Changed and added lines are priced at what this customer pays today, volume breaks included. Lines you leave alone keep the price they were sold at. Adding a line? Review once per line; each review gives you a fresh blank row.
+			Leave a price blank to charge what this customer pays today, volume breaks included. Lines you leave alone keep the price they were sold at.
 		</p>
+		<div class="mt-6 grid max-w-md grid-cols-2 gap-4">
+			@orderMoneyField("shipping", "Shipping", props.Shipping, centsToDollars(props.Order.ShippingTotal), "Blank keeps the current amount.")
+			if props.Order.Channel == domain.OrderChannelWholesale {
+				<p class="self-center text-xs text-rr-muted">To give a discount, lower the item prices. A wholesale invoice can't show one.</p>
+			} else {
+				@orderMoneyField("discount", "Discount", props.Discount, centsToDollars(props.Order.DiscountTotal), "Blank keeps the current amount.")
+			}
+		</div>
 		<div class="mt-4 flex flex-wrap items-center gap-3">
 			<button type="submit" name="intent" value="review" class="btn-secondary">Review changes</button>
 			<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="text-sm font-semibold text-rr-muted hover:text-rr-heading">Cancel</a>
@@ -299,7 +388,7 @@ templ orderLinesReview(props OrderLinesEditProps) {
 						</tr>
 					}
 					<tr>
-						<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Shipping (unchanged)</td>
+						<td colspan="4" class="py-2 pr-3 text-right text-sm text-rr-muted">Shipping</td>
 						<td class="px-3 py-2 text-right text-sm text-rr-heading tabular-nums">{ formatCents(props.Plan.Shipping) }</td>
 					</tr>
 					<tr>
@@ -354,9 +443,14 @@ templ OrderLinesEditContent(props OrderLinesEditProps) {
 	<div data-active-path={ orderShowActivePath(props.Order) } class="hidden"></div>
 	<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
 		<div class="min-w-0">
-			<h1 class="admin-page-title">{ fmt.Sprintf("Change lines — %s", props.Order.Number) }</h1>
+			<h1 class="admin-page-title">{ fmt.Sprintf("Edit order — %s", props.Order.Number) }</h1>
 			<p class="mt-2 text-sm text-rr-muted">
-				{ props.CustomerName }. Current total { formatCents(props.Order.Total) }. Not yet packed or invoiced, so no money has moved; QuickBooks will bill whatever this order says when it is invoiced.
+				{ props.CustomerName }. Current total { formatCents(props.Order.Total) }.
+				if props.Order.Channel == domain.OrderChannelWholesale {
+					Not yet packed or invoiced, so no money has moved; QuickBooks will bill whatever this order says when it is invoiced.
+				} else {
+					Not yet packed or paid, so no money has moved. The new total is what the customer owes.
+				}
 			</p>
 		</div>
 		<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="mt-4 shrink-0 text-sm font-semibold text-rr-red hover:text-rr-red-lt sm:mt-0">&larr; Back to order</a>
@@ -371,7 +465,7 @@ templ OrderLinesEditContent(props OrderLinesEditProps) {
 
 templ OrderLinesEdit(props OrderLinesEditProps) {
 	@layouts.Admin(layouts.AdminProps{
-		Title:      fmt.Sprintf("Change lines — %s", props.Order.Number),
+		Title:      fmt.Sprintf("Edit order — %s", props.Order.Number),
 		ActivePath: orderShowActivePath(props.Order),
 		StaffName:  props.StaffName,
 		StaffRole:  props.StaffRole,

@@ -44,6 +44,7 @@ type Deps struct {
 	Sessions             *sessions.Manager
 	OrderService         *app.OrderService
 	OrderRevisionService *app.OrderRevisionService
+	OrderEntryService    *app.OrderEntryService
 	CustomerService      *app.CustomerService
 	CatalogService       *app.CatalogService
 	CheckoutService      *app.CheckoutService

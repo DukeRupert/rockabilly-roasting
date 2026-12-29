@@ -238,9 +238,9 @@ func (s *OrderService) captureInvoicePayment(ctx context.Context, tx pgx.Tx, ord
 // caller opts in. The order is read FOR UPDATE so it serializes against a
 // concurrent QB reconcile on the same invoice.
 //
-// Eligible as orderManuallyPayable says (an open wholesale order awaiting
-// payment, or a QB-owned one in an unsettled invoice state); anything else
-// returns ErrOrderNotPayable. An already-captured order is not eligible, so a
+// Eligible as domain.Order.ManuallyPayable says (an open wholesale order
+// awaiting payment, a QB-owned one in an unsettled invoice state, or an unpaid
+// retail order staff typed in); anything else returns ErrOrderNotPayable. An already-captured order is not eligible, so a
 // double submit is rejected rather than re-emailing the customer.
 //
 // qbInvoiceNumber is the QuickBooks invoice the caller checked before marking
@@ -255,8 +255,17 @@ func (s *OrderService) MarkWholesaleOrderPaid(ctx context.Context, tx pgx.Tx, id
 		return nil, fmt.Errorf("get order for mark paid: %w", err)
 	}
 
-	if !orderManuallyPayable(order) {
+	if !order.ManuallyPayable() {
 		return nil, ErrOrderNotPayable
+	}
+	if order.OwedToStaff() {
+		// A retail order staff typed in was never invoiced, so there is no invoice to cite
+		// (the API's caller always cites one), and the confirmation email
+		// talks about an invoice the customer never had.
+		if qbInvoiceNumber != "" {
+			return nil, ErrOrderNotPayable
+		}
+		sendConfirmation = false
 	}
 
 	previousStatus := order.PaymentStatus
@@ -296,42 +305,6 @@ func (s *OrderService) MarkWholesaleOrderPaid(ctx context.Context, tx pgx.Tx, id
 	}
 
 	return updated, nil
-}
-
-// orderManuallyPayable reports whether an order is eligible for the admin
-// "mark as paid" override. Mirrored by canMarkOrderPaid in the order detail UI.
-//
-// Two cases qualify:
-//   - QB-owned orders (QBInvoiceID set): the original fallback for when the QB
-//     reconciliation poll fails to settle a live invoice. Eligible only in an
-//     unsettled invoice state (invoiced / overdue / partially_paid).
-//   - Non-QB wholesale orders: while the QuickBooks integration isn't wired up,
-//     invoicing is handled externally (in QuickBooks directly), so staff confirm
-//     payment by flipping the order straight to captured. These sit in
-//     pending_invoice from placement, so that state qualifies too. Retail orders
-//     settle via Stripe and never use this path.
-func orderManuallyPayable(o *domain.Order) bool {
-	if o.Status == domain.OrderStatusCancelled || o.Status == domain.OrderStatusRefunded {
-		return false
-	}
-	if o.QBInvoiceID != nil {
-		switch o.PaymentStatus {
-		case domain.PaymentStatusInvoiced, domain.PaymentStatusOverdue, domain.PaymentStatusPartiallyPaid:
-			return true
-		default:
-			return false
-		}
-	}
-	if o.Channel != domain.OrderChannelWholesale {
-		return false
-	}
-	switch o.PaymentStatus {
-	case domain.PaymentStatusPendingInvoice, domain.PaymentStatusInvoiced,
-		domain.PaymentStatusOverdue, domain.PaymentStatusPartiallyPaid:
-		return true
-	default:
-		return false
-	}
 }
 
 // markInvoiceOverdue flips the order to overdue (on first crossing) and sends

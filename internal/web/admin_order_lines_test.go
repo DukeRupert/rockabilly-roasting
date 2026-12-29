@@ -94,6 +94,7 @@ func swapForm(o committedLinesOrder, intent string) url.Values {
 		"line_id":    {o.line.String(), ""},
 		"variant_id": {o.large.String(), ""},
 		"quantity":   {"10", ""},
+		"unit_price": {"", ""},
 		"intent":     {intent},
 	}
 }
@@ -168,4 +169,21 @@ func TestAdminOrderLines_RetailOrderSentBack(t *testing.T) {
 
 	require.Equal(t, http.StatusSeeOther, w.Code)
 	assert.Contains(t, w.Header().Get("Location"), "/admin/orders/"+o.order.ID.String())
+}
+
+func TestAdminOrderLines_TypedPriceShippingAndBadAmount(t *testing.T) {
+	d := orderLinesDeps()
+	o := committedWholesaleOrder(t)
+
+	form := swapForm(o, "review")
+	form["unit_price"] = []string{"$60.00", ""}
+	form.Set("shipping", "15")
+	body := postOrderLines(t, d, o.order.ID, form).Body.String()
+	assert.Contains(t, body, "Save — new total $615.00")
+	assert.Contains(t, body, `value="$60.00"`, "the form keeps what was typed")
+
+	form["unit_price"] = []string{"sixty", ""}
+	body = postOrderLines(t, d, o.order.ID, form).Body.String()
+	assert.Contains(t, body, dollarsMessage)
+	assert.NotRegexp(t, fingerprintRE, body, "nothing to save until it reads")
 }

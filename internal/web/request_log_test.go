@@ -2,8 +2,10 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -133,4 +135,44 @@ func TestRequestLog_HealthCheckIsDebug(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, healthPath, nil)
 	got := captureRequestLog(t, r, func(w http.ResponseWriter, r *http.Request) {})
 	assert.Equal(t, "DEBUG", got["level"])
+}
+
+// A visitor who closes the tab mid-page cancels the request context, and the
+// query it interrupts fails. Nothing is wrong with the service, so the line must
+// not be an ERROR: every ERROR line becomes a Sentry event.
+func TestRequestLog_VisitorWhoLeftIsNotAFailure(t *testing.T) {
+	canceledQuery := fmt.Errorf("list products: %w", context.Canceled)
+
+	tests := []struct {
+		name      string
+		method    string
+		left      bool
+		err       error
+		wantLevel string
+		wantMsg   string
+	}{
+		{"page read, visitor left", http.MethodGet, true, canceledQuery, "INFO", "request canceled"},
+		{"visitor left, but the failure was real", http.MethodGet, true, errors.New("connection refused"), "ERROR", "request failed"},
+		{"canceled with the visitor still there", http.MethodGet, false, canceledQuery, "ERROR", "request failed"},
+		{"a write cut short may be half done", http.MethodPost, true, canceledQuery, "ERROR", "request failed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			r := httptest.NewRequest(tt.method, "/", nil).WithContext(ctx)
+
+			got := captureRequestLog(t, r, func(w http.ResponseWriter, r *http.Request) {
+				if tt.left {
+					cancel()
+				}
+				recordRequestError(r.Context(), tt.err, http.StatusInternalServerError)
+				w.WriteHeader(http.StatusInternalServerError)
+			})
+
+			assert.Equal(t, tt.wantLevel, got["level"])
+			assert.Equal(t, tt.wantMsg, got["msg"])
+			assert.Equal(t, tt.err.Error(), got["error"], "the cause stays on the line either way")
+		})
+	}
 }

@@ -196,6 +196,7 @@ export interface SubscribeCatalogVariant {
   base_price: number;
   // A limited-run coffee, sold while supplies last.
   seasonal: boolean;
+  tags?: string[];
 }
 
 export interface SubscribeCatalogPlan {

@@ -6,7 +6,7 @@ Open Coffee in the menu. Tap a category to narrow it down, or just scroll. There
 
 ## Pick your size and grind
 
-Most coffees come in 12oz, 3 lb and 5 lb. Choose whole bean if you have a grinder, or have us grind it for drip, French press or espresso. The price updates as you pick. Rev It Up is ground for espresso only.
+Most coffees come in 12oz, 3 lb and 5 lb. Choose whole bean if you have a grinder, or have us grind it for drip, French press or espresso. The price updates as you pick. Rev It Up is a white coffee, a very light roast, and it's ground for espresso only. Cascadia is our decaf.
 
 ## One bag or The Daily Grind
 

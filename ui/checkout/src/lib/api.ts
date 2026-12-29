@@ -3,6 +3,7 @@ import { readFailure } from './failure';
 export interface CartItem {
   variant_id: string;
   product_title: string;
+  tags?: string[];
   // Human-readable option summary ("Whole Bean · 12oz"); absent for
   // single-variant products. Preferred over the SKU for display.
   variant_label?: string;

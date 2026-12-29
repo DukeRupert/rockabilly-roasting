@@ -34,15 +34,13 @@ func TestSEOTitlesCarryBrand(t *testing.T) {
 	}
 }
 
-// Rev It Up's new title claims "white coffee" and Cascadia's copy claims
-// "organic and fair trade", which Kagen has not confirmed. Rev It Up keeps
-// its current title and Cascadia stays out until he does.
+// Cascadia's copy claims "organic and fair trade", which Kagen has not
+// confirmed, so it stays out until he does.
 func TestSEOHoldsUnconfirmedClaims(t *testing.T) {
 	_, ok := productSEO["cascadia"]
 	assert.False(t, ok, "cascadia has unconfirmed claims in its doc copy")
-	assert.Empty(t, productSEO["rev-it-up"].Title, "rev-it-up's doc title says white coffee")
 	for slug, s := range productSEO {
-		for _, claim := range []string{"white coffee", "organic", "fair trade", "WAITING"} {
+		for _, claim := range []string{"organic", "fair trade", "WAITING"} {
 			assert.NotContains(t, strings.ToLower(s.Title+" "+s.Description), strings.ToLower(claim), slug)
 		}
 	}
@@ -68,8 +66,7 @@ func TestHelpArticleTitles(t *testing.T) {
 func TestProductSEOFallsBack(t *testing.T) {
 	assert.Equal(t, "Ethiopia Light Roast Coffee, Single Origin | Rockabilly Roasting Co.", productPageTitle("ethiopia", "Ethiopia"))
 	assert.Equal(t, "Cascadia", productPageTitle("cascadia", "Cascadia"))
-	// rev-it-up has a description but keeps its own title.
-	assert.Equal(t, "Rev It Up", productPageTitle("rev-it-up", "Rev It Up"))
+	assert.Equal(t, "Rev It Up White Coffee, Blonde Espresso Roast | Rockabilly Roasting Co.", productPageTitle("rev-it-up", "Rev It Up"))
 	assert.Equal(t, "db description", productPageDescription("cascadia", "db description"))
 }
 

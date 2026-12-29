@@ -29,8 +29,8 @@ import (
 // TestSitemapEveryPageHasLastMod fails if a sitemap page has no entry.
 var pageLastMod = map[string]string{
 	"/":              "2026-12-11", // home.templ
-	"/catalog":       "2026-12-11", // catalog.templ
-	"/subscriptions": "2026-12-11", // subscriptions.templ
+	"/catalog":       "2026-12-29", // catalog.templ
+	"/subscriptions": "2026-12-29", // subscriptions.templ
 	"/quiz":          "2026-12-04", // quiz.templ
 	"/wholesale":     "2026-12-04", // wholesale.templ
 	"/about":         "2026-12-11", // about.templ
@@ -39,7 +39,7 @@ var pageLastMod = map[string]string{
 	"/privacy":       "2026-12-24", // privacy.templ
 	"/terms":         "2026-12-11", // terms.templ
 
-	"/help/shopping":      "2026-12-11", // docs/guide/storefront/shopping.md
+	"/help/shopping":      "2026-12-29", // docs/guide/storefront/shopping.md
 	"/help/checkout":      "2026-12-06", // docs/guide/storefront/checkout.md
 	"/help/subscriptions": "2026-12-11", // docs/guide/storefront/subscriptions.md
 	"/help/account":       "2026-12-04", // docs/guide/storefront/account.md

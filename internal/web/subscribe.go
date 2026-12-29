@@ -374,11 +374,12 @@ func (d *Deps) subscribePageProps(w http.ResponseWriter, r *http.Request) (store
 			if label, lErr := d.CatalogService.VariantLabel(ctx, tx, line.VariantID); lErr == nil {
 				lp.VariantLabel = label
 			}
-			seasonal, txErr := productIsSeasonal(ctx, tx, d, product.ID)
+			coffee, txErr := productCoffeeAttrs(ctx, tx, d, product.ID)
 			if txErr != nil {
-				return fmt.Errorf("product seasonal: %w", txErr)
+				return fmt.Errorf("product attributes: %w", txErr)
 			}
-			lp.Seasonal = seasonal
+			lp.Seasonal = coffee != nil && coffee.IsSeasonal
+			lp.Tags = storefront.CoffeeTags(coffee)
 			if media, mErr := d.CatalogService.ListProductMedia(ctx, tx, variant.ProductID); mErr == nil && len(media) > 0 {
 				lp.ThumbnailURL = d.MediaConfig.ProductImageURL(media[0].R2Key, mediapkg.VariantThumbnail)
 			}
@@ -470,6 +471,8 @@ type subscribeCatalogVariant struct {
 	BasePrice    int    `json:"base_price"`
 	// Seasonal marks a limited-run coffee, sold while supplies last.
 	Seasonal bool `json:"seasonal"`
+	// Tags are the coffee's DECAF / WHITE COFFEE / ESPRESSO ONLY stamps.
+	Tags []string `json:"tags,omitempty"`
 
 	// For the account page, which works in ids rather than JSON.
 	variantID uuid.UUID
@@ -554,7 +557,7 @@ func (d *Deps) loadSubscribeCatalog(ctx context.Context, tx pgx.Tx) ([]subscribe
 		if err != nil {
 			return nil, nil, err
 		}
-		seasonal, err := productIsSeasonal(ctx, tx, d, product.ID)
+		coffee, err := productCoffeeAttrs(ctx, tx, d, product.ID)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -575,7 +578,8 @@ func (d *Deps) loadSubscribeCatalog(ctx context.Context, tx pgx.Tx) ([]subscribe
 				ProductTitle: product.Title,
 				VariantLabel: label,
 				BasePrice:    price.Amount,
-				Seasonal:     seasonal,
+				Seasonal:     coffee != nil && coffee.IsSeasonal,
+				Tags:         storefront.CoffeeTags(coffee),
 				variantID:    variant.ID,
 				productID:    product.ID,
 			})

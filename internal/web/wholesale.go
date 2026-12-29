@@ -263,12 +263,20 @@ func (d *Deps) handleWholesaleQuickOrder(w http.ResponseWriter, r *http.Request)
 	// portal always shows the buyer's current order (and bulk-add can use set
 	// semantics — resubmitting the sheet never doubles quantities).
 	cartQty := map[uuid.UUID]int{}
+	tags := map[uuid.UUID][]string{}
 	var lastOrder *domain.Order
 	err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
 		products, txErr = d.WholesaleService.QuickOrderCatalog(ctx, tx, customer.ID, d.PricingService, "USD")
 		if txErr != nil {
 			return txErr
+		}
+		for _, p := range products {
+			coffee, txErr := productCoffeeAttrs(ctx, tx, d, p.ID)
+			if txErr != nil {
+				return txErr
+			}
+			tags[p.ID] = storefront.CoffeeTags(coffee)
 		}
 		if cartID := getWholesaleCartID(r); cartID != nil {
 			cart, txErr := d.CartService.GetCart(ctx, tx, *cartID)
@@ -331,6 +339,7 @@ func (d *Deps) handleWholesaleQuickOrder(w http.ResponseWriter, r *http.Request)
 		templateProducts[i] = storefront.QuickOrderProduct{
 			ID:       p.ID,
 			Title:    p.Title,
+			Tags:     tags[p.ID],
 			ImageURL: imageURL,
 			Options:  p.Options,
 			Variants: variants,

@@ -67,8 +67,8 @@ origin/main at 93490457 on 2026-12-21. What is left:
       descriptions for 18 pages, " | " brand suffix, slug-keyed product and
       help copy in `internal/ui/storefront/seo.go`. Still open from #91:
       the /catalog description ("Browse our collection of products"),
-      Cascadia (organic and fair-trade claims), the Rev It Up title ("white
-      coffee"), the /wholesale description ("delivered on your schedule"), and
+      Cascadia (organic and fair-trade claims; the Rev It Up "white coffee"
+      title was approved 2026-12-29), the /wholesale description ("delivered on your schedule"), and
       "1 to 3 business days" in the /shipping description. Ten titles run
       over 70 characters
 - [x] #90 (2026-12-04): trailing-slash 301 (SEO step 5), sitemap lastmod on
@@ -208,7 +208,7 @@ banned phrase comes back.
       code takes money off; "First bag ships free." for a free-shipping-only
       code
 - [x] Per-coffee "one question" and the fixed lighter/darker order. Rev It
-      Up has no question until "white coffee" is approved
+      Up's question went in when "white coffee" was approved, 2026-12-29
 - [x] Subscribe pay step: "Have a code?" link, "Then $X plus shipping every
       [cadence], starting [date]", button "Start my Daily Grind". Held: wallet
       buttons first (are Apple/Google Pay live?) and the promise line. "We'll

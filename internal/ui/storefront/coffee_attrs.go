@@ -17,6 +17,7 @@ type CoffeeAttrs struct {
 	Finish         string   // e.g. "clean and crisp"
 	BrewMethods    []string // e.g. ["espresso", "pour-over"]
 	IsDecaf        bool
+	IsWhiteCoffee  bool // roasted far lighter than a light roast (Rev It Up); nothing to do with milk
 	IsEspressoOnly bool // brewed as espresso and nothing else (Rev It Up)
 	IsSeasonal     bool
 	Certifications []string // e.g. ["organic", "fair-trade"]
@@ -264,11 +265,12 @@ func placeholderTint(attrs *CoffeeAttrs) string {
 	}
 }
 
-// coffeeTags returns the stamps a coffee carries on every surface it appears:
-// DECAF and ESPRESSO ONLY. The marketing spec makes these non-negotiable: one
+// CoffeeTags returns the stamps a coffee carries on every surface it appears:
+// DECAF, WHITE COFFEE and ESPRESSO ONLY, what it is before how to brew it. The marketing spec makes these non-negotiable: one
 // surface showing Cascadia without DECAF is a launch fail, so every card,
-// line and page renders them through coffeeTagStamps.
-func coffeeTags(c *CoffeeAttrs) []string {
+// line and page renders them through coffeeTagStamps, and the dropdowns and
+// Svelte pages, which can't, spell them out as text.
+func CoffeeTags(c *CoffeeAttrs) []string {
 	if c == nil {
 		return nil
 	}
@@ -276,8 +278,20 @@ func coffeeTags(c *CoffeeAttrs) []string {
 	if c.IsDecaf {
 		tags = append(tags, "Decaf")
 	}
+	if c.IsWhiteCoffee {
+		tags = append(tags, "White coffee")
+	}
 	if c.IsEspressoOnly {
 		tags = append(tags, "Espresso only")
 	}
 	return tags
+}
+
+// TitleWithTags is a coffee's name with its stamps in words, "Rev It Up
+// (White coffee, Espresso only)", for a dropdown option, which can't hold one.
+func TitleWithTags(title string, tags []string) string {
+	if len(tags) == 0 {
+		return title
+	}
+	return title + " (" + strings.Join(tags, ", ") + ")"
 }

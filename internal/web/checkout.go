@@ -31,6 +31,8 @@ import (
 type checkoutCartItem struct {
 	VariantID    string `json:"variant_id"`
 	ProductTitle string `json:"product_title"`
+	// Tags are the coffee's DECAF / WHITE COFFEE / ESPRESSO ONLY stamps.
+	Tags []string `json:"tags,omitempty"`
 	// VariantLabel is the human-readable option summary ("Whole Bean · 12oz");
 	// empty for single-variant products. The UI prefers it over the SKU.
 	VariantLabel string `json:"variant_label,omitempty"`
@@ -333,6 +335,10 @@ func (d *Deps) handleCheckoutCart(w http.ResponseWriter, r *http.Request) {
 			if lErr != nil {
 				return lErr
 			}
+			coffee, aErr := productCoffeeAttrs(ctx, tx, d, product.ID)
+			if aErr != nil {
+				return aErr
+			}
 			thumbnailURL := ""
 			if media, mErr := d.CatalogService.ListProductMedia(ctx, tx, product.ID); mErr != nil {
 				return mErr
@@ -346,6 +352,7 @@ func (d *Deps) handleCheckoutCart(w http.ResponseWriter, r *http.Request) {
 			resp.Items = append(resp.Items, checkoutCartItem{
 				VariantID:    ci.VariantID.String(),
 				ProductTitle: product.Title,
+				Tags:         storefront.CoffeeTags(coffee),
 				VariantLabel: label,
 				ThumbnailURL: thumbnailURL,
 				SKU:          variant.SKU,

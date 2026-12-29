@@ -11,10 +11,10 @@ import (
 	"github.com/dukerupert/hiri/internal/testutil"
 )
 
-// Migration 108 adds the is-white-coffee tick box to the set that holds
+// Migration 109 adds the is-white-coffee tick box to the set that holds
 // is-decaf, which production made by hand in admin, and ticks it for Rev It Up
 // alone.
-func TestMigration108_TagsRevItUpAsWhiteCoffee(t *testing.T) {
+func TestMigration109_TagsRevItUpAsWhiteCoffee(t *testing.T) {
 	tx := testutil.NewTestTx(t, testPool)
 	ctx := context.Background()
 
@@ -24,13 +24,13 @@ func TestMigration108_TagsRevItUpAsWhiteCoffee(t *testing.T) {
 	require.NoError(t, err)
 
 	var setID uuid.UUID
-	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO attribute_sets (name, slug) VALUES ('Coffee Profile', 'coffee-profile-108') RETURNING id`).Scan(&setID))
+	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO attribute_sets (name, slug) VALUES ('Coffee Profile', 'coffee-profile-109') RETURNING id`).Scan(&setID))
 	_, err = tx.Exec(ctx, `INSERT INTO attribute_keys (attribute_set_id, name, slug, value_type) VALUES ($1, 'is decaf', 'is-decaf', 'boolean')`, setID)
 	require.NoError(t, err)
 	_, err = tx.Exec(ctx, `INSERT INTO product_attribute_sets (product_id, attribute_set_id) VALUES ($1, $3), ($2, $3)`, rev.ID, other.ID, setID)
 	require.NoError(t, err)
 
-	runMigrationUp(t, tx, "108_white_coffee_attribute.sql")
+	runMigrationUp(t, tx, "109_white_coffee_attribute.sql")
 
 	rows, err := tx.Query(ctx, `SELECT v.product_id FROM product_attribute_values v
 		JOIN attribute_keys k ON k.id = v.attribute_key_id

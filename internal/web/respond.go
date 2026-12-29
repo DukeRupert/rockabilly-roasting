@@ -471,6 +471,7 @@ func mapError(err error) (int, string) {
 		errors.Is(err, app.ErrInvoiceNotSendable),
 		errors.Is(err, app.ErrInvoiceNotVoidable),
 		errors.Is(err, app.ErrLastAddress),
+		errors.Is(err, app.ErrAddressHasSubscription),
 		errors.Is(err, app.ErrAddressIncomplete),
 		errors.Is(err, app.ErrInvalidPostalCode),
 		errors.Is(err, app.ErrAttributeValueNotAllowed),

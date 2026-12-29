@@ -1139,7 +1139,7 @@ SET shipping_address_id = $1, updated_at = now()
 WHERE o.id = $2
   AND EXISTS (
     SELECT 1 FROM addresses a
-    WHERE a.id = $1 AND a.customer_id = o.customer_id
+    WHERE a.id = $1 AND a.customer_id = o.customer_id AND a.deleted_at IS NULL
   )
 RETURNING o.id, o.number, o.customer_id, o.status, o.payment_status, o.fulfillment_status, o.currency_code, o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.total, o.shipping_address_id, o.billing_address_id, o.subscription_id, o.draft_by_user_id, o.tax_exempt, o.tax_exempt_reason, o.stripe_tax_id, o.notes, o.metadata, o.placed_at, o.created_at, o.updated_at, o.stripe_payment_intent_id, o.customer_po_number, o.internal_note, o.qb_invoice_id, o.qb_invoice_no, o.qb_synced_at, o.shipping_method, o.requested_delivery_date, o.overdue_reminder_stage, o.channel, o.scheduled_delivery_date, o.delivery_run_date, o.heard_about, o.first_delivery_emailed_at
 `

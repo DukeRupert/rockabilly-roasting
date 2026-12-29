@@ -60,18 +60,19 @@ func (ns NullAttributeValueType) Value() (driver.Value, error) {
 }
 
 type Address struct {
-	ID          uuid.UUID  `json:"id"`
-	CustomerID  *uuid.UUID `json:"customer_id"`
-	FirstName   string     `json:"first_name"`
-	LastName    string     `json:"last_name"`
-	Company     *string    `json:"company"`
-	Line1       string     `json:"line1"`
-	Line2       *string    `json:"line2"`
-	City        string     `json:"city"`
-	State       string     `json:"state"`
-	PostalCode  string     `json:"postal_code"`
-	CountryCode string     `json:"country_code"`
-	IsDefault   bool       `json:"is_default"`
+	ID          uuid.UUID          `json:"id"`
+	CustomerID  *uuid.UUID         `json:"customer_id"`
+	FirstName   string             `json:"first_name"`
+	LastName    string             `json:"last_name"`
+	Company     *string            `json:"company"`
+	Line1       string             `json:"line1"`
+	Line2       *string            `json:"line2"`
+	City        string             `json:"city"`
+	State       string             `json:"state"`
+	PostalCode  string             `json:"postal_code"`
+	CountryCode string             `json:"country_code"`
+	IsDefault   bool               `json:"is_default"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type Adjustment struct {
@@ -1001,6 +1002,13 @@ type VariantPickRule struct {
 	ExcludeDecaf bool      `json:"exclude_decaf"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type VariantRoastedA struct {
+	VariantID uuid.UUID `json:"variant_id"`
+	ProductID uuid.UUID `json:"product_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type WebhookEvent struct {

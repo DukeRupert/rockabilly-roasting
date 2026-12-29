@@ -698,8 +698,19 @@ func (s *CustomerService) SetDefaultAddress(ctx context.Context, tx pgx.Tx, id, 
 	return nil
 }
 
-// DeleteAddress removes an address, scoped to a customer, and records an audit entry.
+// DeleteAddress removes an address, scoped to a customer, and records an audit
+// entry. One that past orders point at is hidden from the customer rather than
+// deleted. Returns ErrAddressHasSubscription while a live subscription ships
+// there.
 func (s *CustomerService) DeleteAddress(ctx context.Context, tx pgx.Tx, id, customerID uuid.UUID, actor Actor) error {
+	live, err := s.customers.CountLiveSubscriptionsAtAddress(ctx, tx, id, customerID)
+	if err != nil {
+		return err
+	}
+	if live > 0 {
+		return ErrAddressHasSubscription
+	}
+
 	if err := s.customers.DeleteAddress(ctx, tx, id, customerID); err != nil {
 		return fmt.Errorf("delete address: %w", err)
 	}

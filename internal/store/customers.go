@@ -2,16 +2,21 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/store/sqlcgen"
 )
+
+// pgForeignKeyViolation is the Postgres error code for a foreign key violation.
+const pgForeignKeyViolation = "23503"
 
 // CustomerStore provides database access for customers and addresses.
 type CustomerStore struct{}
@@ -556,16 +561,41 @@ func (s *CustomerStore) CountAddresses(ctx context.Context, tx pgx.Tx, customerI
 	return int(count), nil
 }
 
-// DeleteAddress removes an address, scoped to a customer.
+// DeleteAddress removes an address, scoped to a customer. One that an order,
+// cart or subscription still points at cannot be deleted, so it is hidden
+// instead: the customer-scoped reads stop returning it, and
+// GetAddressByIDAsStaff still does.
+//
+// The delete runs in a savepoint because a foreign key error would otherwise
+// abort the caller's transaction. Letting the constraint decide means a new
+// table that references addresses is covered without a change here.
 func (s *CustomerStore) DeleteAddress(ctx context.Context, tx pgx.Tx, id, customerID uuid.UUID) error {
-	err := sqlcgen.New(tx).DeleteAddress(ctx, sqlcgen.DeleteAddressParams{
-		ID:         id,
-		CustomerID: &customerID,
+	err := pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
+		return sqlcgen.New(sp).DeleteAddress(ctx, sqlcgen.DeleteAddressParams{ID: id, CustomerID: &customerID})
 	})
-	if err != nil {
+	if err == nil {
+		return nil
+	}
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != pgForeignKeyViolation {
 		return fmt.Errorf("delete address: %w", err)
 	}
+	if err := sqlcgen.New(tx).HideAddress(ctx, sqlcgen.HideAddressParams{ID: id, CustomerID: &customerID}); err != nil {
+		return fmt.Errorf("hide address: %w", err)
+	}
 	return nil
+}
+
+// CountLiveSubscriptionsAtAddress counts a customer's subscriptions that will
+// still renew to an address.
+func (s *CustomerStore) CountLiveSubscriptionsAtAddress(ctx context.Context, tx pgx.Tx, id, customerID uuid.UUID) (int, error) {
+	n, err := sqlcgen.New(tx).CountLiveSubscriptionsAtAddress(ctx, sqlcgen.CountLiveSubscriptionsAtAddressParams{
+		CustomerID: customerID, ShippingAddressID: id,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("count live subscriptions at address: %w", err)
+	}
+	return int(n), nil
 }
 
 // UpdatePaymentTerms sets a customer's payment terms in days.

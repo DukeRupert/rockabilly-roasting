@@ -143,6 +143,7 @@ type Querier interface {
 	GetAPIIdempotencyKey(ctx context.Context, arg GetAPIIdempotencyKeyParams) (ApiIdempotencyKey, error)
 	GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, error)
 	GetAddress(ctx context.Context, arg GetAddressParams) (Address, error)
+	// Returns deleted addresses too: past orders still ship-to and bill-to them.
 	GetAddressByID(ctx context.Context, id uuid.UUID) (Address, error)
 	GetAttributeKeyByID(ctx context.Context, id uuid.UUID) (AttributeKey, error)
 	GetAttributeSetByID(ctx context.Context, id uuid.UUID) (AttributeSet, error)
@@ -227,6 +228,10 @@ type Querier interface {
 	// then sees processed_at set and does nothing.
 	GetWebhookEventByIDForUpdate(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
 	GetWebhookEventByProviderAndEventID(ctx context.Context, arg GetWebhookEventByProviderAndEventIDParams) (WebhookEvent, error)
+	// Hides an address that cannot be deleted because an order, cart or
+	// subscription points at it. Machines and service tickets are detached from it,
+	// which is what their ON DELETE SET NULL does when an address really goes.
+	HideAddress(ctx context.Context, arg HideAddressParams) error
 	InsertAPIIdempotencyKey(ctx context.Context, arg InsertAPIIdempotencyKeyParams) error
 	ListAPITokensForStaff(ctx context.Context, staffIds []uuid.UUID) ([]ApiToken, error)
 	ListActiveVariantsByProduct(ctx context.Context, productID uuid.UUID) ([]Variant, error)

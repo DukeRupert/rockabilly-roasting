@@ -84,32 +84,46 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 RETURNING *;
 
 -- name: GetAddress :one
-SELECT * FROM addresses WHERE id = $1 AND customer_id = $2;
+SELECT * FROM addresses WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL;
 
 -- name: GetAddressByID :one
+-- Returns deleted addresses too: past orders still ship-to and bill-to them.
 SELECT * FROM addresses WHERE id = $1;
 
 -- name: ListAddresses :many
-SELECT * FROM addresses WHERE customer_id = $1 ORDER BY is_default DESC, id;
+SELECT * FROM addresses WHERE customer_id = $1 AND deleted_at IS NULL ORDER BY is_default DESC, id;
 
 -- name: UpdateAddress :one
 UPDATE addresses
 SET first_name = $3, last_name = $4, company = $5, line1 = $6, line2 = $7,
     city = $8, state = $9, postal_code = $10, country_code = $11
-WHERE id = $1 AND customer_id = $2
+WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL
 RETURNING *;
 
 -- name: ClearDefaultAddresses :exec
 UPDATE addresses SET is_default = false WHERE customer_id = $1 AND is_default = true;
 
 -- name: SetDefaultAddress :exec
-UPDATE addresses SET is_default = true WHERE id = $1 AND customer_id = $2;
+UPDATE addresses SET is_default = true WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL;
 
 -- name: CountAddresses :one
-SELECT count(*) FROM addresses WHERE customer_id = $1;
+SELECT count(*) FROM addresses WHERE customer_id = $1 AND deleted_at IS NULL;
 
 -- name: DeleteAddress :exec
 DELETE FROM addresses WHERE id = $1 AND customer_id = $2;
+
+-- name: HideAddress :exec
+-- Hides an address that cannot be deleted because an order, cart or
+-- subscription points at it. Machines and service tickets are detached from it,
+-- which is what their ON DELETE SET NULL does when an address really goes.
+WITH hidden AS (
+    UPDATE addresses a SET deleted_at = now(), is_default = false
+    WHERE a.id = $1 AND a.customer_id = $2 AND a.deleted_at IS NULL
+    RETURNING a.id
+), machines AS (
+    UPDATE equipment SET address_id = NULL WHERE address_id IN (SELECT hidden.id FROM hidden)
+)
+UPDATE service_tickets SET address_id = NULL WHERE address_id IN (SELECT hidden.id FROM hidden);
 
 -- name: UpdateCustomerOrderRemindersEnabled :exec
 UPDATE customers

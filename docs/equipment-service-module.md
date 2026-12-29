@@ -5,7 +5,7 @@ the ticket queue with its merged timeline, parts and hours, the daily stale
 sweep, and the wholesale portal. Preventive maintenance and the cost roll-ups
 (the first two thirds of v2) plus labour rates built 2026-08-29 — see *Preventive maintenance* and
 *Cost roll-ups* below. What is left is the rest of the v2 list at the end.
-Written 2026-08-24, last updated 2026-08-29.
+Written 2026-08-24, last updated 2026-12-29.
 
 ## The job
 
@@ -592,6 +592,66 @@ Backfill is the fan-out path for *existing* machines: `AddTask` deliberately
 does not reach the forty already on a plan, because one job that finds every gap is easier
 to trust than several paths that each find some. Booking is capped at
 `bookingLimit` a day.
+
+## Client notices, technicians and the nameplate scan
+
+Built 2026-12-29 as a proof of concept, migration 110. Everything here sits
+behind the module, and writing to clients sits behind a second switch of its
+own (Settings, Service), off by default.
+
+**Adding a machine is one form.** Client, site, technician and maintenance plan
+save in one transaction. "Scan the nameplate" shrinks a photo in the browser and
+sends it to Claude, which reads the category, make, model and serial number into
+the form for a person to check. Nothing is saved by the scan. It needs
+`ANTHROPIC_API_KEY`, and without one the button is not drawn. With R2 set up the
+photo is kept privately and linked from the machine's page.
+
+**Technicians** (`technicians`) are the crew or outside people. One with a staff
+login is emailed a link to the admin. One without is emailed a signed, read-only
+page showing the jobs on that notice that are still theirs. A machine with no
+technician falls back to `STAFF_NOTIFICATION_EMAIL`.
+
+**A notice** (`service_notices`) covers everything due at one site for one
+technician. The daily check creates it, after booking covered work. An
+occurrence can be on one notice only, so running the check twice tells nobody
+twice.
+
+- The client answers on a signed page (`/service/notice`) or a banner on their
+  wholesale ordering and Equipment pages. Links last 60 days.
+- **Yes** opens a ticket for each job, or adds a note to the one already booked,
+  with the days they gave. **Not now** leaves the work due. A no can become a
+  yes. A yes cannot be taken back through the link.
+- **Seen** is reported by a script once the page is on screen, never by opening
+  the link, because mail scanners open links. It is a hint, not proof.
+- **Needs a call** is a no, a failed send, or five days without an answer. The
+  rule is in `domain.ServiceNotice.NeedsCall` and again in SQL as
+  `MaintenanceScopeNeedsCall`; a test holds the two together.
+- **Send again** clears the last answer, restarts the five days, and goes to
+  whoever has the machine now. The previous technician's link stops working.
+
+Known limits: changing a machine's technician tells the new one nothing until
+"Send again" or the next due date. Nothing chases a client automatically, and a
+technician cannot update a job from their page.
+
+**Manufacturers** is a read-only count of machines by make. It names no client.
+
+### Running the demo
+
+```bash
+docker compose up -d
+DEMO_CLIENT_EMAIL=you@example.com DEMO_TECH_EMAIL=you+tech@example.com mage demo
+mage demoReset   # deletes the demo database, so the next run starts over
+```
+
+It serves a made-up roaster on http://127.0.0.1:8090 and prints the sign-ins. It
+has its own database (`hiri_demo`, or `DEMO_DATABASE_URL`), and the seed and
+`DEMO_MODE` both refuse one whose name does not end in `_demo`. Mail is
+delivered only to the two addresses above; anything else is logged and dropped.
+Demo mode adds "Run today's check" and links to the client's and technician's
+pages on the maintenance list.
+
+Links in the emails point at 127.0.0.1, so they open only on the machine running
+the demo. The storefront and the admin's logo still say Rockabilly.
 
 ## Cost roll-ups
 

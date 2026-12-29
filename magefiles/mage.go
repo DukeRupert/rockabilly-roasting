@@ -674,6 +674,71 @@ func CheckScoping() error {
 	return nil
 }
 
+// demoDatabaseURL is the demo's own database, beside the development one. The
+// name has to end in _demo: the seed and the server's demo mode both refuse
+// anything else.
+func demoDatabaseURL() string {
+	if u := os.Getenv("DEMO_DATABASE_URL"); u != "" {
+		return u
+	}
+	return "postgres://rr:firefly@localhost:5433/hiri_demo?sslmode=disable"
+}
+
+// demoEnv is the environment the demo runs in. Setting a variable here, even to
+// nothing, beats .env, which holds live credentials: godotenv never replaces a
+// variable that is already set.
+func demoEnv() map[string]string {
+	addr := os.Getenv("DEMO_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8090"
+	}
+	allow := strings.Trim(os.Getenv("DEMO_CLIENT_EMAIL")+","+os.Getenv("DEMO_TECH_EMAIL"), ",")
+	env := map[string]string{
+		"DATABASE_URL": demoDatabaseURL(), "ADDR": addr, "BASE_URL": "http://" + addr,
+		"DEMO_MODE": "true", "DEMO_EMAIL_ALLOWLIST": allow,
+		"STORE_NAME": "North Fork Coffee Roasters", "SERVICE_CONTACT_EMAIL": "service@northfork.example",
+		"STAFF_NOTIFICATION_EMAIL": "", "ORDER_ACTION_SECRET": "demo-only-not-a-secret",
+		"INSECURE_COOKIES": "true", "DISABLE_RENEWAL_SCHEDULER": "1", "DISABLE_ORDER_REMINDERS": "1",
+		"METRICS_ADDR": "127.0.0.1:9091",
+	}
+	for _, k := range []string{
+		"SHIPPO_API_KEY", "EASYPOST_API_KEY", "QB_CLIENT_ID", "QB_CLIENT_SECRET", "QB_WEBHOOK_VERIFIER_TOKEN",
+		"QB_TOKEN_ENCRYPTION_KEY", "APP_SECRET", "SENTRY_DSN", "LISTMONK_BASE_URL", "GOOGLE_GEOCODING_API_KEY",
+		"TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY",
+	} {
+		env[k] = ""
+	}
+	return env
+}
+
+// Demo runs the equipment service demo on made-up clients: its own database, no
+// email except to DEMO_CLIENT_EMAIL and DEMO_TECH_EMAIL. See
+// docs/equipment-service-module.md.
+func Demo() error {
+	env := demoEnv()
+	// --prepare makes the database if it is missing, so the migrations have
+	// somewhere to go.
+	if err := sh.RunWithV(env, "go", "run", "./cmd/demo-seed", "--prepare"); err != nil {
+		return err
+	}
+	if err := sh.RunWithV(env, "goose", "-dir", "db/migrations", "postgres", demoDatabaseURL(), "up"); err != nil {
+		return err
+	}
+	if err := sh.RunWithV(env, "go", "run", "./cmd/demo-seed"); err != nil {
+		return err
+	}
+	if err := Build(); err != nil {
+		return err
+	}
+	return sh.RunWithV(env, "./server")
+}
+
+// DemoReset deletes the demo database, so the next mage demo starts the story
+// over. Everything added during a demo goes with it.
+func DemoReset() error {
+	return sh.RunWithV(demoEnv(), "go", "run", "./cmd/demo-seed", "--reset")
+}
+
 // DB namespace groups database migration commands.
 type DB mg.Namespace
 

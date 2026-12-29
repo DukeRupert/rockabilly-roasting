@@ -62,7 +62,13 @@ func main() {
 		// Startup failures are logged like every other event: one JSON line on
 		// stdout. Plain text on stderr would be the one line in the container's
 		// output the shipping agent could not parse.
-		slog.Error("server startup failed", "error", err.Error())
+		//
+		// run also returns here when a listener dies or shutdown times out, so
+		// the message does not claim it was startup.
+		slog.Error("server exited with an error", "error", err.Error())
+		// run's own deferred flush has already happened, before this event
+		// existed. Without this one the process is gone before it is sent.
+		hiresentry.Flush(2 * time.Second)
 		os.Exit(1)
 	}
 }
@@ -577,8 +583,7 @@ func run() error {
 	if err := store.Tx(ctx, pool, func(tx pgx.Tx) error {
 		return moduleSvc.Refresh(ctx, tx)
 	}); err != nil {
-		logger.Error("load feature modules", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("load feature modules: %w", err)
 	}
 	equipmentSvc := app.NewEquipmentService(equipmentStore, auditWriter)
 	serviceTicketSvc := app.NewServiceTicketService(serviceTicketStore, equipmentStore, auditWriter).

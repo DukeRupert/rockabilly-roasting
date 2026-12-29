@@ -245,7 +245,7 @@ func TestProductPageWordsFromTheSpec(t *testing.T) {
 	// Rev It Up says it is a white coffee in its H1, and answers what that is.
 	rev := newCoffeeFixture("rev-it-up", "Rev It Up", []string{"1lb"}, map[string]int{"1lb": 1800})
 	revPage := renderProduct(t, rev.props)
-	assert.Contains(t, revPage, "White coffee, for espresso only")
+	assert.Contains(t, revPage, "White coffee, espresso only")
 	assert.Contains(t, revPage, "What is white coffee?")
 
 	// Cascadia names the confirmed process, not the spec's placeholder.

@@ -8,8 +8,8 @@ package storefront
 //
 // An empty Title or Description keeps the page's current one. That is
 // deliberate where the doc's copy carries a claim Kagen has not confirmed:
-// Rev It Up has a description but no title ("white coffee"), and Cascadia
-// is absent ("organic, fair trade", "decaffeinated without chemicals").
+// Cascadia is absent ("organic, fair trade", "decaffeinated without
+// chemicals"). Rev It Up's "white coffee" was held too, until 2026-12-29.
 //
 // A description over 160 characters fails TestSEODescriptionsFitSnippet.
 
@@ -44,9 +44,8 @@ var productSEO = map[string]pageSEO{
 		Title:       "Guatemala Medium-Dark Roast Coffee, Single Origin | Rockabilly Roasting Co.",
 		Description: "Single origin Guatemala, roasted medium-dark: milk chocolate, caramel and red apple, malty finish. Roasted to order in Kennewick, WA. Whole bean or ground.",
 	},
-	// Description only: the trim drops "white coffee", but the new title
-	// still says it and waits on Kagen.
 	"rev-it-up": {
+		Title:       "Rev It Up White Coffee, Blonde Espresso Roast | Rockabilly Roasting Co.",
 		Description: "Rev It Up: Brazil beans roasted extra light for espresso. Nutty, with almond and peanut butter notes and a tea-like finish. Roasted to order in Kennewick, WA.",
 	},
 }

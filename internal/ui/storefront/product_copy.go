@@ -65,7 +65,7 @@ var productCopyBySlug = map[string]productCopy{
 	// The owner asked for "white coffee" on 2026-12-29: customers were buying
 	// this one without knowing what it is.
 	"rev-it-up": {
-		RoastLine:  "White coffee, for espresso only",
+		RoastLine:  "White coffee, espresso only",
 		TastesLike: "Almond, peanut and peanut butter. Light, nutty and nothing like regular coffee.",
 		Q:          "What is white coffee?",
 		A:          "Coffee roasted far lighter than a light roast. There's no milk in it. It tastes nutty and low in acid, with a finish more like tea, and it's made to be pulled as espresso.",

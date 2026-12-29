@@ -104,7 +104,8 @@ func (rw *responseWriter) WriteHeader(code int) {
 
 // loggingMiddleware emits exactly one line per request, per the fleet logging
 // standard: msg "request" at INFO for served traffic, msg "request failed" at
-// ERROR with an error field when the service itself failed.
+// ERROR with an error field when the service itself failed. A page load the
+// visitor abandoned is "request canceled" at INFO; see visitorLeft.
 //
 // It runs inside requestIDMiddleware so the line inherits request_id — every
 // other line emitted during the request carries the same id, which is the only
@@ -164,6 +165,10 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			attrs = append(attrs, slog.String(logging.FieldError, err.Error()))
 		}
+		if visitorLeft(r, err) {
+			logger.InfoContext(r.Context(), "request canceled", attrs...)
+			return
+		}
 		// An error that was already sent to Sentry as an event of its own (a
 		// recovered panic) is logged without a second one; see recoverPanics.
 		var reported interface{ reportedToSentry() bool }
@@ -173,6 +178,21 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		}
 		logger.ErrorContext(ctx, "request failed", attrs...)
 	})
+}
+
+// visitorLeft reports whether a request failed only because the visitor went
+// away while a page was loading: net/http cancels the request context, and the
+// query it interrupts returns context.Canceled. Both must hold, so a real
+// failure on a closed connection, or an internal cancellation while the visitor
+// is still there, stays an ERROR.
+//
+// Reads only. A write cut short may have reached Stripe or another service and
+// not been recorded here, which someone does need to look at.
+func visitorLeft(r *http.Request, err error) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	return errors.Is(r.Context().Err(), context.Canceled) && errors.Is(err, context.Canceled)
 }
 
 // denyCaching marks a response as never to be stored. Everything behind a

@@ -295,7 +295,12 @@ func refundConfirm(props OrderShowProps) ActionConfirm {
 	} else {
 		c.Points = append(c.Points, "Hiri has no customer on this order to email. Stripe may send its own receipt.")
 	}
-	c.Points = append(c.Points, "Refunding does not cancel the order or stop fulfillment — cancel it separately if the coffee has not gone out.")
+	// A complete order has already gone out, so there is nothing left to stop.
+	if props.Order.Status != domain.OrderStatusComplete {
+		c.Points = append(c.Points,
+			"The order leaves the fulfillment queue and can no longer be packed, shipped or cancelled.",
+			"Any shipping label already bought stays bought — refund it separately from the shipment.")
+	}
 	return c
 }
 
@@ -1013,7 +1018,7 @@ templ orderDangerZone(props OrderShowProps) {
 							Title: "Cancel this order?",
 							Lead:  "Closes the order as cancelled so it drops out of the fulfillment queue.",
 							Points: []string{
-								"No money is refunded. If the order was paid, refund it separately.",
+								"No money is refunded. If the order was paid, use Refund Order instead — once cancelled, it can only be refunded in Stripe.",
 								"The customer is not emailed.",
 								"Any coupon used on the order is released so the code can be used again.",
 							},

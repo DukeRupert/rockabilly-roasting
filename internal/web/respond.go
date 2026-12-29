@@ -31,6 +31,15 @@ func hxRequest(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
 }
 
+// keepPage tells htmx to leave the page as it is: out-of-band content such as a
+// toast still lands, but nothing is swapped into the target. The URL has to stay
+// too. A boosted form pushes its action into the address bar even when the swap
+// is cancelled, and refreshing there would GET a route that only takes POST.
+func keepPage(w http.ResponseWriter) {
+	w.Header().Set("HX-Reswap", "none")
+	w.Header().Set("HX-Push-Url", "false")
+}
+
 // JSON writes a JSON response with the given status code.
 func JSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -59,8 +68,8 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 		// normal swap runs. What is left is an empty fragment — so a form that
 		// targets itself with hx-swap="outerHTML" would delete itself off the
 		// page on any rejection, taking the operator's typed values with it.
-		// HX-Reswap: none cancels only the main swap; OOB toasts still land.
-		w.Header().Set("HX-Reswap", "none")
+		// keepPage cancels only the main swap; OOB toasts still land.
+		keepPage(w)
 		w.WriteHeader(http.StatusOK)
 		toast.Toast(toast.VariantError, msg).Render(r.Context(), w) //nolint:errcheck
 		return

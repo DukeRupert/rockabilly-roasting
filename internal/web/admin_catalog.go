@@ -848,8 +848,7 @@ func (d *Deps) handleAdminProductStatusUpdate(w http.ResponseWriter, r *http.Req
 			// leave the page, and its address, as they are and show only the
 			// toast.
 			if r.Header.Get("HX-Target") != "status-panel" {
-				w.Header().Set("HX-Reswap", "none")
-				w.Header().Set("HX-Push-Url", "false")
+				keepPage(w)
 				_, msg := mapError(err)
 				toast.Toast(toast.VariantError, msg).Render(ctx, w) //nolint:errcheck
 				return

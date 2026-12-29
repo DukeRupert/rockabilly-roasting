@@ -3,6 +3,8 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -60,5 +62,31 @@ func TestRenderToastOnlyErrors_CancelTheMainSwap(t *testing.T) {
 			assert.Equal(t, "none", rec.Header().Get("HX-Reswap"))
 			assert.Contains(t, rec.Body.String(), "hx-swap-oob")
 		})
+	}
+}
+
+// A boosted form pushes its action into the address bar. When the page stays
+// put, so must the URL: a refresh would otherwise GET a POST-only route.
+func TestError_HTMX_LeavesTheURLAlone(t *testing.T) {
+	r := httptest.NewRequest(http.MethodPost, "/account/addresses/x/delete", nil)
+	r.Header.Set("HX-Request", "true")
+	r.Header.Set("HX-Boosted", "true")
+	w := httptest.NewRecorder()
+	Error(w, r, app.ErrAddressHasSubscription)
+	assert.Equal(t, "false", w.Header().Get("HX-Push-Url"))
+}
+
+// Every handler that cancels the main swap goes through keepPage, so none can
+// cancel the swap and still move the URL.
+func TestKeepPage_IsTheOnlyWayToCancelTheSwap(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	require.NoError(t, err)
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") || f == "respond.go" {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		require.NoError(t, err)
+		assert.NotContains(t, string(src), `Set("HX-Reswap", "none")`, f)
 	}
 }

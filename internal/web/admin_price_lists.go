@@ -277,7 +277,7 @@ func (d *Deps) handleAdminPriceListPriceBulkUpdate(w http.ResponseWriter, r *htt
 		// Don't re-render the table — that would discard the value the user is
 		// in the middle of fixing. Just surface the error.
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			toast.Toast(toast.VariantError, "Please enter a valid price").Render(ctx, w) //nolint:errcheck
 			return
 		}
@@ -287,7 +287,7 @@ func (d *Deps) handleAdminPriceListPriceBulkUpdate(w http.ResponseWriter, r *htt
 
 	if len(ops) == 0 {
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			toast.Toast(toast.VariantWarning, "No changes to save").Render(ctx, w) //nolint:errcheck
 			return
 		}
@@ -311,7 +311,7 @@ func (d *Deps) handleAdminPriceListPriceBulkUpdate(w http.ResponseWriter, r *htt
 	})
 	if err != nil {
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			_, msg := mapError(err)
 			toast.Toast(toast.VariantError, msg).Render(ctx, w) //nolint:errcheck
 			return
@@ -325,7 +325,7 @@ func (d *Deps) handleAdminPriceListPriceBulkUpdate(w http.ResponseWriter, r *htt
 		// scroll position and focus are preserved). Confirm with a toast, and
 		// OOB-update each saved cell's hidden "previous value" so the next save's
 		// change-detection compares against what we just persisted.
-		w.Header().Set("HX-Reswap", "none")
+		keepPage(w)
 		toast.Toast(toast.VariantSuccess, savedPricesMessage(len(ops))).Render(ctx, w) //nolint:errcheck
 		for _, op := range ops {
 			newPrev := ""
@@ -604,7 +604,7 @@ func (d *Deps) handleAdminPriceListTiersUpdate(w http.ResponseWriter, r *http.Re
 // renderTierError reports a bad submission without discarding the page.
 func (d *Deps) renderTierError(w http.ResponseWriter, r *http.Request, listID, productID uuid.UUID, msg string) {
 	if IsHTMX(r) {
-		w.Header().Set("HX-Reswap", "none")
+		keepPage(w)
 		toast.Toast(toast.VariantError, msg).Render(r.Context(), w) //nolint:errcheck
 		return
 	}
@@ -730,7 +730,7 @@ func (d *Deps) handleAdminProductPricingUpdate(w http.ResponseWriter, r *http.Re
 			msg = "Base price can't be empty — every other price falls back to it"
 		}
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			toast.Toast(toast.VariantError, msg).Render(ctx, w) //nolint:errcheck
 			return
 		}
@@ -740,7 +740,7 @@ func (d *Deps) handleAdminProductPricingUpdate(w http.ResponseWriter, r *http.Re
 
 	if len(ops) == 0 {
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			toast.Toast(toast.VariantWarning, "No changes to save").Render(ctx, w) //nolint:errcheck
 			return
 		}
@@ -767,7 +767,7 @@ func (d *Deps) handleAdminProductPricingUpdate(w http.ResponseWriter, r *http.Re
 	})
 	if err != nil {
 		if IsHTMX(r) {
-			w.Header().Set("HX-Reswap", "none")
+			keepPage(w)
 			_, msg := mapError(err)
 			toast.Toast(toast.VariantError, msg).Render(ctx, w) //nolint:errcheck
 			return
@@ -780,7 +780,7 @@ func (d *Deps) handleAdminProductPricingUpdate(w http.ResponseWriter, r *http.Re
 		// Same contract as the all-products matrix: leave the table alone so
 		// scroll and focus survive, confirm with a toast, and OOB-correct each
 		// saved cell's "previous value" for the next save's change detection.
-		w.Header().Set("HX-Reswap", "none")
+		keepPage(w)
 		toast.Toast(toast.VariantSuccess, savedPricesMessage(len(ops))).Render(ctx, w) //nolint:errcheck
 		for _, op := range ops {
 			if op.kind == opBaseSet {

@@ -72,3 +72,23 @@ func TestRefundDialog_SaysWhoGetsEmailed(t *testing.T) {
 	guest := renderPage(t, OrderShowContent(refundableProps(nil)))
 	assert.NotContains(t, guest, "Hiri emails the customer")
 }
+
+// A refunded order is terminal: it leaves the queue and cannot be packed,
+// shipped or cancelled, so the dialog must not send staff off to cancel it.
+func TestRefundDialog_SaysTheOrderIsFinished(t *testing.T) {
+	id := uuid.New()
+	props := refundableProps(&id)
+	html := renderPage(t, OrderShowContent(props))
+	assert.Contains(t, html, "can no longer be packed, shipped or cancelled")
+	assert.NotContains(t, html, "cancel it separately")
+
+	props.Order.Status = domain.OrderStatusComplete
+	assert.NotContains(t, renderPage(t, OrderShowContent(props)), "can no longer be packed", "it has already gone out")
+}
+
+func TestCancelDialog_SaysRefundComesFirst(t *testing.T) {
+	id := uuid.New()
+	html := renderPage(t, OrderShowContent(refundableProps(&id)))
+	assert.Contains(t, html, "use Refund Order instead")
+	assert.NotContains(t, html, "was paid, refund it separately")
+}

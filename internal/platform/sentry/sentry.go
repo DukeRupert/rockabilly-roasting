@@ -43,6 +43,7 @@ func Init(cfg Config) (bool, error) {
 }
 
 // Flush blocks up to timeout waiting for buffered events to be sent.
+// A no-op when Sentry is not enabled.
 // Call from main's shutdown path.
 func Flush(timeout time.Duration) {
 	sentrygo.Flush(timeout)

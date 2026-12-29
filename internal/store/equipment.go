@@ -22,7 +22,7 @@ func NewEquipmentStore() *EquipmentStore { return &EquipmentStore{} }
 
 const equipmentColumns = `id, customer_id, address_id, category, make, model, serial_number,
 	                  ownership, status, installed_on, warranty_expires_on, notes,
-	                  created_at, updated_at`
+	                  technician_id, nameplate_photo_key, created_at, updated_at`
 
 func scanEquipment(row rowScanner) (*domain.Equipment, error) {
 	var e domain.Equipment
@@ -30,6 +30,7 @@ func scanEquipment(row rowScanner) (*domain.Equipment, error) {
 	if err := row.Scan(
 		&e.ID, &e.CustomerID, &e.AddressID, &category, &e.Make, &e.Model, &e.SerialNumber,
 		&ownership, &status, &e.InstalledOn, &e.WarrantyExpiresOn, &e.Notes,
+		&e.TechnicianID, &e.NameplatePhotoKey,
 		&e.CreatedAt, &e.UpdatedAt,
 	); err != nil {
 		return nil, err
@@ -52,6 +53,8 @@ type CreateEquipmentParams struct {
 	InstalledOn       *time.Time
 	WarrantyExpiresOn *time.Time
 	Notes             string
+	TechnicianID      *uuid.UUID
+	NameplatePhotoKey string
 }
 
 // Create registers a machine. It always starts active — a machine is added
@@ -60,11 +63,12 @@ type CreateEquipmentParams struct {
 func (s *EquipmentStore) Create(ctx context.Context, tx pgx.Tx, p CreateEquipmentParams) (*domain.Equipment, error) {
 	row := tx.QueryRow(ctx,
 		`INSERT INTO equipment (customer_id, address_id, category, make, model, serial_number,
-		                        ownership, installed_on, warranty_expires_on, notes)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		                        ownership, installed_on, warranty_expires_on, notes,
+		                        technician_id, nameplate_photo_key)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		 RETURNING `+equipmentColumns,
 		p.CustomerID, p.AddressID, string(p.Category), p.Make, p.Model, p.SerialNumber,
-		string(p.Ownership), p.InstalledOn, p.WarrantyExpiresOn, p.Notes)
+		string(p.Ownership), p.InstalledOn, p.WarrantyExpiresOn, p.Notes, p.TechnicianID, p.NameplatePhotoKey)
 
 	e, err := scanEquipment(row)
 	if err != nil {
@@ -202,6 +206,7 @@ type UpdateEquipmentParams struct {
 	InstalledOn       *time.Time
 	WarrantyExpiresOn *time.Time
 	Notes             string
+	TechnicianID      *uuid.UUID
 }
 
 // Update rewrites a machine's details.
@@ -210,11 +215,12 @@ func (s *EquipmentStore) Update(ctx context.Context, tx pgx.Tx, id uuid.UUID, p 
 		`UPDATE equipment
 		 SET address_id = $2, category = $3, make = $4, model = $5, serial_number = $6,
 		     ownership = $7, installed_on = $8, warranty_expires_on = $9, notes = $10,
+		     technician_id = $11,
 		     updated_at = now()
 		 WHERE id = $1
 		 RETURNING `+equipmentColumns,
 		id, p.AddressID, string(p.Category), p.Make, p.Model, p.SerialNumber,
-		string(p.Ownership), p.InstalledOn, p.WarrantyExpiresOn, p.Notes)
+		string(p.Ownership), p.InstalledOn, p.WarrantyExpiresOn, p.Notes, p.TechnicianID)
 
 	e, err := scanEquipment(row)
 	if err != nil {
@@ -253,7 +259,8 @@ func (s *EquipmentStore) ListWithCustomer(ctx context.Context, tx pgx.Tx, f Equi
 	// retail signup leaves behind, which COALESCE alone would happily return.
 	query := `SELECT e.id, e.customer_id, e.address_id, e.category, e.make, e.model,
 	                 e.serial_number, e.ownership, e.status, e.installed_on,
-	                 e.warranty_expires_on, e.notes, e.created_at, e.updated_at,
+	                 e.warranty_expires_on, e.notes, e.technician_id, e.nameplate_photo_key,
+	                 e.created_at, e.updated_at,
 	                 COALESCE(NULLIF(c.company_name, ''), TRIM(c.first_name || ' ' || c.last_name), c.email)
 	          FROM equipment e
 	          JOIN customers c ON c.id = e.customer_id` + whereSQL + ` ORDER BY e.created_at DESC`
@@ -275,7 +282,7 @@ func (s *EquipmentStore) ListWithCustomer(ctx context.Context, tx pgx.Tx, f Equi
 		if err := rows.Scan(
 			&row.ID, &row.CustomerID, &row.AddressID, &category, &row.Make, &row.Model,
 			&row.SerialNumber, &ownership, &status, &row.InstalledOn,
-			&row.WarrantyExpiresOn, &row.Notes, &row.CreatedAt, &row.UpdatedAt,
+			&row.WarrantyExpiresOn, &row.Notes, &row.TechnicianID, &row.NameplatePhotoKey, &row.CreatedAt, &row.UpdatedAt,
 			&row.CustomerName,
 		); err != nil {
 			return nil, fmt.Errorf("scan equipment with customer: %w", err)
@@ -287,6 +294,57 @@ func (s *EquipmentStore) ListWithCustomer(ctx context.Context, tx pgx.Tx, f Equi
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list equipment with customer: %w", err)
+	}
+	return out, nil
+}
+
+// SummaryByMake counts machines in service by manufacturer, busiest first.
+//
+// Grouped case-insensitively because make is free text: "La Marzocco" and
+// "la marzocco" are one manufacturer. Every count is of machines, not jobs, so
+// the columns add up to the number a reader can go and count.
+func (s *EquipmentStore) SummaryByMake(ctx context.Context, tx pgx.Tx, today time.Time) ([]domain.EquipmentMakeSummary, error) {
+	rows, err := tx.Query(ctx, `
+		WITH machine AS (
+		    SELECT e.make,
+		           e.warranty_expires_on >= $1::date AS under_warranty,
+		           EXISTS (SELECT 1 FROM equipment_service_plans a
+		                    WHERE a.equipment_id = e.id AND a.ended_at IS NULL) AS on_plan,
+		           EXISTS (SELECT 1 FROM service_maintenance_due d
+		                     JOIN equipment_service_plans a ON a.id = d.assignment_id AND a.ended_at IS NULL
+		                    WHERE d.equipment_id = e.id AND d.status = 'pending'
+		                      AND d.due_on < $1::date) AS overdue,
+		           EXISTS (SELECT 1 FROM service_maintenance_due d
+		                     JOIN equipment_service_plans a ON a.id = d.assignment_id AND a.ended_at IS NULL
+		                     JOIN service_plan_tasks t ON t.id = d.task_id
+		                    WHERE d.equipment_id = e.id AND d.status = 'pending'
+		                      AND d.due_on < $1::date AND t.warranty_required) AS warranty_job_overdue
+		      FROM equipment e
+		     WHERE e.status <> 'retired'
+		)
+		SELECT min(make), count(*),
+		       count(*) FILTER (WHERE under_warranty),
+		       count(*) FILTER (WHERE on_plan),
+		       count(*) FILTER (WHERE overdue),
+		       count(*) FILTER (WHERE under_warranty AND warranty_job_overdue)
+		  FROM machine
+		 GROUP BY lower(make)
+		 ORDER BY count(*) DESC, lower(make)`, today)
+	if err != nil {
+		return nil, fmt.Errorf("summarise equipment by make: %w", err)
+	}
+	defer rows.Close()
+
+	var out []domain.EquipmentMakeSummary
+	for rows.Next() {
+		var m domain.EquipmentMakeSummary
+		if err := rows.Scan(&m.Make, &m.Machines, &m.UnderWarranty, &m.OnPlan, &m.Overdue, &m.WarrantyAtRisk); err != nil {
+			return nil, fmt.Errorf("scan equipment by make: %w", err)
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("summarise equipment by make: %w", err)
 	}
 	return out, nil
 }

@@ -349,6 +349,8 @@ type Equipment struct {
 	Notes             string      `json:"notes"`
 	CreatedAt         time.Time   `json:"created_at"`
 	UpdatedAt         time.Time   `json:"updated_at"`
+	TechnicianID      *uuid.UUID  `json:"technician_id"`
+	NameplatePhotoKey string      `json:"nameplate_photo_key"`
 }
 
 type EquipmentServicePlan struct {
@@ -711,6 +713,30 @@ type ServiceMaintenanceDue struct {
 	UpdatedAt          time.Time   `json:"updated_at"`
 }
 
+type ServiceNotice struct {
+	ID               uuid.UUID          `json:"id"`
+	CustomerID       uuid.UUID          `json:"customer_id"`
+	AddressID        *uuid.UUID         `json:"address_id"`
+	TechnicianID     *uuid.UUID         `json:"technician_id"`
+	JobKey           uuid.UUID          `json:"job_key"`
+	ClientSentAt     pgtype.Timestamptz `json:"client_sent_at"`
+	TechnicianSentAt pgtype.Timestamptz `json:"technician_sent_at"`
+	SendFailedAt     pgtype.Timestamptz `json:"send_failed_at"`
+	SendCount        int32              `json:"send_count"`
+	SeenAt           pgtype.Timestamptz `json:"seen_at"`
+	Response         *string            `json:"response"`
+	RespondedAt      pgtype.Timestamptz `json:"responded_at"`
+	PreferredDays    string             `json:"preferred_days"`
+	ResponseNote     string             `json:"response_note"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
+}
+
+type ServiceNoticeItem struct {
+	DueID    uuid.UUID `json:"due_id"`
+	NoticeID uuid.UUID `json:"notice_id"`
+}
+
 type ServicePart struct {
 	ID            uuid.UUID   `json:"id"`
 	TicketID      uuid.UUID   `json:"ticket_id"`
@@ -920,6 +946,7 @@ type StoreSetting struct {
 	ServiceLaborRateCents *int32 `json:"service_labor_rate_cents"`
 	// Cost of one hour of travel, in cents. NULL falls back to the labour rate.
 	ServiceTravelRateCents *int32 `json:"service_travel_rate_cents"`
+	ServiceNoticesEnabled  bool   `json:"service_notices_enabled"`
 }
 
 type Subscription struct {
@@ -971,6 +998,18 @@ type Taxon struct {
 	Slug     string     `json:"slug"`
 	Position int32      `json:"position"`
 	Depth    int32      `json:"depth"`
+}
+
+type Technician struct {
+	ID        uuid.UUID  `json:"id"`
+	Name      string     `json:"name"`
+	Company   string     `json:"company"`
+	Email     string     `json:"email"`
+	Phone     string     `json:"phone"`
+	StaffID   *uuid.UUID `json:"staff_id"`
+	Active    bool       `json:"active"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
 
 type Variant struct {

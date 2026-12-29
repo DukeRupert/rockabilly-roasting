@@ -50,10 +50,10 @@ type OrderShowProps struct {
 	StaffName          string
 	StaffRole          string
 	CanEditLineItems   bool
-	// CanReviseLines opens "Change lines" (size, quantity, add, remove, with
-	// repricing): wholesale orders not yet packed or invoiced. ReviseBlocker
-	// says why not, shown only on wholesale orders, where staff would look
-	// for the link.
+	// CanReviseLines opens "Edit order" (lines, prices, shipping, discount):
+	// unpaid orders not yet packed or invoiced. ReviseBlocker says why not,
+	// shown only on wholesale and staff-entered orders, where staff would
+	// look for the link.
 	CanReviseLines bool
 	ReviseBlocker  string
 	// AccountPastDue flags a customer with invoices past terms — staff hold
@@ -304,32 +304,16 @@ func refundConfirm(props OrderShowProps) ActionConfirm {
 	return c
 }
 
-// canMarkOrderPaid gates the manual "mark as paid" override. Mirrors
-// app.orderManuallyPayable: QB-owned orders in a live, unsettled invoice state,
-// plus non-QB wholesale orders (invoiced externally until the QuickBooks
-// integration is wired up) which sit in pending_invoice from placement.
-func canMarkOrderPaid(o *domain.Order) bool {
-	if o.Status == domain.OrderStatusCancelled || o.Status == domain.OrderStatusRefunded {
-		return false
+// canMarkOrderPaid gates the manual "mark as paid" override.
+func canMarkOrderPaid(o *domain.Order) bool { return o.ManuallyPayable() }
+
+// markPaidEmailPoint says who hears about it. The confirmation email is about
+// an invoice, so a retail order staff typed in has none to send.
+func markPaidEmailPoint(o *domain.Order) string {
+	if o.OwedToStaff() {
+		return "The customer is not emailed."
 	}
-	if o.QBInvoiceID != nil {
-		switch o.PaymentStatus {
-		case domain.PaymentStatusInvoiced, domain.PaymentStatusOverdue, domain.PaymentStatusPartiallyPaid:
-			return true
-		default:
-			return false
-		}
-	}
-	if o.Channel != domain.OrderChannelWholesale {
-		return false
-	}
-	switch o.PaymentStatus {
-	case domain.PaymentStatusPendingInvoice, domain.PaymentStatusInvoiced,
-		domain.PaymentStatusOverdue, domain.PaymentStatusPartiallyPaid:
-		return true
-	default:
-		return false
-	}
+	return "The customer is emailed a confirmation only if you ticked the box."
 }
 
 func canFulfillOrder(order *domain.Order) bool { return order.CanFulfill() }
@@ -694,8 +678,9 @@ templ orderSubscriptionLinks(ids []uuid.UUID) {
 templ railRow(label string) {
 	<div class="flex items-baseline justify-between gap-3 text-sm">
 		<span class="shrink-0 text-rr-muted">{ label }</span>
-		<span class="min-w-0 text-right text-rr-heading">{ children... }
-</span>
+		<span class="min-w-0 text-right text-rr-heading">
+			{ children... }
+		</span>
 	</div>
 }
 
@@ -815,7 +800,7 @@ templ orderActionRail(props OrderShowProps) {
 							Lead:  fmt.Sprintf("Records %s as received. Do this only after you have confirmed the payment actually cleared.", formatCents(props.Order.Total)),
 							Points: []string{
 								"No money moves — this records a payment taken outside Stripe.",
-								"The customer is emailed a confirmation only if you ticked the box.",
+								markPaidEmailPoint(props.Order),
 							},
 							Confirm: "Mark as paid",
 						})... }
@@ -829,11 +814,13 @@ templ orderActionRail(props OrderShowProps) {
 							Mark as Paid
 						</button>
 					}
-					@ActionWrap("hint-mark-paid-email", "Leave unticked to record the payment quietly, without mailing the customer.") {
-						<label class="inline-flex items-center gap-1.5 text-xs text-rr-body" aria-describedby="hint-mark-paid-email">
-							<input type="checkbox" name="send_email" class="size-4 rounded-sm border-rr-border text-rr-red focus:ring-rr-red"/>
-							Email a payment confirmation
-						</label>
+					if !props.Order.OwedToStaff() {
+						@ActionWrap("hint-mark-paid-email", "Leave unticked to record the payment quietly, without mailing the customer.") {
+							<label class="inline-flex items-center gap-1.5 text-xs text-rr-body" aria-describedby="hint-mark-paid-email">
+								<input type="checkbox" name="send_email" class="size-4 rounded-sm border-rr-border text-rr-red focus:ring-rr-red"/>
+								Email a payment confirmation
+							</label>
+						}
 					}
 				</form>
 			}
@@ -1060,14 +1047,14 @@ templ orderLineItemsTable(props OrderShowProps) {
 				<a
 					href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s/lines", props.Order.ID)) }
 					class="inline-flex items-center rounded-sm bg-rr-surface px-2.5 py-1 text-xs font-semibold text-rr-heading border border-rr-border hover:bg-rr-raised"
-				>Change lines</a>
+				>Edit order</a>
 			}
 		</div>
-		if !props.CanReviseLines && props.ReviseBlocker != "" && props.Order.Channel == domain.OrderChannelWholesale {
+		if !props.CanReviseLines && props.ReviseBlocker != "" && (props.Order.Channel == domain.OrderChannelWholesale || props.Order.EnteredByStaff()) {
 			<p class="mt-1 text-xs text-rr-muted">Lines can't be changed here: { props.ReviseBlocker }</p>
 		}
 		if props.CanReviseLines {
-			<p class="mt-1 text-xs text-rr-muted">Change sizes, quantities or coffees before this order is packed or invoiced. The customer is emailed only if you choose to.</p>
+			<p class="mt-1 text-xs text-rr-muted">Change coffees, quantities, prices or shipping before this order is packed, paid or invoiced. The customer is emailed only if you choose to.</p>
 		}
 		if len(props.LineItems) == 0 {
 			<p class="mt-2 text-sm text-rr-muted">No line items.</p>

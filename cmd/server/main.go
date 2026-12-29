@@ -888,10 +888,12 @@ func run() error {
 	// and staff refunds go through Stripe from the order service.
 	webhookSvc.WithProcessing(orderSvc, checkoutSvc, subscriptionSvc, enqueuer, paymentProvider)
 	orderSvc.WithRefunds(paymentProvider, auditStore)
-	// Staff revising a wholesale order's lines before it is packed or
-	// invoiced; it emails the customer through the same enqueuer.
+	// Staff revising an unpaid order before it is packed or invoiced;
+	// it emails the customer through the same enqueuer.
 	orderRevisionSvc := app.NewOrderRevisionService(orderStore, customerStore, catalogStore, settingsStore, invoiceStore, pricingSvc, auditWriter).
 		WithEnqueuer(enqueuer)
+	// Staff typing in an order a customer gave them.
+	orderEntrySvc := app.NewOrderEntryService(orderRevisionSvc, customerSvc, shippingStore, merchantTZ)
 	announcementSvc.WithJobEnqueuer(enqueuer)
 
 	// Register scheduler worker (needs the client for transactional inserts)
@@ -956,6 +958,7 @@ func run() error {
 		Sessions:               sessionMgr,
 		OrderService:           orderSvc,
 		OrderRevisionService:   orderRevisionSvc,
+		OrderEntryService:      orderEntrySvc,
 		RouteService:           routeSvc,
 		CustomerService:        customerSvc,
 		CatalogService:         catalogSvc,

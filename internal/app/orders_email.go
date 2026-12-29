@@ -111,7 +111,8 @@ func (s *OrderService) sendOrderSummaryEmail(ctx context.Context, pool *pgxpool.
 
 		items = s.emailLineItems(ctx, tx, lineItems)
 		// The member extras (referral code, next bags) belong to a first
-		// confirmation; an update is only ever sent for a wholesale order.
+		// confirmation. Without them an update uses the plain wording on
+		// either channel.
 		if !updated {
 			if err := s.memberConfirmationExtras(ctx, tx, o, c, lineItems, &extras); err != nil {
 				return err

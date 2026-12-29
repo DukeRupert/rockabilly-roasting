@@ -1968,13 +1968,18 @@ func (s *OrderStore) UpdateLineItemLine(ctx context.Context, tx pgx.Tx, id, vari
 	return nil
 }
 
-// UpdateOrderMoney rewrites an order's subtotal, tax and total after its lines
-// change. Discount and shipping are left alone: callers carry them into total.
-func (s *OrderStore) UpdateOrderMoney(ctx context.Context, tx pgx.Tx, id uuid.UUID, subtotal, taxTotal, total int) (err error) {
+// OrderMoney is an order's totals, in cents.
+type OrderMoney struct {
+	Subtotal, DiscountTotal, ShippingTotal, TaxTotal, Total int
+}
+
+// UpdateOrderMoney rewrites an order's totals after staff revise it.
+func (s *OrderStore) UpdateOrderMoney(ctx context.Context, tx pgx.Tx, id uuid.UUID, m OrderMoney) (err error) {
 	defer trackQuery(s.metrics, "orders.update_money", time.Now(), &err)
 	tag, err := tx.Exec(ctx,
-		`UPDATE orders SET subtotal = $2, tax_total = $3, total = $4, updated_at = now() WHERE id = $1`,
-		id, subtotal, taxTotal, total)
+		`UPDATE orders SET subtotal = $2, discount_total = $3, shipping_total = $4,
+		        tax_total = $5, total = $6, updated_at = now() WHERE id = $1`,
+		id, m.Subtotal, m.DiscountTotal, m.ShippingTotal, m.TaxTotal, m.Total)
 	if err != nil {
 		return fmt.Errorf("update order money: %w", err)
 	}

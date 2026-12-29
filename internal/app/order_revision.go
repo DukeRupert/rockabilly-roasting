@@ -18,17 +18,21 @@ import (
 	"github.com/dukerupert/hiri/internal/store"
 )
 
-// OrderRevisionService lets staff change what a wholesale order holds after it
+// OrderRevisionService lets staff change what an order holds and costs after it
 // was placed: switch a line to another size or grind, change a quantity, add a
-// line, or remove one. Changed and added lines are repriced at what the
-// customer would pay today; untouched lines keep the price they were sold at.
+// line, remove one, or set a line's price, the shipping or the discount.
+// Changed and added lines are repriced at what the customer would pay today
+// unless staff typed a price; untouched lines keep the price they were sold at.
 //
-// It is deliberately narrow. Only a wholesale order that is still waiting to
-// be invoiced, has no invoice in QuickBooks or Hiri, and has not been packed
-// can be revised, because then no money has moved and nothing downstream has
-// copied the order's numbers yet: revising is rewriting numbers, nothing more.
-// A paid retail order would need Stripe to charge or refund the difference,
-// which this does not attempt. The same-price grind swap
+// It is deliberately narrow. Only an order on which no money has moved can be
+// revised, because then nothing downstream has copied its numbers yet and
+// revising is rewriting numbers, nothing more:
+//   - a wholesale order still waiting to be invoiced, and
+//   - an unpaid retail order staff typed in.
+//
+// A paid order would need Stripe to charge or refund the difference, which this
+// does not attempt. Nor may an unpaid order from the storefront be revised: its
+// shopper has a card payment open for the old total. The same-price grind swap
 // (OrderService.ChangeLineItemVariant) still covers those.
 //
 // Staff review a revision before saving it. PlanRevision prices the proposal
@@ -79,12 +83,38 @@ func (s *OrderRevisionService) WithEnqueuer(e JobEnqueuer) *OrderRevisionService
 
 // OrderLineRevision is one row of a proposed revision. LineItemID is nil for a
 // line being added. Remove drops an existing line; its other fields are then
-// ignored.
+// ignored. UnitPrice is a price staff typed, in cents; nil prices the line
+// from the catalog, or leaves an untouched line at the price it has.
 type OrderLineRevision struct {
 	LineItemID *uuid.UUID
 	VariantID  uuid.UUID
 	Quantity   int
+	UnitPrice  *int
 	Remove     bool
+}
+
+// RevisionMoney is what staff set on the order itself, in cents. Nil leaves
+// the order's own figure.
+type RevisionMoney struct {
+	Shipping *int
+	Discount *int
+}
+
+// The most a line's unit price and an order's total may be, in cents. Money
+// columns are 32-bit, and 999 of the dearest line has to fit.
+const (
+	maxUnitPriceCents  = 10_000_00
+	maxOrderTotalCents = 1_000_000_00
+)
+
+// checkAmounts refuses typed money that is negative or absurd.
+func checkAmounts(limit int, amounts ...*int) error {
+	for _, a := range amounts {
+		if a != nil && (*a < 0 || *a > limit) {
+			return ErrOrderAmount
+		}
+	}
+	return nil
 }
 
 // LineChange says what a revision does to one line.
@@ -122,6 +152,8 @@ type LineRevisionPlan struct {
 	// order (removed ones included, flagged), then added lines.
 	Lines    []RevisedLine
 	Subtotal int
+	Discount int
+	Shipping int
 	TaxTotal int
 	Total    int
 	// Warnings are things staff should know but may override, such as a line
@@ -140,11 +172,12 @@ func (p *LineRevisionPlan) HasChanges() bool {
 			return true
 		}
 	}
-	return p.Subtotal != p.Order.Subtotal || p.TaxTotal != p.Order.TaxTotal || p.Total != p.Order.Total
+	return p.Discount != p.Order.DiscountTotal || p.Shipping != p.Order.ShippingTotal ||
+		p.Subtotal != p.Order.Subtotal || p.TaxTotal != p.Order.TaxTotal || p.Total != p.Order.Total
 }
 
 // RevisionVariant is one item staff may put on the order: a variant this
-// customer can order on the wholesale channel.
+// customer can order on the order's channel.
 type RevisionVariant struct {
 	ID        uuid.UUID
 	ProductID uuid.UUID
@@ -168,18 +201,22 @@ type RevisionProduct struct {
 // be, so a missing link is never mistaken for a missing feature.
 func OrderRevisionBlocker(o *domain.Order, hasInvoice bool) string {
 	switch {
-	case o.Channel != domain.OrderChannelWholesale:
-		return "Only wholesale orders can have their lines changed. A retail order was charged at checkout, so changing it would mean charging or refunding the card."
-	case o.Status == domain.OrderStatusCancelled || o.Status == domain.OrderStatusRefunded:
+	case o.Closed():
 		return "This order is closed."
+	case o.Paid():
+		return "This order is paid, so changing it would mean charging or refunding the customer."
 	case o.FulfillmentStatus != domain.FulfillmentStatusUnfulfilled:
 		return "This order has been packed. Revert fulfillment first if the bags really have to change."
 	case o.QBInvoiceID != nil || hasInvoice:
 		return "This order has been invoiced. Change the invoice in QuickBooks; editing the order here would leave the two disagreeing."
+	case o.Channel != domain.OrderChannelWholesale:
+		if !o.OwedToStaff() {
+			return "This order is paid by card at checkout, for the total the customer saw."
+		}
 	case o.PaymentStatus != domain.PaymentStatusPendingInvoice:
 		return "This order is past the invoicing step, so its lines are fixed."
 	case o.DiscountTotal != 0:
-		return "This order carries a discount, which a revision cannot reprice."
+		return "This order carries a discount, which a wholesale invoice can't show."
 	}
 	return ""
 }
@@ -246,24 +283,33 @@ func (s *OrderRevisionService) hasLiveInvoice(ctx context.Context, tx pgx.Tx, or
 	return false, nil
 }
 
-// RevisionCatalog lists what this order's customer can order on the wholesale
-// channel, grouped by product, alphabetically: the choices for swapping a line
+// RevisionCatalog lists what this order's customer can order on its channel,
+// grouped by product, alphabetically: the choices for swapping a line
 // or adding one.
 func (s *OrderRevisionService) RevisionCatalog(ctx context.Context, tx pgx.Tx, orderID uuid.UUID) ([]RevisionProduct, error) {
-	_, customer, err := s.loadForRevision(ctx, tx, orderID)
+	order, customer, err := s.loadForRevision(ctx, tx, orderID)
 	if err != nil {
 		return nil, err
 	}
-	return s.orderableCatalog(ctx, tx, customer)
+	return s.orderableCatalog(ctx, tx, customer, order.Channel)
 }
 
-func (s *OrderRevisionService) orderableCatalog(ctx context.Context, tx pgx.Tx, customer *domain.Customer) ([]RevisionProduct, error) {
-	customerID := customer.ID
+// orderableCatalog is what customer can order on channel. A customer not yet
+// on file has no ID, and sees what anyone does.
+func (s *OrderRevisionService) orderableCatalog(ctx context.Context, tx pgx.Tx, customer *domain.Customer, channel domain.OrderChannel) ([]RevisionProduct, error) {
+	var customerID *uuid.UUID
+	if customer.ID != uuid.Nil {
+		customerID = &customer.ID
+	}
+	salesChannel := domain.ChannelRetail
+	if channel == domain.OrderChannelWholesale {
+		salesChannel = domain.ChannelWholesale
+	}
 	products, err := s.catalog.ListProducts(ctx, tx, store.ProductFilter{
 		Status: ptrTo(domain.ProductStatusActive),
 		Visibility: &store.VisibilityContext{
-			IsWholesale: true,
-			CustomerID:  &customerID,
+			IsWholesale: channel == domain.OrderChannelWholesale,
+			CustomerID:  customerID,
 		},
 		Limit: 1000,
 	})
@@ -280,7 +326,7 @@ func (s *OrderRevisionService) orderableCatalog(ctx context.Context, tx pgx.Tx, 
 		if err != nil {
 			return nil, fmt.Errorf("list variants for %s: %w", p.ID, err)
 		}
-		variants = domain.FilterVariantsForChannel(variants, domain.ChannelWholesale)
+		variants = domain.FilterVariantsForChannel(variants, salesChannel)
 		if len(variants) == 0 {
 			continue
 		}
@@ -290,14 +336,13 @@ func (s *OrderRevisionService) orderableCatalog(ctx context.Context, tx pgx.Tx, 
 			if labels, err := s.catalog.ListVariantOptionLabels(ctx, tx, v.ID); err == nil && len(labels) > 0 {
 				label = strings.Join(labels, " · ")
 			}
-			price := 0
-			if ladder, err := s.pricing.LadderForCustomer(ctx, tx, v.ID, customer.ID, "USD"); err == nil {
-				price = ladder.UnitPriceAt(1)
-			} else if !errors.Is(err, ErrPriceNotFound) {
-				return nil, fmt.Errorf("price variant %s: %w", v.ID, err)
-			} else {
+			price, err := s.unitPrice(ctx, tx, channel, v.ID, customer.ID, 1)
+			if errors.Is(err, ErrOrderRevisionVariant) {
 				// No price at all: it cannot be sold, so it is not offered.
 				continue
+			}
+			if err != nil {
+				return nil, err
 			}
 			rp.Variants = append(rp.Variants, RevisionVariant{
 				ID:        v.ID,
@@ -317,15 +362,23 @@ func (s *OrderRevisionService) orderableCatalog(ctx context.Context, tx pgx.Tx, 
 // PlanRevision prices a proposed revision without writing anything. revs must
 // name every existing line exactly once (to keep it, change it or remove it);
 // rows without a LineItemID are added lines.
-func (s *OrderRevisionService) PlanRevision(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, revs []OrderLineRevision) (*LineRevisionPlan, error) {
+func (s *OrderRevisionService) PlanRevision(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, money RevisionMoney, revs []OrderLineRevision) (*LineRevisionPlan, error) {
 	order, customer, err := s.loadForRevision(ctx, tx, orderID)
 	if err != nil {
 		return nil, err
 	}
-	return s.plan(ctx, tx, order, customer, revs)
+	return s.plan(ctx, tx, order, customer, money, revs)
 }
 
-func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domain.Order, customer *domain.Customer, revs []OrderLineRevision) (*LineRevisionPlan, error) {
+func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domain.Order, customer *domain.Customer, money RevisionMoney, revs []OrderLineRevision) (*LineRevisionPlan, error) {
+	if err := checkAmounts(maxOrderTotalCents, money.Shipping, money.Discount); err != nil {
+		return nil, err
+	}
+	for _, r := range revs {
+		if err := checkAmounts(maxUnitPriceCents, r.UnitPrice); err != nil {
+			return nil, err
+		}
+	}
 	rc := &revisionContext{
 		order:    order,
 		customer: customer,
@@ -338,7 +391,7 @@ func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domai
 	}
 	rc.lines = lines
 
-	catalog, err := s.orderableCatalog(ctx, tx, customer)
+	catalog, err := s.orderableCatalog(ctx, tx, customer, order.Channel)
 	if err != nil {
 		return nil, err
 	}
@@ -415,7 +468,8 @@ func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domai
 			Before:      &li,
 			BeforeLabel: beforeLabel,
 		}
-		if r.VariantID == li.VariantID && r.Quantity == li.Quantity {
+		if r.VariantID == li.VariantID && r.Quantity == li.Quantity &&
+			(r.UnitPrice == nil || *r.UnitPrice == li.UnitPrice) {
 			// Untouched: it keeps the price it was sold at, even if the
 			// customer's price list has moved since.
 			line.Change = LineUnchanged
@@ -428,7 +482,7 @@ func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domai
 					return nil, ErrOrderRevisionVariant
 				}
 			}
-			unit, err := s.unitPrice(ctx, tx, r.VariantID, customer.ID, r.Quantity)
+			unit, err := s.lineUnitPrice(ctx, tx, order.Channel, r.VariantID, customer.ID, r.Quantity, r.UnitPrice)
 			if err != nil {
 				return nil, err
 			}
@@ -457,7 +511,7 @@ func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domai
 		}
 		seen[r.VariantID] = true
 		kept++
-		unit, err := s.unitPrice(ctx, tx, r.VariantID, customer.ID, r.Quantity)
+		unit, err := s.lineUnitPrice(ctx, tx, order.Channel, r.VariantID, customer.ID, r.Quantity, r.UnitPrice)
 		if err != nil {
 			return nil, err
 		}
@@ -492,21 +546,71 @@ func (s *OrderRevisionService) plan(ctx context.Context, tx pgx.Tx, order *domai
 		}
 	}
 
-	taxTotal, err := s.tax(ctx, tx, rc, plan)
+	var shipState string
+	if addr, err := s.customers.GetAddressByIDAsStaff(ctx, tx, order.ShippingAddressID); err == nil {
+		shipState = addr.State
+	}
+	plan.TaxTotal, err = s.tax(ctx, tx, rc, plan.Lines, customer.TaxExempt || order.TaxExempt, shipState)
 	if err != nil {
 		return nil, err
 	}
-	plan.TaxTotal = taxTotal
-	plan.Total = plan.Subtotal - order.DiscountTotal + order.ShippingTotal + plan.TaxTotal
+	plan.Shipping = valueOr(money.Shipping, order.ShippingTotal)
+	plan.Discount = valueOr(money.Discount, order.DiscountTotal)
+	if plan.Total, err = orderTotal(order.Channel, plan.Subtotal, plan.Discount, plan.Shipping, plan.TaxTotal); err != nil {
+		return nil, err
+	}
 
-	plan.Warnings = s.moqWarnings(rc, plan)
+	if order.Channel == domain.OrderChannelWholesale {
+		plan.Warnings = s.moqWarnings(rc, plan.Lines)
+	}
 	plan.Fingerprint = revisionFingerprint(order, lines, plan)
 	return plan, nil
 }
 
-// unitPrice is the customer's price for a variant at the quantity the line
-// will hold, so volume breaks apply exactly as they would at checkout.
-func (s *OrderRevisionService) unitPrice(ctx context.Context, tx pgx.Tx, variantID, customerID uuid.UUID, qty int) (int, error) {
+func valueOr(v *int, fallback int) int {
+	if v != nil {
+		return *v
+	}
+	return fallback
+}
+
+// orderTotal adds an order up, refusing a discount it cannot carry.
+func orderTotal(channel domain.OrderChannel, subtotal, discount, shipping, taxTotal int) (int, error) {
+	if discount > 0 && channel == domain.OrderChannelWholesale {
+		return 0, ErrOrderDiscountWholesale
+	}
+	if discount > subtotal {
+		return 0, ErrOrderDiscountTooBig
+	}
+	total := subtotal - discount + shipping + taxTotal
+	if subtotal > maxOrderTotalCents || total > maxOrderTotalCents {
+		return 0, ErrOrderAmount
+	}
+	return total, nil
+}
+
+// lineUnitPrice is the price staff typed, or else the customer's.
+func (s *OrderRevisionService) lineUnitPrice(ctx context.Context, tx pgx.Tx, channel domain.OrderChannel, variantID, customerID uuid.UUID, qty int, typed *int) (int, error) {
+	if typed != nil {
+		return *typed, nil
+	}
+	return s.unitPrice(ctx, tx, channel, variantID, customerID, qty)
+}
+
+// unitPrice is what the customer would pay for a variant at checkout on this
+// channel: the base price on retail, and on wholesale their price list at the
+// quantity the line will hold, so volume breaks apply.
+func (s *OrderRevisionService) unitPrice(ctx context.Context, tx pgx.Tx, channel domain.OrderChannel, variantID, customerID uuid.UUID, qty int) (int, error) {
+	if channel != domain.OrderChannelWholesale {
+		price, err := s.pricing.GetBasePrice(ctx, tx, variantID, "USD")
+		if err != nil {
+			if errors.Is(err, ErrPriceNotFound) {
+				return 0, ErrOrderRevisionVariant
+			}
+			return 0, fmt.Errorf("price variant: %w", err)
+		}
+		return price.Amount, nil
+	}
 	ladder, err := s.pricing.LadderForCustomer(ctx, tx, variantID, customerID, "USD")
 	if err != nil {
 		if errors.Is(err, ErrPriceNotFound) {
@@ -562,16 +666,16 @@ func (s *OrderRevisionService) variantLabel(ctx context.Context, tx pgx.Tx, rc *
 	return label, nil
 }
 
-// tax recomputes the order's tax over the revised lines with the same rule
-// wholesale checkout uses: each line taxable unless its product is exempt,
-// nothing taxed for an exempt account, the rate applied by ship-to state.
-func (s *OrderRevisionService) tax(ctx context.Context, tx pgx.Tx, rc *revisionContext, plan *LineRevisionPlan) (int, error) {
+// tax computes an order's tax over its lines with the same rule checkout uses:
+// each line taxable unless its product is exempt, nothing taxed for an exempt
+// customer, the rate applied by ship-to state.
+func (s *OrderRevisionService) tax(ctx context.Context, tx pgx.Tx, rc *revisionContext, lines []RevisedLine, exempt bool, shipState string) (int, error) {
 	cfg, err := s.settings.GetTaxConfig(ctx, tx)
 	if err != nil {
 		return 0, fmt.Errorf("get tax config: %w", err)
 	}
 	var items []domain.TaxLineItem
-	for i, l := range plan.Lines {
+	for i, l := range lines {
 		if l.Change == LineRemoved {
 			continue
 		}
@@ -581,12 +685,8 @@ func (s *OrderRevisionService) tax(ctx context.Context, tx pgx.Tx, rc *revisionC
 		}
 		items = append(items, domain.TaxLineItem{LineIndex: i, Subtotal: l.Total, TaxExempt: p.TaxExempt})
 	}
-	var shipState string
-	if addr, err := s.customers.GetAddressByIDAsStaff(ctx, tx, rc.order.ShippingAddressID); err == nil {
-		shipState = addr.State
-	}
 	result, err := taxCalculatorForConfig(cfg).Calculate(ctx, tax.TaxOrder{
-		CustomerExempt: rc.customer.TaxExempt || rc.order.TaxExempt,
+		CustomerExempt: exempt,
 		ShippingState:  shipState,
 		LineItems:      items,
 	})
@@ -598,11 +698,11 @@ func (s *OrderRevisionService) tax(ctx context.Context, tx pgx.Tx, rc *revisionC
 
 // moqWarnings flags revised lines below a variant's wholesale minimum or off
 // its multiple. Staff may save anyway: they are the ones who agreed it.
-func (s *OrderRevisionService) moqWarnings(rc *revisionContext, plan *LineRevisionPlan) []string {
+func (s *OrderRevisionService) moqWarnings(rc *revisionContext, lines []RevisedLine) []string {
 	var items []domain.CartItem
 	var variants []domain.Variant
 	labels := map[uuid.UUID]string{}
-	for _, l := range plan.Lines {
+	for _, l := range lines {
 		if l.Change == LineRemoved || l.Change == LineUnchanged {
 			continue
 		}
@@ -629,7 +729,7 @@ func (s *OrderRevisionService) moqWarnings(rc *revisionContext, plan *LineRevisi
 // order as it was when they reviewed it.
 func revisionFingerprint(order *domain.Order, current []domain.LineItem, plan *LineRevisionPlan) string {
 	h := sha256.New()
-	fmt.Fprintf(h, "order:%s:%d:%d:%d\n", order.ID, order.Subtotal, order.TaxTotal, order.Total)
+	fmt.Fprintf(h, "order:%s:%d:%d:%d:%d:%d\n", order.ID, order.Subtotal, order.DiscountTotal, order.ShippingTotal, order.TaxTotal, order.Total)
 	for _, li := range current {
 		fmt.Fprintf(h, "cur:%s:%s:%d:%d\n", li.ID, li.VariantID, li.Quantity, li.UnitPrice)
 	}
@@ -640,7 +740,7 @@ func revisionFingerprint(order *domain.Order, current []domain.LineItem, plan *L
 		}
 		fmt.Fprintf(h, "rev:%s:%s:%d:%d:%s\n", id, l.VariantID, l.Quantity, l.UnitPrice, l.Change)
 	}
-	fmt.Fprintf(h, "tot:%d:%d:%d\n", plan.Subtotal, plan.TaxTotal, plan.Total)
+	fmt.Fprintf(h, "tot:%d:%d:%d:%d:%d\n", plan.Subtotal, plan.Discount, plan.Shipping, plan.TaxTotal, plan.Total)
 	return hex.EncodeToString(h.Sum(nil))[:32]
 }
 
@@ -648,7 +748,7 @@ func revisionFingerprint(order *domain.Order, current []domain.LineItem, plan *L
 // and refuses with ErrOrderRevisionStale unless the result matches
 // reviewedFingerprint. With notify, the customer is emailed the updated order
 // once the transaction commits.
-func (s *OrderRevisionService) ApplyRevision(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, revs []OrderLineRevision, reviewedFingerprint string, notify bool, actor Actor) (*LineRevisionPlan, error) {
+func (s *OrderRevisionService) ApplyRevision(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, money RevisionMoney, revs []OrderLineRevision, reviewedFingerprint string, notify bool, actor Actor) (*LineRevisionPlan, error) {
 	if notify && s.enqueuer == nil {
 		return nil, fmt.Errorf("apply order revision: notify requested but no enqueuer wired")
 	}
@@ -656,7 +756,7 @@ func (s *OrderRevisionService) ApplyRevision(ctx context.Context, tx pgx.Tx, ord
 	if err != nil {
 		return nil, err
 	}
-	plan, err := s.plan(ctx, tx, order, customer, revs)
+	plan, err := s.plan(ctx, tx, order, customer, money, revs)
 	if err != nil {
 		return nil, err
 	}
@@ -719,7 +819,13 @@ func (s *OrderRevisionService) ApplyRevision(ctx context.Context, tx pgx.Tx, ord
 		changes = append(changes, al)
 	}
 
-	if err := s.orders.UpdateOrderMoney(ctx, tx, order.ID, plan.Subtotal, plan.TaxTotal, plan.Total); err != nil {
+	if err := s.orders.UpdateOrderMoney(ctx, tx, order.ID, store.OrderMoney{
+		Subtotal:      plan.Subtotal,
+		DiscountTotal: plan.Discount,
+		ShippingTotal: plan.Shipping,
+		TaxTotal:      plan.TaxTotal,
+		Total:         plan.Total,
+	}); err != nil {
 		return nil, err
 	}
 
@@ -736,6 +842,10 @@ func (s *OrderRevisionService) ApplyRevision(ctx context.Context, tx pgx.Tx, ord
 			"old_subtotal":     order.Subtotal,
 			"old_tax_total":    order.TaxTotal,
 			"old_total":        order.Total,
+			"old_discount":     order.DiscountTotal,
+			"old_shipping":     order.ShippingTotal,
+			"new_discount":     plan.Discount,
+			"new_shipping":     plan.Shipping,
 			"new_subtotal":     plan.Subtotal,
 			"new_tax_total":    plan.TaxTotal,
 			"new_total":        plan.Total,

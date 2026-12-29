@@ -2,524 +2,514 @@ package admin
 
 import (
 	"fmt"
-	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
-type OrderNewItemRow struct {
-	SKU       string
-	Quantity  string
-	UnitPrice string // dollar string as entered, e.g. "18.00"
+// Values of the address choice that are not a saved address's ID.
+const (
+	OrderNewAddressNew  = "new"
+	OrderNewAddressShop = "shop"
+)
+
+// OrderNewCustomer is a customer in the search results, or the one picked.
+type OrderNewCustomer struct {
+	ID uuid.UUID
+	// Name is the company for a business, otherwise the person.
+	Name      string
+	Contact   string
+	Email     string
+	Wholesale bool
 }
 
+// OrderNewForm is the form as typed.
 type OrderNewForm struct {
-	CustomerEmail         string
-	CustomerFirstName     string
-	CustomerLastName      string
-	ShippingFirstName     string
-	ShippingLastName      string
-	ShippingLine1         string
-	ShippingLine2         string
-	ShippingCity          string
-	ShippingState         string
-	ShippingPostalCode    string
-	ShippingCountry       string
-	Items                 []OrderNewItemRow
-	Subtotal              string // dollar strings as entered, e.g. "18.00"
-	Discount              string
+	// Ref names this form, so saving it twice makes one order.
+	Ref string
+	// CustomerID is blank for a new customer, who has the next three.
+	CustomerID string
+	Email      string
+	FirstName  string
+	LastName   string
+	Channel    string
+	Method     string
+	// Address is a saved address's ID, OrderNewAddressNew or
+	// OrderNewAddressShop.
+	Address        string
+	ShipFirstName  string
+	ShipLastName   string
+	ShipCompany    string
+	ShipLine1      string
+	ShipLine2      string
+	ShipCity       string
+	ShipState      string
+	ShipPostalCode string
+	Rows           []OrderLinesEditRow
+	// Dollars as typed, blank to work them out.
 	Shipping              string
+	Discount              string
 	Tax                   string
-	Total                 string
+	Paid                  bool
 	StripePaymentIntentID string
-	PaymentStatus         string
-	OrderStatus           string
+	PONumber              string
 	Notes                 string
+	Notify                bool
 }
 
-// Country returns the ISO country code, defaulting to "US" when blank.
-func (f OrderNewForm) Country() string {
-	if f.ShippingCountry == "" {
-		return "US"
-	}
-	return f.ShippingCountry
-}
+func (f OrderNewForm) wholesale() bool { return f.Channel == string(domain.OrderChannelWholesale) }
 
+// OrderNewProps backs the page where staff type in an order. Until ShowForm it
+// only asks who the order is for.
 type OrderNewProps struct {
-	Form        OrderNewForm
-	FieldErrors map[string]string
-	Banner      string
-	StaffName   string
-	StaffRole   string
+	ShowForm bool
+	// Customer is nil for someone not on file.
+	Customer  *OrderNewCustomer
+	Form      OrderNewForm
+	Addresses []domain.Address
+	// ShopAddress is the shop's own address, for pickup; "" when settings have
+	// none.
+	ShopAddress string
+	Catalog     []OrderLinesProduct
+	// Plan is the priced order, nil until staff press Review.
+	Plan      *OrderLinesPlanView
+	Error     string
+	StaffName string
+	StaffRole string
 }
 
-func selected(v, target string) bool {
-	return v == target
+func orderNewURL(customerID uuid.UUID, channel domain.OrderChannel) string {
+	return fmt.Sprintf("/admin/orders/new?customer=%s&channel=%s", customerID, channel)
+}
+
+func orderNewActivePath(props OrderNewProps) string {
+	if props.Form.wholesale() {
+		return "/admin/orders/wholesale"
+	}
+	return "/admin/orders"
+}
+
+func orderNewAddressLine(a domain.Address) string {
+	parts := []string{strings.TrimSpace(a.FirstName + " " + a.LastName)}
+	if a.Company != nil && *a.Company != "" {
+		parts = append(parts, *a.Company)
+	}
+	parts = append(parts, a.Line1)
+	if a.Line2 != nil && *a.Line2 != "" {
+		parts = append(parts, *a.Line2)
+	}
+	return strings.Join(append(parts, a.City, a.State+" "+a.PostalCode), ", ")
+}
+
+templ orderNewSection(title string) {
+	<section class="border-t border-rr-border pt-6">
+		<h2 class="text-sm font-semibold text-rr-heading">{ title }</h2>
+		<div class="mt-3">
+			{ children... }
+		</div>
+	</section>
+}
+
+templ orderNewText(name, label, value, autocomplete string) {
+	<div>
+		<label class="block text-sm font-medium text-rr-heading" for={ name }>{ label }</label>
+		<input id={ name } name={ name } type="text" value={ value } autocomplete={ autocomplete } class={ "mt-1", inputClasses(false) }/>
+	</div>
+}
+
+templ orderNewRadio(name, value string, checked bool, model string) {
+	<label class="flex items-start gap-2 text-sm text-rr-body">
+		<input type="radio" name={ name } value={ value } checked?={ checked } x-model={ model } class="mt-0.5 size-4 border-rr-border"/>
+		<span>
+			{ children... }
+		</span>
+	</label>
+}
+
+// orderNewChoose asks who the order is for.
+templ orderNewChoose() {
+	<div class="mt-6 max-w-xl">
+		<label class="block text-sm font-semibold text-rr-heading" for="customer-search">Who is it for?</label>
+		<input
+			id="customer-search"
+			type="search"
+			name="q"
+			placeholder="Search by name, cafe or email…"
+			autocomplete="off"
+			autofocus
+			hx-get="/admin/orders/new/customers"
+			hx-trigger="input changed delay:250ms"
+			hx-target="#customer-results"
+			hx-swap="innerHTML"
+			hx-sync="this:replace"
+			hx-push-url="false"
+			class={ "mt-2", inputClasses(false) }
+		/>
+		<div id="customer-results" class="mt-2" aria-live="polite"></div>
+		<p class="mt-4 text-sm text-rr-muted">
+			Not on file?
+			<a href="/admin/orders/new?new=1" class="font-semibold text-rr-red hover:text-rr-red-lt">Start an order for a new customer</a>
+		</p>
+	</div>
+}
+
+// OrderNewCustomerResults is the search's answer: each match opens the form for
+// that customer.
+templ OrderNewCustomerResults(matches []OrderNewCustomer, query string) {
+	if len(matches) > 0 {
+		<ul class="divide-y divide-rr-border border border-rr-border bg-rr-surface">
+			for _, c := range matches {
+				<li>
+					<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/new?customer=%s", c.ID)) } class="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-rr-raised">
+						<span class="min-w-0">
+							<span class="block truncate font-medium text-rr-heading">{ c.Name }</span>
+							<span class="block truncate text-xs text-rr-muted">
+								if c.Contact != "" && c.Contact != c.Name {
+									{ c.Contact + " · " }
+								}
+								{ c.Email }
+							</span>
+						</span>
+						if c.Wholesale {
+							<span class="badge badge-slate">Wholesale</span>
+						}
+					</a>
+				</li>
+			}
+		</ul>
+	} else if query != "" {
+		<p class="text-sm text-rr-muted">No customer matches “{ query }”.</p>
+	}
+}
+
+templ orderNewCustomerSection(props OrderNewProps) {
+	@orderNewSection("Customer") {
+		if props.Customer != nil {
+			<input type="hidden" name="customer_id" value={ props.Form.CustomerID }/>
+			<p class="text-sm text-rr-body">
+				<span class="font-medium text-rr-heading">{ props.Customer.Name }</span>
+				<span class="text-rr-muted">{ props.Customer.Email }</span>
+				<a href="/admin/orders/new" class="ml-2 font-semibold text-rr-red hover:text-rr-red-lt">Change</a>
+			</p>
+		} else {
+			<div class="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-3">
+				<div>
+					<label class="block text-sm font-medium text-rr-heading" for="customer_email">Email</label>
+					<input id="customer_email" name="customer_email" type="email" required value={ props.Form.Email } autocomplete="off" class={ "mt-1", inputClasses(false) }/>
+				</div>
+				@orderNewText("customer_first_name", "First name", props.Form.FirstName, "off")
+				@orderNewText("customer_last_name", "Last name", props.Form.LastName, "off")
+			</div>
+			<p class="mt-2 text-xs text-rr-muted">
+				A retail customer is added when you save.
+				<a href="/admin/orders/new" class="font-semibold text-rr-red hover:text-rr-red-lt">Search for an existing customer instead</a>
+			</p>
+		}
+	}
+}
+
+templ orderNewDelivery(props OrderNewProps) {
+	@orderNewSection("How it gets there") {
+		<div class="grid gap-6 lg:grid-cols-3">
+			<fieldset class="space-y-2">
+				<legend class="sr-only">Fulfillment</legend>
+				@orderNewRadio("fulfillment_method", string(domain.ShippingMethodShipped), props.Form.Method == string(domain.ShippingMethodShipped), "method") {
+					Ship it
+				}
+				@orderNewRadio("fulfillment_method", string(domain.ShippingMethodPickup), props.Form.Method == string(domain.ShippingMethodPickup), "method") {
+					Pickup at the shop
+				}
+				@orderNewRadio("fulfillment_method", string(domain.ShippingMethodLocalDelivery), props.Form.Method == string(domain.ShippingMethodLocalDelivery), "method") {
+					Local delivery
+				}
+			</fieldset>
+			<fieldset class="space-y-2 lg:col-span-2">
+				<legend class="sr-only">Address</legend>
+				for _, a := range props.Addresses {
+					@orderNewRadio("address", a.ID.String(), props.Form.Address == a.ID.String(), "address") {
+						{ orderNewAddressLine(a) }
+					}
+				}
+				if props.ShopAddress != "" {
+					<div x-show="method === 'pickup'">
+						@orderNewRadio("address", OrderNewAddressShop, props.Form.Address == OrderNewAddressShop, "address") {
+							No address needed
+							<span class="block text-xs text-rr-muted">{ "Records the shop's own: " + props.ShopAddress }</span>
+						}
+					</div>
+				}
+				@orderNewRadio("address", OrderNewAddressNew, props.Form.Address == OrderNewAddressNew, "address") {
+					A new address
+				}
+				<div x-show="address === 'new'" class="grid max-w-2xl grid-cols-1 gap-4 pt-2 sm:grid-cols-6">
+					<div class="sm:col-span-3">
+						@orderNewText("ship_first_name", "First name", props.Form.ShipFirstName, "off")
+					</div>
+					<div class="sm:col-span-3">
+						@orderNewText("ship_last_name", "Last name", props.Form.ShipLastName, "off")
+					</div>
+					<div class="sm:col-span-6">
+						@orderNewText("ship_company", "Company (optional)", props.Form.ShipCompany, "off")
+					</div>
+					<div class="sm:col-span-4">
+						@orderNewText("ship_line1", "Street", props.Form.ShipLine1, "off")
+					</div>
+					<div class="sm:col-span-2">
+						@orderNewText("ship_line2", "Apt or suite", props.Form.ShipLine2, "off")
+					</div>
+					<div class="sm:col-span-3">
+						@orderNewText("ship_city", "City", props.Form.ShipCity, "off")
+					</div>
+					<div class="sm:col-span-1">
+						@orderNewText("ship_state", "State", props.Form.ShipState, "off")
+					</div>
+					<div class="sm:col-span-2">
+						@orderNewText("ship_postal_code", "ZIP", props.Form.ShipPostalCode, "off")
+					</div>
+					<p class="text-xs text-rr-muted sm:col-span-6">Leave the name blank to use the customer's.</p>
+				</div>
+			</fieldset>
+		</div>
+	}
+}
+
+templ orderNewItems(props OrderNewProps) {
+	@orderNewSection("Items") {
+		<div class="overflow-x-auto border border-rr-border bg-rr-surface">
+			<table class="min-w-full divide-y divide-rr-border">
+				<thead class="bg-rr-raised">
+					<tr>
+						<th scope="col" class="py-3 pl-4 pr-3 text-left text-sm font-semibold text-rr-heading"><span class="sr-only">Line</span></th>
+						<th scope="col" class="px-3 py-3 text-left text-sm font-semibold text-rr-heading">Item</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Qty</th>
+						<th scope="col" class="px-3 py-3 text-right text-sm font-semibold text-rr-heading">Unit price</th>
+						<th scope="col"><span class="sr-only">Notes</span></th>
+					</tr>
+				</thead>
+				<tbody x-ref="rows" class="divide-y divide-rr-border">
+					for i, row := range props.Form.Rows {
+						<tr>
+							<td class="py-3 pl-4 pr-3 text-sm text-rr-muted">
+								<input type="hidden" name="line_id" value=""/>
+								{ fmt.Sprintf("%d", i+1) }
+							</td>
+							<td class="px-3 py-3 text-sm">
+								@orderLinesCatalogSelect(row.VariantID, props.Catalog, "Leave this line off")
+							</td>
+							<td class="px-3 py-3 text-right text-sm">
+								@orderLinesQuantity(row.Quantity, fmt.Sprintf("Quantity for line %d", i+1))
+							</td>
+							<td class="px-3 py-3 text-right text-sm">
+								@orderLinesPrice(row.UnitPrice, "auto", fmt.Sprintf("Unit price for line %d", i+1))
+							</td>
+							<td></td>
+						</tr>
+					}
+					if len(props.Form.Rows) == 0 {
+						@orderLinesBlankRow(props.Catalog)
+						@orderLinesBlankRow(props.Catalog)
+					}
+					@orderLinesBlankRow(props.Catalog)
+				</tbody>
+			</table>
+		</div>
+		@orderLinesAddButton(props.Catalog)
+		<p class="mt-2 text-xs text-rr-muted">
+			if props.Form.wholesale() {
+				Leave a price blank to charge this account's price list, volume breaks included.
+			} else {
+				Leave a price blank to charge the shop price.
+			}
+		</p>
+	}
+}
+
+templ orderNewMoney(props OrderNewProps) {
+	@orderNewSection("Shipping and payment") {
+		<div class="flex flex-wrap gap-6">
+			if props.Form.wholesale() {
+				@orderMoneyField("shipping", "Shipping", props.Form.Shipping, "0.00", "Blank for none.")
+				<p class="max-w-xs self-center text-xs text-rr-muted">To give a discount, lower the item prices. A wholesale invoice can't show one. Tax is worked out for you.</p>
+			} else {
+				@orderMoneyField("shipping", "Shipping", props.Form.Shipping, "auto", "Blank for the usual rate.")
+				@orderMoneyField("discount", "Discount", props.Form.Discount, "0.00", "Off the whole order.")
+				@orderMoneyField("tax", "Tax", props.Form.Tax, "auto", "Blank to work it out.")
+			}
+		</div>
+		<fieldset class="mt-6 space-y-2">
+			<legend class="text-sm font-medium text-rr-heading">Payment</legend>
+			@orderNewRadio("payment", "unpaid", !props.Form.Paid, "payment") {
+				if props.Form.wholesale() {
+					On terms. It waits to be invoiced, like an order from the portal.
+				} else {
+					Not paid yet. Mark it paid on the order when the money arrives.
+				}
+			}
+			@orderNewRadio("payment", "paid", props.Form.Paid, "payment") {
+				Already paid. This records it; no card is charged.
+			}
+			<div x-show="payment === 'paid'" class="max-w-md pt-2">
+				<label class="block text-sm font-medium text-rr-heading" for="stripe_payment_intent_id">Stripe payment ID <span class="font-normal text-rr-muted">(only if it was paid in Stripe)</span></label>
+				<input id="stripe_payment_intent_id" name="stripe_payment_intent_id" type="text" placeholder="pi_…" value={ props.Form.StripePaymentIntentID } autocomplete="off" class={ "mt-1", inputClasses(false) }/>
+			</div>
+		</fieldset>
+		<div class="mt-6 grid max-w-2xl gap-4">
+			if props.Form.wholesale() {
+				<div class="max-w-xs">
+					@orderNewText("po_number", "PO number (optional)", props.Form.PONumber, "off")
+				</div>
+			}
+			<div>
+				<label class="block text-sm font-medium text-rr-heading" for="notes">Order note <span class="font-normal text-rr-muted">(optional, prints on the packing slip)</span></label>
+				<textarea id="notes" name="notes" rows="2" class={ "mt-1", inputClasses(false) }>{ props.Form.Notes }</textarea>
+			</div>
+		</div>
+	}
+}
+
+// orderNewReview is the priced order and the button that saves it.
+templ orderNewReview(props OrderNewProps) {
+	<section class="mt-6 border border-rr-border bg-rr-surface p-4" aria-labelledby="review-heading">
+		<h2 id="review-heading" class="text-sm font-semibold text-rr-heading">Check the order</h2>
+		<div class="mt-2 overflow-x-auto">
+			<table class="min-w-full divide-y divide-rr-border">
+				<thead>
+					<tr>
+						<th scope="col" class="py-2 pr-3 text-left text-sm font-semibold text-rr-heading">Item</th>
+						<th scope="col" class="px-3 py-2 text-right text-sm font-semibold text-rr-heading">Qty</th>
+						<th scope="col" class="px-3 py-2 text-right text-sm font-semibold text-rr-heading">Unit</th>
+						<th scope="col" class="py-2 pl-3 text-right text-sm font-semibold text-rr-heading">Total</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-rr-border">
+					for _, l := range props.Plan.Lines {
+						<tr>
+							<td class="py-2 pr-3 text-sm">
+								<span class="font-medium text-rr-heading">{ l.Label }</span>
+								<span class="ml-1 text-xs text-rr-muted">{ l.SKU }</span>
+							</td>
+							<td class="px-3 py-2 text-right text-sm text-rr-body tabular-nums">{ fmt.Sprintf("%d", l.Quantity) }</td>
+							<td class="px-3 py-2 text-right text-sm text-rr-body tabular-nums">{ formatCents(l.UnitPrice) }</td>
+							<td class="py-2 pl-3 text-right text-sm text-rr-heading tabular-nums">{ formatCents(l.Total) }</td>
+						</tr>
+					}
+				</tbody>
+				<tfoot class="border-t border-rr-border">
+					@orderNewTotalRow("Subtotal", formatCents(props.Plan.Subtotal))
+					if props.Plan.Discount > 0 {
+						@orderNewTotalRow("Discount", "-"+formatCents(props.Plan.Discount))
+					}
+					@orderNewTotalRow("Shipping", formatCents(props.Plan.Shipping))
+					@orderNewTotalRow("Tax", formatCents(props.Plan.Tax))
+					<tr class="border-t border-rr-border">
+						<td colspan="3" class="py-2 pr-3 text-right text-sm font-semibold text-rr-heading">Total</td>
+						<td class="py-2 pl-3 text-right text-sm font-semibold text-rr-heading tabular-nums">{ formatCents(props.Plan.Total) }</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+		if len(props.Plan.Warnings) > 0 {
+			<div class="mt-3" role="note">
+				<p class="text-sm font-semibold text-rr-heading">Below wholesale minimums. You can still save.</p>
+				<ul class="mt-1 list-disc pl-5 text-sm text-rr-body">
+					for _, w := range props.Plan.Warnings {
+						<li>{ w }</li>
+					}
+				</ul>
+			</div>
+		}
+		<input type="hidden" name="fingerprint" value={ props.Plan.Fingerprint }/>
+		<label class="mt-4 flex items-start gap-2 text-sm text-rr-body">
+			<input type="checkbox" name="notify" value="1" checked?={ props.Form.Notify } class="mt-0.5 size-4 border-rr-border"/>
+			Email the customer an order confirmation
+		</label>
+		<div class="mt-3 flex flex-wrap items-center gap-3">
+			<button type="submit" name="intent" value="save" class="inline-flex items-center rounded-sm bg-rr-red px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rr-red-lt">
+				{ fmt.Sprintf("Save order — %s", formatCents(props.Plan.Total)) }
+			</button>
+			<span class="text-xs text-rr-muted">Something wrong? Change it below and review again.</span>
+		</div>
+	</section>
+}
+
+templ orderNewTotalRow(label, amount string) {
+	<tr>
+		<td colspan="3" class="py-1 pr-3 text-right text-sm text-rr-muted">{ label }</td>
+		<td class="py-1 pl-3 text-right text-sm text-rr-heading tabular-nums">{ amount }</td>
+	</tr>
 }
 
 templ OrderNewContent(props OrderNewProps) {
-	<!-- Page header -->
-	<div class="sm:flex sm:items-center">
-		<div class="sm:flex-auto">
-			<h1 class="admin-page-title">New manual order</h1>
-			<p class="mt-1 text-sm text-rr-muted">For reconciliation, phone orders, or one-off entries. No tax or shipping is calculated — totals are accepted as entered.</p>
+	<div data-active-path={ orderNewActivePath(props) } class="hidden"></div>
+	<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
+		<div class="min-w-0">
+			<h1 class="admin-page-title">New order</h1>
+			<p class="mt-2 text-sm text-rr-muted">Type in an order a customer gave you by phone, email or in person.</p>
 		</div>
-		<div class="mt-4 sm:ml-16 sm:mt-0 sm:flex-none">
-			<a
-				href="/admin/orders"
-				class="inline-flex items-center rounded-sm px-3 py-2 text-sm font-semibold text-rr-heading border border-rr-border hover:bg-rr-raised"
-			>Back to orders</a>
-		</div>
+		<a href={ templ.SafeURL(orderNewActivePath(props)) } class="mt-4 shrink-0 text-sm font-semibold text-rr-red hover:text-rr-red-lt sm:mt-0">&larr; Back to orders</a>
 	</div>
-	if props.Banner != "" {
-		<div class="mt-6 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-			{ props.Banner }
+	if props.Error != "" {
+		<div class="mt-6 border border-rr-border bg-rr-surface px-4 py-3" role="alert">
+			<p class="text-sm font-semibold text-rr-red">{ props.Error }</p>
 		</div>
 	}
-	<form method="post" action="/admin/orders/new" class="mt-6">
-		<div class="space-y-8" x-data={ orderNewItemsState(props.Form, props.FieldErrors) } x-init="recompute()">
-			<!-- Customer -->
-			<div class="border-b border-rr-border pb-8">
-				<h2 class="text-base/7 font-semibold text-rr-heading">Customer</h2>
-				<p class="mt-1 text-sm/6 text-rr-muted">Existing customers are matched by email. Provide a first and last name to create a new customer if no match.</p>
-				<div class="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-6">
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="customer_email">Email</label>
-						<input id="customer_email" name="customer_email" type="email" required value={ props.Form.CustomerEmail } class={ inputClasses(hasError(props.FieldErrors, "customer_email")) }/>
-						if msg := getError(props.FieldErrors, "customer_email"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-3"></div>
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="customer_first_name">First name <span class="text-rr-muted">(only if creating)</span></label>
-						<input id="customer_first_name" name="customer_first_name" type="text" value={ props.Form.CustomerFirstName } class={ inputClasses(false) }/>
-					</div>
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="customer_last_name">Last name</label>
-						<input id="customer_last_name" name="customer_last_name" type="text" value={ props.Form.CustomerLastName } class={ inputClasses(false) }/>
-					</div>
-				</div>
-			</div>
-			<!-- Shipping address -->
-			<div class="border-b border-rr-border pb-8">
-				<h2 class="text-base/7 font-semibold text-rr-heading">Shipping address</h2>
-				<p class="mt-1 text-sm/6 text-rr-muted">A new address is created and used for both shipping and billing.</p>
-				<div class="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-6">
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_first_name">First name</label>
-						<input id="shipping_first_name" name="shipping_first_name" type="text" required value={ props.Form.ShippingFirstName } class={ inputClasses(hasError(props.FieldErrors, "shipping_first_name")) }/>
-						if msg := getError(props.FieldErrors, "shipping_first_name"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_last_name">Last name</label>
-						<input id="shipping_last_name" name="shipping_last_name" type="text" required value={ props.Form.ShippingLastName } class={ inputClasses(hasError(props.FieldErrors, "shipping_last_name")) }/>
-						if msg := getError(props.FieldErrors, "shipping_last_name"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="col-span-full">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_line1">Address line 1</label>
-						<input id="shipping_line1" name="shipping_line1" type="text" required value={ props.Form.ShippingLine1 } class={ inputClasses(hasError(props.FieldErrors, "shipping_line1")) }/>
-						if msg := getError(props.FieldErrors, "shipping_line1"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="col-span-full">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_line2">Address line 2</label>
-						<input id="shipping_line2" name="shipping_line2" type="text" value={ props.Form.ShippingLine2 } class={ inputClasses(false) }/>
-					</div>
-					<div class="sm:col-span-2">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_city">City</label>
-						<input id="shipping_city" name="shipping_city" type="text" required value={ props.Form.ShippingCity } class={ inputClasses(hasError(props.FieldErrors, "shipping_city")) }/>
-						if msg := getError(props.FieldErrors, "shipping_city"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-2">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_state">State</label>
-						<input id="shipping_state" name="shipping_state" type="text" required maxlength="2" placeholder="WA" value={ props.Form.ShippingState } class={ inputClasses(hasError(props.FieldErrors, "shipping_state")) }/>
-						if msg := getError(props.FieldErrors, "shipping_state"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-1">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_postal_code">ZIP</label>
-						<input id="shipping_postal_code" name="shipping_postal_code" type="text" required value={ props.Form.ShippingPostalCode } class={ inputClasses(hasError(props.FieldErrors, "shipping_postal_code")) }/>
-						if msg := getError(props.FieldErrors, "shipping_postal_code"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-1">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping_country">Country</label>
-						<input id="shipping_country" name="shipping_country" type="text" maxlength="2" value={ props.Form.Country() } class={ inputClasses(false) }/>
-					</div>
-				</div>
-			</div>
-			<!-- Line items -->
-			<div class="border-b border-rr-border pb-8">
-				<div class="flex items-center justify-between">
-					<div>
-						<h2 class="text-base/7 font-semibold text-rr-heading">Line items</h2>
-						<p class="mt-1 text-sm/6 text-rr-muted">Search the catalog to add a product, or type a SKU by hand. Prices are in dollars.</p>
-					</div>
-					<button type="button" @click="add()" class="inline-flex items-center rounded-sm px-3 py-1.5 text-sm font-semibold text-rr-heading border border-rr-border hover:bg-rr-raised">+ Add line</button>
-				</div>
-				if msg := getError(props.FieldErrors, "items"); msg != "" {
-					<p class="mt-2 text-sm text-red-600">{ msg }</p>
-				}
-				<!-- Product search: typeahead that fills a line on pick -->
-				<div class="mt-4 relative" @click.outside="$refs.results.innerHTML = ''">
-					<input
-						type="search"
-						name="q"
-						x-model="query"
-						placeholder="Search products by name or SKU…"
-						autocomplete="off"
-						hx-boost="false"
-						hx-get="/admin/orders/variant-search"
-						hx-trigger="input changed delay:250ms"
-						hx-target="#variant-search-results"
-						hx-swap="innerHTML"
-						hx-sync="this:replace"
-						hx-push-url="false"
-						class="block w-full rounded-sm bg-rr-surface px-3 py-1.5 text-sm text-rr-heading outline-1 -outline-offset-1 outline-rr-border focus:outline-2 focus:-outline-offset-2 focus:outline-rr-red"
-					/>
-					<div
-						id="variant-search-results"
-						x-ref="results"
-						@click="onPick($event)"
-						class="absolute z-10 mt-1 w-full overflow-hidden rounded-sm border border-rr-border bg-rr-surface shadow-sm empty:hidden"
-					></div>
-				</div>
-				<div class="mt-4 space-y-3">
-					<template x-for="(row, i) in rows" :key="i">
-						<div class="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-12 items-start border-b border-rr-border/50 pb-3">
-							<div class="sm:col-span-5">
-								<label class="block text-xs/5 font-medium text-rr-muted" :for="'sku-' + i">
-									SKU
-									<span x-show="row.label" class="ml-1 font-normal text-rr-body" x-text="row.label"></span>
-								</label>
-								<input :id="'sku-' + i" name="item_sku" type="text" x-model="row.sku" placeholder="e.g. CFE-001-12OZ" class="block w-full rounded-sm bg-rr-surface px-3 py-1.5 text-sm text-rr-heading outline-1 -outline-offset-1 focus:outline-2 focus:-outline-offset-2" :class="row.skuErr ? 'outline-red-300 focus:outline-red-500' : 'outline-rr-border focus:outline-rr-red'"/>
-								<p x-show="row.skuErr" x-text="row.skuErr" class="mt-1 text-xs text-red-600"></p>
-							</div>
-							<div class="sm:col-span-2">
-								<label class="block text-xs/5 font-medium text-rr-muted" :for="'qty-' + i">Qty</label>
-								<input :id="'qty-' + i" name="item_quantity" type="number" min="1" x-model="row.quantity" @input="recompute()" class="block w-full rounded-sm bg-rr-surface px-3 py-1.5 text-sm text-rr-heading outline-1 -outline-offset-1 focus:outline-2 focus:-outline-offset-2" :class="row.qtyErr ? 'outline-red-300 focus:outline-red-500' : 'outline-rr-border focus:outline-rr-red'"/>
-								<p x-show="row.qtyErr" x-text="row.qtyErr" class="mt-1 text-xs text-red-600"></p>
-							</div>
-							<div class="sm:col-span-3">
-								<label class="block text-xs/5 font-medium text-rr-muted" :for="'price-' + i">Unit price</label>
-								<div class="relative">
-									<span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-rr-muted">$</span>
-									<input :id="'price-' + i" name="item_unit_price" type="text" inputmode="decimal" x-model="row.price" @input="recompute()" placeholder="18.00" class="block w-full rounded-sm bg-rr-surface pl-7 pr-3 py-1.5 text-sm tabular-nums text-rr-heading outline-1 -outline-offset-1 focus:outline-2 focus:-outline-offset-2" :class="row.priceErr ? 'outline-red-300 focus:outline-red-500' : 'outline-rr-border focus:outline-rr-red'"/>
-								</div>
-								<p x-show="row.priceErr" x-text="row.priceErr" class="mt-1 text-xs text-red-600"></p>
-							</div>
-							<div class="sm:col-span-2 flex justify-end pt-6">
-								<button type="button" @click="remove(i)" class="text-sm text-red-700 hover:underline">Remove</button>
-							</div>
-						</div>
-					</template>
-				</div>
-				<p class="mt-3 text-sm text-rr-muted">
-					Line items total
-					<span class="font-medium tabular-nums text-rr-body">$<span x-text="money(lineSubtotal())"></span></span>
-				</p>
-			</div>
-			<!-- Totals -->
-			<div class="border-b border-rr-border pb-8">
-				<h2 class="text-base/7 font-semibold text-rr-heading">Totals</h2>
-				<p class="mt-1 text-sm/6 text-rr-muted">Subtotal and total fill in from the line items — edit any field to override. Dollars, e.g. <code>18.00</code>.</p>
-				<div class="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-5">
-					<div>
-						<label class="block text-sm/6 font-medium text-rr-heading" for="subtotal">Subtotal</label>
-						@dollarInput("subtotal", "subtotal", "subtotalDirty = true; recompute()", false, hasError(props.FieldErrors, "subtotal"))
-						<p x-show="subtotalMismatch()" x-cloak class="mt-2 text-xs text-rr-body">
-							Lines total $<span x-text="money(lineSubtotal())" class="tabular-nums"></span>.
-							<button type="button" @click="applySubtotal()" class="font-semibold text-rr-red underline">Use that</button>
-						</p>
-						if msg := getError(props.FieldErrors, "subtotal"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div>
-						<label class="block text-sm/6 font-medium text-rr-heading" for="discount">Discount</label>
-						@dollarInput("discount", "discount", "recompute()", false, hasError(props.FieldErrors, "discount"))
-					</div>
-					<div>
-						<label class="block text-sm/6 font-medium text-rr-heading" for="shipping">Shipping</label>
-						@dollarInput("shipping", "shipping", "recompute()", false, hasError(props.FieldErrors, "shipping"))
-					</div>
-					<div>
-						<label class="block text-sm/6 font-medium text-rr-heading" for="tax">Tax</label>
-						@dollarInput("tax", "tax", "recompute()", false, hasError(props.FieldErrors, "tax"))
-					</div>
-					<div>
-						<label class="block text-sm/6 font-medium text-rr-heading" for="total">Total</label>
-						@dollarInput("total", "total", "totalDirty = true", true, hasError(props.FieldErrors, "total"))
-						<p x-show="totalMismatch()" x-cloak class="mt-2 text-xs text-rr-body">
-							Subtotal − discount + shipping + tax = $<span x-text="money(expectedTotal())" class="tabular-nums"></span>.
-							<button type="button" @click="applyTotal()" class="font-semibold text-rr-red underline">Use that</button>
-						</p>
-						if msg := getError(props.FieldErrors, "total"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-				</div>
-			</div>
-			<!-- Payment & status -->
-			<div class="border-b border-rr-border pb-8">
-				<h2 class="text-base/7 font-semibold text-rr-heading">Payment & status</h2>
-				<div class="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-6">
-					<div class="sm:col-span-3">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="stripe_payment_intent_id">Stripe payment intent ID <span class="text-rr-muted">(optional)</span></label>
-						<input id="stripe_payment_intent_id" name="stripe_payment_intent_id" type="text" placeholder="pi_..." value={ props.Form.StripePaymentIntentID } class={ inputClasses(false) }/>
-						<p class="mt-2 text-xs text-rr-muted">Stored as opaque text — not validated against Stripe.</p>
-					</div>
-					<div class="sm:col-span-3"></div>
-					<div class="sm:col-span-2">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="payment_status">Payment status</label>
-						<select id="payment_status" name="payment_status" class={ inputClasses(hasError(props.FieldErrors, "payment_status")) }>
-							@paymentStatusOption("captured", "Captured (paid)", props.Form.PaymentStatus)
-							@paymentStatusOption("awaiting", "Awaiting", props.Form.PaymentStatus)
-							@paymentStatusOption("authorized", "Authorized", props.Form.PaymentStatus)
-							@paymentStatusOption("failed", "Failed", props.Form.PaymentStatus)
-							@paymentStatusOption("refunded", "Refunded", props.Form.PaymentStatus)
-						</select>
-						if msg := getError(props.FieldErrors, "payment_status"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-					<div class="sm:col-span-2">
-						<label class="block text-sm/6 font-medium text-rr-heading" for="order_status">Order status</label>
-						<select id="order_status" name="order_status" class={ inputClasses(hasError(props.FieldErrors, "order_status")) }>
-							@orderStatusOption("confirmed", "Confirmed", props.Form.OrderStatus)
-							@orderStatusOption("pending", "Pending", props.Form.OrderStatus)
-							@orderStatusOption("processing", "Processing", props.Form.OrderStatus)
-							@orderStatusOption("complete", "Complete", props.Form.OrderStatus)
-							@orderStatusOption("cancelled", "Cancelled", props.Form.OrderStatus)
-						</select>
-						if msg := getError(props.FieldErrors, "order_status"); msg != "" {
-							<p class="mt-2 text-sm text-red-600">{ msg }</p>
-						}
-					</div>
-				</div>
-			</div>
-			<!-- Notes -->
-			<div class="pb-2">
-				<label class="block text-sm/6 font-medium text-rr-heading" for="notes">Internal notes</label>
-				<textarea id="notes" name="notes" rows="3" placeholder="Reason for manual entry, reference to upstream order, etc." class={ inputClasses(false) }>{ props.Form.Notes }</textarea>
-			</div>
-		</div>
-		<div class="mt-8 flex items-center justify-end gap-3">
-			<a href="/admin/orders" class="text-sm font-semibold text-rr-heading hover:underline">Cancel</a>
-			<button type="submit" class="rounded-sm bg-rr-red px-4 py-2 text-sm font-semibold text-white hover:bg-rr-red/90">Create order</button>
-		</div>
-	</form>
-}
-
-templ paymentStatusOption(value, label, current string) {
-	if selected(value, current) || (current == "" && value == "captured") {
-		<option value={ value } selected>{ label }</option>
+	if !props.ShowForm {
+		@orderNewChoose()
 	} else {
-		<option value={ value }>{ label }</option>
-	}
-}
-
-templ orderStatusOption(value, label, current string) {
-	if selected(value, current) || (current == "" && value == "confirmed") {
-		<option value={ value } selected>{ label }</option>
-	} else {
-		<option value={ value }>{ label }</option>
-	}
-}
-
-// orderNewItemsState builds the initial Alpine state for the line items *and*
-// the totals block (they share one scope so the totals can fill in from the
-// lines). On a fresh form it seeds three empty rows; on validation re-render it
-// keeps whatever the admin already filled in so they don't retype. Each row
-// carries a `label` (product title) populated when the line was added via the
-// search picker, plus per-field error strings (skuErr/qtyErr/priceErr) so the
-// server-side line validation surfaces inline on the right row.
-//
-// Money is dollars in the UI (cents on the wire). Subtotal and total auto-fill
-// from the lines via recompute() until the staffer overrides a field — the
-// *Dirty flags track that. On re-render a non-empty seeded value is treated as
-// dirty so we never clobber what was submitted. addItem converts the picker's
-// cents price to a dollar string; onPick is the click-delegation handler for the
-// htmx-swapped results dropdown.
-func orderNewItemsState(f OrderNewForm, errs map[string]string) string {
-	blankRow := "{ sku: '', quantity: '', price: '', label: '', skuErr: '', qtyErr: '', priceErr: '' }"
-	var rows string
-	if len(f.Items) == 0 {
-		rows = blankRow + "," + blankRow + "," + blankRow
-	} else {
-		for i, row := range f.Items {
-			if i > 0 {
-				rows += ","
+		if props.Customer != nil && props.Customer.Wholesale {
+			<div class="mt-6 -mb-6">
+				@adminChannelToggle(
+					orderNewURL(props.Customer.ID, domain.OrderChannelRetail),
+					orderNewURL(props.Customer.ID, domain.OrderChannelWholesale),
+					orderNewURL(props.Customer.ID, domain.OrderChannel(props.Form.Channel)))
+			</div>
+		}
+		<form
+			method="post"
+			action="/admin/orders/new"
+			data-method={ props.Form.Method }
+			data-address={ props.Form.Address }
+			data-payment={ orderNewPayment(props.Form) }
+			x-data="{ method: $el.dataset.method, address: $el.dataset.address, payment: $el.dataset.payment }"
+		>
+			<!-- Pressing Enter in a field uses a form's first submit button, which must never be Save. -->
+			<button type="submit" name="intent" value="review" class="sr-only" tabindex="-1" aria-hidden="true">Review</button>
+			<input type="hidden" name="ref" value={ props.Form.Ref }/>
+			<input type="hidden" name="channel" value={ props.Form.Channel }/>
+			if props.Plan != nil {
+				@orderNewReview(props)
 			}
-			rows += "{ sku: " + jsString(row.SKU) +
-				", quantity: " + jsString(row.Quantity) +
-				", price: " + jsString(row.UnitPrice) +
-				", label: '', skuErr: " + jsString(getError(errs, fmt.Sprintf("item_%d_sku", i))) +
-				", qtyErr: " + jsString(getError(errs, fmt.Sprintf("item_%d_quantity", i))) +
-				", priceErr: " + jsString(getError(errs, fmt.Sprintf("item_%d_unit_price", i))) + " }"
-		}
+			<div class="mt-8 space-y-8">
+				@orderNewCustomerSection(props)
+				@orderNewItems(props)
+				@orderNewDelivery(props)
+				@orderNewMoney(props)
+			</div>
+			<div class="mt-8 flex flex-wrap items-center gap-3 border-t border-rr-border pt-6">
+				<button type="submit" name="intent" value="review" class="btn-secondary">Review order</button>
+				<span class="text-xs text-rr-muted">Nothing is saved until you check the totals.</span>
+			</div>
+		</form>
 	}
-	return `{
-		query: '',
-		rows: [` + rows + `],
-		subtotal: ` + jsString(f.Subtotal) + `, discount: ` + jsString(f.Discount) + `, shipping: ` + jsString(f.Shipping) + `, tax: ` + jsString(f.Tax) + `, total: ` + jsString(f.Total) + `,
-		subtotalDirty: ` + jsBool(f.Subtotal != "") + `, totalDirty: ` + jsBool(f.Total != "") + `,
-		num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; },
-		money(n) { return n.toFixed(2); },
-		lineSubtotal() { return this.rows.reduce((s, r) => s + this.num(r.quantity) * this.num(r.price), 0); },
-		expectedTotal() { return this.num(this.subtotal) - this.num(this.discount) + this.num(this.shipping) + this.num(this.tax); },
-		subtotalMismatch() { return this.rows.some(r => r.sku || r.price) && Math.abs(this.lineSubtotal() - this.num(this.subtotal)) >= 0.005; },
-		totalMismatch() { return Math.abs(this.expectedTotal() - this.num(this.total)) >= 0.005; },
-		recompute() {
-			if (!this.subtotalDirty) this.subtotal = this.money(this.lineSubtotal());
-			if (!this.totalDirty) this.total = this.money(this.expectedTotal());
-		},
-		applySubtotal() { this.subtotal = this.money(this.lineSubtotal()); this.subtotalDirty = false; this.recompute(); },
-		applyTotal() { this.total = this.money(this.expectedTotal()); this.totalDirty = false; },
-		add() { this.rows.push(` + blankRow + `) },
-		remove(i) { if (this.rows.length > 1) this.rows.splice(i, 1); this.recompute(); },
-		addItem(sku, priceCents, label) {
-			const price = priceCents ? (parseInt(priceCents, 10) / 100).toFixed(2) : '';
-			const empty = this.rows.find(r => !r.sku && !r.quantity && !r.price);
-			if (empty) { empty.sku = sku; empty.price = price; empty.quantity = '1'; empty.label = label; }
-			else { this.rows.push({ sku: sku, quantity: '1', price: price, label: label, skuErr: '', qtyErr: '', priceErr: '' }); }
-			this.recompute();
-		},
-		onPick(e) {
-			const btn = e.target.closest('[data-sku]');
-			if (!btn) return;
-			this.addItem(btn.dataset.sku, btn.dataset.price, btn.dataset.label);
-			this.query = '';
-			if (this.$refs.results) this.$refs.results.innerHTML = '';
-		}
-	}`
 }
 
-// jsBool renders a Go bool as a JS boolean literal for the x-data block.
-func jsBool(b bool) string {
-	if b {
-		return "true"
+func orderNewPayment(f OrderNewForm) string {
+	if f.Paid {
+		return "paid"
 	}
-	return "false"
-}
-
-// dollarInputClasses mirrors inputClasses but leaves room for a leading "$"
-// adornment (pl-7) and right-aligns digits (tabular-nums).
-func dollarInputClasses(hasErr bool) string {
-	base := "block w-full rounded-sm bg-rr-surface pl-7 pr-3 py-1.5 text-base tabular-nums text-rr-heading outline-1 -outline-offset-1 placeholder:text-rr-muted focus:outline-2 focus:-outline-offset-2 sm:text-sm/6 "
-	if hasErr {
-		return base + "outline-red-300 focus:outline-red-500"
-	}
-	return base + "outline-rr-border focus:outline-rr-red"
-}
-
-// dollarInput is a "$"-prefixed money field bound to Alpine via x-model. The
-// value is a dollar string; the server parses it to cents. oninput is the Alpine
-// expression run on input (dirty tracking / recompute).
-templ dollarInput(id, model, oninput string, required, hasErr bool) {
-	<div class="relative">
-		<span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-rr-muted">$</span>
-		if required {
-			<input id={ id } name={ id } type="text" inputmode="decimal" required x-model={ model } x-on:input={ oninput } placeholder="0.00" class={ dollarInputClasses(hasErr) }/>
-		} else {
-			<input id={ id } name={ id } type="text" inputmode="decimal" x-model={ model } x-on:input={ oninput } placeholder="0.00" class={ dollarInputClasses(hasErr) }/>
-		}
-	</div>
-}
-
-// jsString returns a JS-string literal for embedding admin-supplied text into
-// the Alpine x-data block. Only used inside admin (staff-only) — not customer-
-// facing — but still escapes the few characters that would break the literal.
-func jsString(s string) string {
-	out := []rune{'\''}
-	for _, r := range s {
-		switch r {
-		case '\\', '\'':
-			out = append(out, '\\', r)
-		case '\n':
-			out = append(out, '\\', 'n')
-		case '\r':
-			out = append(out, '\\', 'r')
-		case '<':
-			out = append(out, '\\', 'u', '0', '0', '3', 'c')
-		default:
-			out = append(out, r)
-		}
-	}
-	out = append(out, '\'')
-	return string(out)
+	return "unpaid"
 }
 
 templ OrderNew(props OrderNewProps) {
 	@layouts.Admin(layouts.AdminProps{
-		Title:      "New manual order",
-		ActivePath: "/admin/orders",
+		Title:      "New order",
+		ActivePath: orderNewActivePath(props),
 		StaffName:  props.StaffName,
 		StaffRole:  props.StaffRole,
 	}) {
 		@OrderNewContent(props)
-	}
-}
-
-// priceData renders the cents value for a result button's data-price attribute,
-// or "" when the variant has no base price so the staffer prices it by hand.
-func priceData(cents *int) string {
-	if cents == nil {
-		return ""
-	}
-	return strconv.Itoa(*cents)
-}
-
-// VariantSearchResults renders the manual-order typeahead dropdown. Each result
-// is a button carrying data-sku/data-price/data-label, picked up by the line-item
-// component's onPick click-delegation handler.
-templ VariantSearchResults(results []domain.VariantSearchResult, query string) {
-	if len(results) == 0 {
-		if query != "" {
-			<div class="px-3 py-2 text-sm text-rr-muted">No products match “{ query }”.</div>
-		}
-	} else {
-		<ul class="max-h-72 divide-y divide-rr-border overflow-auto">
-			for _, r := range results {
-				<li>
-					<button
-						type="button"
-						data-sku={ r.SKU }
-						data-price={ priceData(r.BasePriceCents) }
-						data-label={ r.ProductTitle }
-						class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-rr-raised"
-					>
-						<span class="min-w-0">
-							<span class="block truncate font-medium text-rr-heading">{ r.ProductTitle }</span>
-							<span class="block truncate text-xs text-rr-muted">{ r.SKU }</span>
-							for _, ll := range r.ListLadders {
-								<span class="block truncate text-xs text-rr-muted">
-									{ ll.ListName + ":" }
-									@ladderBreaks(ll.Ladder)
-								</span>
-							}
-						</span>
-						<span class="shrink-0 tabular-nums text-rr-body">
-							if r.BasePriceCents != nil {
-								{ formatCents(*r.BasePriceCents) }
-							} else {
-								—
-							}
-						</span>
-					</button>
-				</li>
-			}
-		</ul>
 	}
 }

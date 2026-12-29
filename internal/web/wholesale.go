@@ -829,6 +829,20 @@ func (d *Deps) renderWholesaleCheckoutWithDrop(w http.ResponseWriter, r *http.Re
 	storefront.WholesaleCheckoutPage(props).Render(ctx, w) //nolint:errcheck
 }
 
+// enqueueWholesaleInvoice starts the QuickBooks customer and invoice chain for
+// a new order on terms, if QuickBooks is connected.
+func (d *Deps) enqueueWholesaleInvoice(ctx context.Context, tx pgx.Tx, orderID, customerID uuid.UUID) error {
+	configured, err := d.QB.ConfiguredTx(ctx, tx)
+	if err != nil || !configured {
+		return err
+	}
+	_, err = d.RiverClient.InsertTx(ctx, tx, jobs.EnsureQBCustomerArgs{
+		CustomerID: customerID,
+		OrderID:    orderID,
+	}, nil)
+	return err
+}
+
 func (d *Deps) handleWholesaleCheckoutConfirm(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	customer, ok := auth.CustomerFromContext(ctx)
@@ -1018,19 +1032,8 @@ func (d *Deps) handleWholesaleCheckoutConfirm(w http.ResponseWriter, r *http.Req
 			return txErr
 		}
 
-		// Enqueue QB customer + invoice chain if QB is connected.
-		qbConfigured, txErr := d.QB.ConfiguredTx(ctx, tx)
-		if txErr != nil {
+		if txErr := d.enqueueWholesaleInvoice(ctx, tx, order.ID, customer.ID); txErr != nil {
 			return txErr
-		}
-		if qbConfigured {
-			_, txErr = d.RiverClient.InsertTx(ctx, tx, jobs.EnsureQBCustomerArgs{
-				CustomerID: customer.ID,
-				OrderID:    order.ID,
-			}, nil)
-			if txErr != nil {
-				return txErr
-			}
 		}
 
 		// Delete the cart after successful order.

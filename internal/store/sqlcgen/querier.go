@@ -263,7 +263,6 @@ type Querier interface {
 	ListInvoiceLinesByInvoice(ctx context.Context, invoiceID uuid.UUID) ([]InvoiceLine, error)
 	ListInvoicePaymentsByInvoice(ctx context.Context, invoiceID uuid.UUID) ([]InvoicePayment, error)
 	ListInvoicesByOrder(ctx context.Context, orderID uuid.UUID) ([]Invoice, error)
-	ListLaddersByVariantsAllLists(ctx context.Context, arg ListLaddersByVariantsAllListsParams) ([]ListLaddersByVariantsAllListsRow, error)
 	ListLineItemsByOrder(ctx context.Context, orderID uuid.UUID) ([]LineItem, error)
 	// Subscriptions that still renew (active, paused, past due) on any variant of
 	// a product, archived variants included.

@@ -186,27 +186,45 @@ Cancelled and refunded are terminal states. Once an order reaches either, no fur
 
 ---
 
-## Changing a Wholesale Order's Lines
+## Entering an Order for a Customer
 
-Use this when a wholesale order has the wrong coffee, size, grind or quantity: a cafe ordered 3lb bags but meant 5lb, wants two more bags, or wants to add or drop a coffee.
+Use this when a customer orders by phone, by email or in person. Admin and support staff can enter orders.
+
+1. On **Orders**, click **+ New order**.
+2. Search for the customer by name, cafe or email and pick them. If they are not on file, click **Start an order for a new customer** and fill in their email and name. They are added as a retail customer when you save.
+3. For an approved wholesale account, choose **Retail** or **Wholesale** at the top. Wholesale is the default. Switching starts the form again, because the two sell different sizes at different prices.
+4. Pick each item and a quantity. Leave **Unit price** blank to charge the usual price (the shop price, or the account's price list with volume breaks), or type your own.
+5. Choose **Ship it**, **Pickup at the shop** or **Local delivery**, and an address. Local delivery needs a local ZIP code. For pickup you can choose **No address needed**.
+6. Check **Shipping**, **Discount** and **Tax**. Blank shipping and tax are worked out for you. Wholesale shipping is $0 unless you type an amount. Wholesale orders have no discount or tax box: lower the item prices instead.
+7. Under **Payment**, say whether it is already paid. This only records it. No card is charged. If the customer paid in Stripe, paste the payment ID (`pi_…`).
+8. Click **Review order**, check the totals, then click **Save order**. Tick **Email the customer an order confirmation** first if they should get one. It is off by default.
+
+An unpaid wholesale order waits to be invoiced, like one from the portal. An unpaid retail order shows **Awaiting** until someone clicks **Mark as Paid** on it.
+
+The **Order note** prints on the packing slip, so the customer sees it.
+
+---
+
+## Editing an Unpaid Order
+
+Use this when an order has the wrong coffee, size, grind, quantity or price, or needs different shipping.
 
 ### When it is allowed
 
-A **Change lines** button appears beside the **Line items** heading while a wholesale order:
+An **Edit order** button appears beside the **Line items** heading on:
 
-- has not been packed (fulfillment is still unfulfilled),
-- has not been invoiced, in QuickBooks or in Hiri,
-- is not cancelled or refunded, and carries no discount.
+- a wholesale order that has not been invoiced and carries no discount, and
+- a retail order that staff entered and nobody has paid yet.
 
-Otherwise a short note under the heading says why. Once an order is invoiced, change the invoice in QuickBooks instead. Retail orders were charged at checkout, so their lines can't be changed here; the **Grind / option** dropdown still swaps a grind at the same price.
+Either way it must not be packed, cancelled or refunded. Otherwise a short note under the heading says why. Once an order is invoiced, change the invoice in QuickBooks instead. Retail orders from the website are paid by card at checkout, so they can't be edited here; the **Grind / option** dropdown still swaps a grind at the same price.
 
-### How to change lines
+### How to edit
 
-1. Open the order and click **Change lines**.
-2. For each line, pick a size and grind, change the quantity, or tick **Remove**.
-3. To add a coffee, pick it in the **Add a line** row and enter a quantity. The list shows only what this customer can order, at their price.
-4. Click **Review changes**. Nothing is saved yet. The review shows each line as Changed, Added, Removed or No change, what it was before, and the new total next to the old one. If a line is below a coffee's wholesale minimum, a note says so; you can still save.
-5. To add another line, use the fresh blank row and review again.
+1. Open the order and click **Edit order**.
+2. For each line, pick a size and grind, change the quantity, type a **Unit price**, or tick **Remove**.
+3. To add a coffee, pick it in the **Add a line** row and enter a quantity. **+ Add another line** gives you more rows. The list shows only what this customer can order, at their price.
+4. Change **Shipping**, or on a retail order **Discount**, if needed. Blank keeps the current amount.
+5. Click **Review changes**. Nothing is saved yet. The review shows each line as Changed, Added, Removed or No change, what it was before, and the new total next to the old one. If a wholesale line is below a coffee's minimum, a note says so; you can still save.
 6. Tick **Email … the updated order** if the customer should be told. It is off by default.
 7. Click **Save**. The button shows the new total.
 
@@ -214,12 +232,12 @@ If you change anything after reviewing, or someone else changes the order first,
 
 ### What happens
 
-- Changed and added lines are priced at what the customer pays today, from their price list with volume breaks. Lines you didn't touch keep the price they were sold at.
-- Tax is recalculated. Shipping stays as it was.
+- Changed and added lines with no typed price are charged at what the customer pays today. Lines you didn't touch keep the price they were sold at. If you change the quantity on a line with a special price, type the price again.
+- Tax is recalculated, even if it was typed in when the order was entered.
 - Dealer's choice picks on a changed line are cleared, so pick them again.
 - If ticked, the customer gets an "Order updated" email with the order as it now stands. It says it replaces the earlier confirmation.
-- When the order is invoiced, QuickBooks bills the new total.
-- The order's activity feed shows "Lines changed and repriced", with every line's before and after recorded in the audit log.
+- When a wholesale order is invoiced, QuickBooks bills the new total.
+- The order's activity feed shows "Order edited", with every line's before and after recorded in the audit log.
 
 ---
 

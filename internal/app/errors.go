@@ -31,14 +31,31 @@ var (
 	ErrVariantNotOnSameProduct       = errors.New("target variant is not on the same product")
 	ErrVariantPriceMismatch          = errors.New("target variant has a different price; use cancel and recreate instead")
 
-	// Order line revisions (staff changing what a wholesale order holds).
-	ErrOrderNotRevisable      = errors.New("only a wholesale order that is not yet packed or invoiced can have its lines changed")
+	// Order revisions (staff changing what an unpaid order holds or costs).
+	ErrOrderNotRevisable      = errors.New("only an unpaid order that is not yet packed or invoiced can be edited")
 	ErrOrderRevisionEmpty     = errors.New("an order needs at least one line; cancel the order instead")
 	ErrOrderRevisionDuplicate = errors.New("that coffee and option is already on the order; change its quantity instead")
 	ErrOrderRevisionQuantity  = errors.New("quantity must be between 1 and 999")
 	ErrOrderRevisionVariant   = errors.New("that item is not available to this customer")
 	ErrOrderRevisionNoChange  = errors.New("nothing has changed on this order")
 	ErrOrderRevisionStale     = errors.New("the order changed since you reviewed it; check the new totals and save again")
+	ErrOrderAmount            = errors.New("a price can be up to $10,000 and an order up to $1,000,000; check the amounts")
+	ErrOrderDiscountTooBig    = errors.New("the discount is more than the items cost")
+	// QuickBooks invoices carry no discount line, so a wholesale order holding
+	// one would be billed in full.
+	ErrOrderDiscountWholesale = errors.New("a wholesale invoice can't show a discount; lower the item prices instead")
+
+	// Orders staff type in (OrderEntryService).
+	ErrOrderEntryCustomer       = errors.New("pick a customer, or give an email, first name and last name for a new one")
+	ErrOrderEntryCustomerExists = errors.New("a customer with that email already exists; search for them instead")
+	ErrOrderEntryPayment        = errors.New("another order already has that Stripe payment ID")
+	ErrOrderEntryNotWholesale   = errors.New("this customer is not an approved wholesale account")
+	ErrOrderEntryTaxWholesale   = errors.New("QuickBooks works out the tax on a wholesale invoice, so it can't be typed in here")
+	ErrOrderEntryShopAddress    = errors.New("add the shop's address in shipping settings first, or enter the customer's")
+	ErrOrderEntryNoAddress      = errors.New("pick or enter an address")
+	ErrOrderEntryStale          = errors.New("something changed since you reviewed this order; check the totals and save again")
+	// ErrOrderEntryDuplicate: this form was already saved once.
+	ErrOrderEntryDuplicate = errors.New("this order was already saved")
 
 	// Cart errors
 	ErrCartNotFound = errors.New("cart not found")

@@ -18,6 +18,8 @@ func productImageAlt(props ProductDetailProps) string {
 		kind := "coffee"
 		if c.IsDecaf {
 			kind = "decaf coffee"
+		} else if c.IsWhiteCoffee {
+			kind = "white coffee"
 		}
 		if roast := strings.ToLower(roastLevelLabel(c.RoastLevel)); roast != "" {
 			kind = roast + " roast " + kind

@@ -14,6 +14,9 @@ import (
 // against by the client-side sheet filter: title, SKUs, and option values.
 func quickOrderFilterText(p QuickOrderProduct) string {
 	parts := []string{strings.ToLower(p.Title)}
+	for _, tag := range p.Tags {
+		parts = append(parts, strings.ToLower(tag))
+	}
 	for _, v := range p.Variants {
 		parts = append(parts, strings.ToLower(v.SKU))
 		for _, ov := range v.OptionValues {
@@ -42,6 +45,7 @@ type QuickOrderVariant struct {
 type QuickOrderProduct struct {
 	ID       uuid.UUID
 	Title    string
+	Tags     []string // DECAF / WHITE COFFEE / ESPRESSO ONLY (CoffeeTags)
 	ImageURL string
 	Options  []string
 	Variants []QuickOrderVariant
@@ -256,7 +260,10 @@ templ WholesalePortalContent(props WholesalePortalProps) {
 								<span class="font-slab text-ink text-lg uppercase leading-none">{ initial(product.Title) }</span>
 							</div>
 						}
-						<h2 class="font-slab text-ink text-lg sm:text-xl uppercase leading-none" style="letter-spacing:0.01em;">{ product.Title }</h2>
+						<div class="min-w-0">
+							<h2 class="font-slab text-ink text-lg sm:text-xl uppercase leading-none" style="letter-spacing:0.01em;">{ product.Title }</h2>
+							@tagStamps(product.Tags, "mt-1.5")
+						</div>
 					</div>
 					<!--
 						Variant table — desktop renders a true table; on mobile each

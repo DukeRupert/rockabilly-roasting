@@ -242,12 +242,11 @@ func TestProductPageWordsFromTheSpec(t *testing.T) {
 	assert.Less(t, strings.Index(page, "Big body, no bite."), strings.Index(page, `id="price-display"`))
 	assert.Less(t, strings.Index(page, `id="price-display"`), strings.Index(page, `id="purchase-section"`))
 
-	// White coffee waits on wording: no question for Rev It Up, and its H1
-	// doesn't say it.
+	// Rev It Up says it is a white coffee in its H1, and answers what that is.
 	rev := newCoffeeFixture("rev-it-up", "Rev It Up", []string{"1lb"}, map[string]int{"1lb": 1800})
 	revPage := renderProduct(t, rev.props)
-	assert.NotContains(t, revPage, "product-question")
-	assert.NotContains(t, strings.ToLower(revPage), "white coffee")
+	assert.Contains(t, revPage, "White coffee, for espresso only")
+	assert.Contains(t, revPage, "What is white coffee?")
 
 	// Cascadia names the confirmed process, not the spec's placeholder.
 	cas := newCoffeeFixture("cascadia", "Cascadia", []string{"12oz"}, map[string]int{"12oz": 1800})

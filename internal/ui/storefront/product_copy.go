@@ -62,11 +62,13 @@ var productCopyBySlug = map[string]productCopy{
 		Q:          "Is light roast weaker?",
 		A:          "No. It's lighter in body and brighter in flavor, not weaker. This one has high acidity, which is the lively, citrus kind of taste.",
 	},
-	// "White coffee" (the spec's H1 line and its one question) waits until
-	// the wording is agreed, so the page says only what is settled.
+	// The owner asked for "white coffee" on 2026-12-29: customers were buying
+	// this one without knowing what it is.
 	"rev-it-up": {
-		RoastLine:  "Espresso only",
+		RoastLine:  "White coffee, for espresso only",
 		TastesLike: "Almond, peanut and peanut butter. Light, nutty and nothing like regular coffee.",
+		Q:          "What is white coffee?",
+		A:          "Coffee roasted far lighter than a light roast. There's no milk in it. It tastes nutty and low in acid, with a finish more like tea, and it's made to be pulled as espresso.",
 	},
 	// The spec's answer ends on "[WAITING: decaf process]"; the client has
 	// since confirmed Swiss Water. Organic and fair trade stay out until the

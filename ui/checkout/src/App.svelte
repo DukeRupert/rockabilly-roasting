@@ -567,6 +567,9 @@
                     >
                       {item.product_title}
                     </p>
+                    {#if item.tags?.length}
+                      <p class="font-oswald font-bold text-ink text-xs mt-1" style="letter-spacing:0.1em; text-transform:uppercase;">{item.tags.join(' · ')}</p>
+                    {/if}
                     <p class="font-special text-chrome-deep text-xs mt-1">
                       {#if item.variant_label}{item.variant_label} · {/if}qty {item.quantity}
                     </p>

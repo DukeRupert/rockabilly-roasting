@@ -41,6 +41,8 @@
     // A limited-run coffee: the line reads "While supplies last*", the
     // asterisk linking to the terms' seasonal section.
     seasonal?: boolean;
+    // DECAF / WHITE COFFEE / ESPRESSO ONLY.
+    tags?: string[];
   }
 
   interface Props {
@@ -619,6 +621,7 @@
         product_slug: '',
         variant_label: variant.variant_label,
         seasonal: variant.seasonal,
+        tags: variant.tags,
         plan_name: plan.name,
         interval: '',
         interval_count: 1,
@@ -698,6 +701,9 @@
               <p class="font-oswald text-ink-soft text-xs" style="letter-spacing:0.04em;">
                 {line.plan_name} · Qty {line.quantity} · {line.unit_price === null ? 'priced at payment' : formatCents(line.unit_price)}
               </p>
+              {#if line.tags?.length}
+                <p class="font-oswald font-bold text-ink text-xs" style="letter-spacing:0.1em; text-transform:uppercase;">{line.tags.join(' · ')}</p>
+              {/if}
               {#if line.seasonal}
                 <p class="font-oswald text-ink-soft text-xs" style="letter-spacing:0.04em;">
                   While supplies last<a href="/terms#seasonal" target="_blank" rel="noopener" class="text-rust font-bold hover:underline" aria-label="Seasonal coffee terms (opens in a new tab)">*</a>
@@ -731,7 +737,7 @@
               <label for="picker-variant" class={labelClasses} style={labelStyle}>Item</label>
               <select id="picker-variant" bind:value={pickerVariantId} class={inputClasses} style={inputStyle}>
                 {#each catalog.variants as v (v.variant_id)}
-                  <option value={v.variant_id}>{v.product_title}{v.variant_label ? ` — ${v.variant_label}` : ''} · {formatCents(v.base_price)}{v.seasonal ? ' · While supplies last' : ''}</option>
+                  <option value={v.variant_id}>{v.product_title}{v.tags?.length ? ` (${v.tags.join(', ')})` : ''}{v.variant_label ? ` — ${v.variant_label}` : ''} · {formatCents(v.base_price)}{v.seasonal ? ' · While supplies last' : ''}</option>
                 {/each}
               </select>
             </div>

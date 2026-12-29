@@ -20,16 +20,19 @@ func TestBuildCoffeeAttrsReadsProductionTags(t *testing.T) {
 	})
 	if assert.NotNil(t, cascadia) {
 		assert.True(t, cascadia.IsDecaf, "is-decaf=true is decaf")
+		assert.False(t, cascadia.IsWhiteCoffee)
 		assert.False(t, cascadia.IsEspressoOnly, "Cascadia brews many ways")
 	}
 
 	revItUp := buildCoffeeAttrs([]domain.ProductAttributeValue{
 		{KeySlug: "is-decaf", Value: strPtr("false")},
+		{KeySlug: "is-white-coffee", Value: strPtr("true")},
 		{KeySlug: "brew-methods", Values: []string{"espresso"}},
 	})
 	if assert.NotNil(t, revItUp) {
 		assert.False(t, revItUp.IsDecaf, "is-decaf=false is not decaf")
 		assert.True(t, revItUp.IsEspressoOnly)
+		assert.True(t, revItUp.IsWhiteCoffee)
 	}
 
 	legacy := buildCoffeeAttrs([]domain.ProductAttributeValue{{KeySlug: "caffeine-level", Value: strPtr("decaf")}})

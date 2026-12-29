@@ -35,6 +35,8 @@ type SubscribeLineProps struct {
 	// Seasonal marks a limited-run coffee: the line reads "While supplies
 	// last*", and the asterisk links to the terms' seasonal section.
 	Seasonal bool `json:"seasonal"`
+	// Tags are the coffee's DECAF / WHITE COFFEE / ESPRESSO ONLY stamps.
+	Tags []string `json:"tags,omitempty"`
 	// NextChargeAt is this line's own plan's first renewal preview, rendered
 	// in MerchantTZ. Not carried in the JSON the Svelte app reads — it is
 	// built from the server clock, so re-rendering it client-side after
@@ -174,6 +176,7 @@ templ subscribeLineCard(line SubscribeLineProps, divider bool, tz *time.Location
 						{ line.ProductTitle }
 					</p>
 				}
+				@tagStamps(line.Tags, "mt-1.5")
 				if line.VariantLabel != "" {
 					<p class="font-oswald text-ink text-sm mt-1" style="letter-spacing:0.04em;">{ line.VariantLabel }</p>
 				}

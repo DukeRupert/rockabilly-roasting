@@ -143,7 +143,7 @@ func (d *Deps) subscriptionChoices(ctx context.Context, tx pgx.Tx) ([]storefront
 		choices[i] = storefront.SubscriptionChoice{
 			VariantID:    v.variantID,
 			ProductID:    v.productID,
-			ProductTitle: v.ProductTitle,
+			ProductTitle: storefront.TitleWithTags(v.ProductTitle, v.Tags),
 			VariantLabel: v.VariantLabel,
 			BasePrice:    v.BasePrice,
 		}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/google/uuid"
@@ -23,7 +24,7 @@ import (
 
 var (
 	decafCoffee    = &CoffeeAttrs{RoastLevel: "medium", IsDecaf: true}
-	espressoCoffee = &CoffeeAttrs{RoastLevel: "light", IsEspressoOnly: true}
+	espressoCoffee = &CoffeeAttrs{IsWhiteCoffee: true, IsEspressoOnly: true}
 	plainCoffee    = &CoffeeAttrs{RoastLevel: "dark"}
 )
 
@@ -35,11 +36,14 @@ func renderTo(t *testing.T, c templ.Component) string {
 }
 
 func TestCoffeeTags(t *testing.T) {
-	assert.Nil(t, coffeeTags(nil))
-	assert.Nil(t, coffeeTags(plainCoffee))
-	assert.Equal(t, []string{"Decaf"}, coffeeTags(decafCoffee))
-	assert.Equal(t, []string{"Espresso only"}, coffeeTags(espressoCoffee))
-	assert.Equal(t, []string{"Decaf", "Espresso only"}, coffeeTags(&CoffeeAttrs{IsDecaf: true, IsEspressoOnly: true}))
+	assert.Nil(t, CoffeeTags(nil))
+	assert.Nil(t, CoffeeTags(plainCoffee))
+	assert.Equal(t, []string{"Decaf"}, CoffeeTags(decafCoffee))
+	assert.Equal(t, []string{"White coffee", "Espresso only"}, CoffeeTags(espressoCoffee), "what it is, then how to brew it")
+	assert.Equal(t, []string{"Espresso only"}, CoffeeTags(&CoffeeAttrs{IsEspressoOnly: true}))
+	assert.Equal(t, "Rev It Up (White coffee, Espresso only)", TitleWithTags("Rev It Up", CoffeeTags(espressoCoffee)))
+	assert.Equal(t, "Chop Top", TitleWithTags("Chop Top", nil))
+	assert.Equal(t, []string{"Decaf", "Espresso only"}, CoffeeTags(&CoffeeAttrs{IsDecaf: true, IsEspressoOnly: true}))
 }
 
 func TestCoffeeTagStampsOnEverySurface(t *testing.T) {
@@ -65,6 +69,12 @@ func TestCoffeeTagStampsOnEverySurface(t *testing.T) {
 				Quantity: 1, UnitPrice: price, LineTotal: price, Coffee: c,
 			}}, Subtotal: price})
 		},
+		"subscribe box line": func(c *CoffeeAttrs) templ.Component {
+			return subscribeLineCard(SubscribeLineProps{ProductTitle: product.Title, Tags: CoffeeTags(c)}, false, time.UTC)
+		},
+		"wholesale order sheet": func(c *CoffeeAttrs) templ.Component {
+			return WholesalePortalContent(WholesalePortalProps{Products: []QuickOrderProduct{{ID: product.ID, Title: product.Title, Tags: CoffeeTags(c)}}})
+		},
 		"product page": func(c *CoffeeAttrs) templ.Component {
 			return ProductContent(ProductDetailProps{Product: &product, Coffee: c})
 		},
@@ -78,8 +88,11 @@ func TestCoffeeTagStampsOnEverySurface(t *testing.T) {
 			espresso := renderTo(t, render(espressoCoffee))
 			assert.True(t, containsTag(espresso, "Espresso only"), "%s: Rev It Up must carry ESPRESSO ONLY", name)
 
+			assert.True(t, containsTag(espresso, "White coffee"), "%s: Rev It Up must carry WHITE COFFEE", name)
+
 			plain := renderTo(t, render(plainCoffee))
 			assert.False(t, containsTag(plain, "Decaf"), "%s: a caffeinated coffee carries no DECAF stamp", name)
+			assert.False(t, containsTag(plain, "White coffee"), "%s: a regular coffee carries no WHITE COFFEE stamp", name)
 			assert.False(t, containsTag(plain, "Espresso only"), "%s: a drip coffee carries no ESPRESSO ONLY stamp", name)
 		})
 	}

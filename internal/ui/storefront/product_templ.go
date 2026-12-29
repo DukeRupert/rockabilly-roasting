@@ -120,7 +120,7 @@ type ProductNav struct {
 	Slug         string
 	ThumbnailURL string
 	RoastLevel   string       // optional, drives the dot scale on roast-based pairs
-	Coffee       *CoffeeAttrs // optional, for the DECAF / ESPRESSO ONLY stamps
+	Coffee       *CoffeeAttrs // optional, for the DECAF / WHITE COFFEE / ESPRESSO ONLY stamps
 }
 
 func ProductContent(props ProductDetailProps) templ.Component {

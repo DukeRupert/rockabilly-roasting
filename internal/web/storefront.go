@@ -1330,20 +1330,14 @@ func seasonalAttr(v domain.ProductAttributeValue) bool {
 	return (v.KeySlug == "is-seasonal" || v.KeySlug == "seasonal") && v.BoolValue()
 }
 
-// productIsSeasonal reports whether a product is tagged seasonal (see
-// seasonalAttr). Subscription lines for such a coffee point the buyer at the
-// terms' seasonal section, which says what happens when it runs out.
-func productIsSeasonal(ctx context.Context, tx pgx.Tx, d *Deps, productID uuid.UUID) (bool, error) {
+// productCoffeeAttrs loads one product's coffee attributes, for the lines that
+// need its stamps or its seasonal note. Nil when it has none (not a coffee).
+func productCoffeeAttrs(ctx context.Context, tx pgx.Tx, d *Deps, productID uuid.UUID) (*storefront.CoffeeAttrs, error) {
 	vals, err := d.AttributeService.ListProductAttributeValues(ctx, tx, productID)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	for _, v := range vals {
-		if seasonalAttr(v) {
-			return true, nil
-		}
-	}
-	return false, nil
+	return buildCoffeeAttrs(vals), nil
 }
 
 // buildCoffeeAttrs converts product attribute values into a CoffeeAttrs for template rendering.
@@ -1419,6 +1413,11 @@ func buildCoffeeAttrs(vals []domain.ProductAttributeValue) *storefront.CoffeeAtt
 			// caffeine-level case below is the name this code first read.
 			if v.BoolValue() {
 				attrs.IsDecaf = true
+				found = true
+			}
+		case "is-white-coffee":
+			if v.BoolValue() {
+				attrs.IsWhiteCoffee = true
 				found = true
 			}
 		case "caffeine-level":

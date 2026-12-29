@@ -22,7 +22,7 @@ type CartItemDisplay struct {
 	ProductTitle string
 	ProductSlug  string
 	VariantLabel string       // human-readable options, e.g. "Whole Bean · 12oz"; "" when the product has no options
-	Coffee       *CoffeeAttrs // nil for non-coffee; carries the DECAF / ESPRESSO ONLY stamps
+	Coffee       *CoffeeAttrs // nil for non-coffee; carries the DECAF / WHITE COFFEE / ESPRESSO ONLY stamps
 	ThumbnailURL string
 	SKU          string
 	Quantity     int

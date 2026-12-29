@@ -1,5 +1,5 @@
 # Build artifacts
-server
+/server
 /migrate
 /sentrycheck
 

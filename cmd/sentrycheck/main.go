@@ -1,6 +1,7 @@
 // Sentry smoke test — sends one message to the configured Sentry project
 // so you can confirm events are arriving. Reads SENTRY_DSN (and optionally
-// SENTRY_ENVIRONMENT / SENTRY_RELEASE) from .env, matching the server.
+// SENTRY_ENVIRONMENT) from .env, matching the server. The release is the build
+// version, "dev" under go run.
 //
 // Usage: go run ./cmd/sentrycheck
 package main
@@ -10,6 +11,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/dukerupert/hiri/internal/platform/build"
 	"github.com/getsentry/sentry-go"
 	"github.com/joho/godotenv"
 )
@@ -25,7 +27,7 @@ func main() {
 	err := sentry.Init(sentry.ClientOptions{
 		Dsn:         dsn,
 		Environment: os.Getenv("SENTRY_ENVIRONMENT"),
-		Release:     os.Getenv("SENTRY_RELEASE"),
+		Release:     build.Version,
 	})
 	if err != nil {
 		log.Fatalf("sentry.Init: %s", err)

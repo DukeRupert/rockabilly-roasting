@@ -76,9 +76,11 @@ func run() error {
 
 	// Sentry — must init before the logger so slog records can be forwarded.
 	sentryEnabled, err := hiresentry.Init(hiresentry.Config{
-		DSN:              os.Getenv("SENTRY_DSN"),
-		Environment:      os.Getenv("SENTRY_ENVIRONMENT"),
-		Release:          os.Getenv("SENTRY_RELEASE"),
+		DSN:         os.Getenv("SENTRY_DSN"),
+		Environment: os.Getenv("SENTRY_ENVIRONMENT"),
+		// The version stamped into the binary, never an env var: a hand-set
+		// SENTRY_RELEASE sat at v1.15.0 in production through v1.152.
+		Release:          build.Version,
 		TracesSampleRate: 0,
 	})
 	if err != nil {

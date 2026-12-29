@@ -23,6 +23,7 @@ import (
 
 	"github.com/dukerupert/hiri/docs"
 	"github.com/dukerupert/hiri/internal/app"
+	"github.com/dukerupert/hiri/internal/domain"
 	"github.com/dukerupert/hiri/internal/emailtemplates"
 	"github.com/dukerupert/hiri/internal/jobs"
 	"github.com/dukerupert/hiri/internal/platform/audit"
@@ -43,6 +44,7 @@ import (
 	"github.com/dukerupert/hiri/internal/platform/sessions"
 	"github.com/dukerupert/hiri/internal/platform/shipping"
 	"github.com/dukerupert/hiri/internal/platform/turnstile"
+	"github.com/dukerupert/hiri/internal/platform/vision"
 	"github.com/dukerupert/hiri/internal/store"
 	"github.com/dukerupert/hiri/internal/web"
 )
@@ -120,6 +122,17 @@ func run() error {
 		return fmt.Errorf("ping database: %w", err)
 	}
 	logger.Info("connected to database")
+
+	// Demo mode adds buttons that write to clients and open their pages, and
+	// swaps the mailer for one that delivers to a short list. A database has to
+	// say it is a demo by name, so the switch cannot be thrown on a real shop.
+	demoMode := os.Getenv("DEMO_MODE") == "true"
+	if demoMode {
+		if name := pool.Config().ConnConfig.Database; !strings.HasSuffix(name, "_demo") {
+			return fmt.Errorf("DEMO_MODE needs a database whose name ends in _demo, not %q", name)
+		}
+		logger.Warn("demo mode is on: email goes only to DEMO_EMAIL_ALLOWLIST")
+	}
 
 	// Infrastructure
 	auditWriter := audit.NewAuditWriter()
@@ -218,7 +231,10 @@ func run() error {
 		labelProvider = shipping.NewEasyPostProvider(os.Getenv("EASYPOST_API_KEY"))
 	}
 	shippoWebhookSecret := os.Getenv("SHIPPO_WEBHOOK_SECRET")
-	mailer := email.NewPostmarkSender(os.Getenv("POSTMARK_SERVER_TOKEN"))
+	var mailer email.Sender = email.NewPostmarkSender(os.Getenv("POSTMARK_SERVER_TOKEN"))
+	if demoMode {
+		mailer = email.NewAllowlist(mailer, os.Getenv("DEMO_EMAIL_ALLOWLIST"))
+	}
 	merchantTZName := os.Getenv("MERCHANT_TIMEZONE")
 	if merchantTZName == "" {
 		merchantTZName = "America/Los_Angeles"
@@ -591,6 +607,34 @@ func run() error {
 		WithSettings(settingsStore)
 	servicePlanSvc := app.NewServicePlanService(servicePlanStore, equipmentStore, auditWriter).
 		WithScheduling(serviceTicketSvc, moduleSvc, metricsReg)
+	technicianStore := store.NewTechnicianStore()
+	technicianSvc := app.NewTechnicianService(technicianStore, auditWriter)
+	serviceContactEmail := os.Getenv("SERVICE_CONTACT_EMAIL")
+	if serviceContactEmail == "" {
+		serviceContactEmail = emailtemplates.ContactEmail
+	}
+	serviceNoticeSvc := app.NewServiceNoticeService(app.ServiceNoticeDeps{
+		Notices: store.NewServiceNoticeStore(), Technicians: technicianStore,
+		Customers: customerStore, Users: customerUserStore, Settings: settingsStore,
+		Plans: servicePlanSvc, Tickets: serviceTicketSvc, Modules: moduleSvc,
+		Audit: auditWriter, Metrics: metricsReg, Signer: orderActionSigner,
+		Email: emailEnv, ContactEmail: serviceContactEmail,
+	})
+	// Nameplate scanning needs a key; keeping the photos needs R2. Each works,
+	// or is left out, on its own.
+	categories := make([]string, 0, len(domain.EquipmentCategories()))
+	for _, c := range domain.EquipmentCategories() {
+		categories = append(categories, string(c))
+	}
+	nameplateReader := vision.NewNameplateReader(os.Getenv("ANTHROPIC_API_KEY"), categories, domain.EquipmentMakes())
+	if !nameplateReader.Enabled() {
+		logger.Warn("feature disabled", "feature", "nameplate scanning", "reason", "ANTHROPIC_API_KEY is empty")
+	}
+	var nameplatePhotos app.PhotoStore
+	if os.Getenv("R2_ACCOUNT_ID") != "" {
+		nameplatePhotos = r2Client
+	}
+	nameplateSvc := app.NewNameplateService(nameplateReader, nameplatePhotos)
 	whiteLabelSvc := app.NewWhiteLabelService(catalogSvc, pricingSvc, catalogStore, attributeStore, customerStore, auditWriter, metricsReg).
 		WithEmail(emailEnv, authSvc)
 	attributeSvc := app.NewAttributeService(attributeStore, auditWriter, metricsReg)
@@ -664,7 +708,9 @@ func run() error {
 	river.AddWorker(workers, jobs.NewAnnouncementDispatchWorker(announcementSvc, pool))
 	river.AddWorker(workers, jobs.NewAnnouncementSendWorker(announcementSvc, pool))
 	river.AddWorker(workers, jobs.NewServiceStaleSweepWorker(serviceTicketSvc, pool))
-	river.AddWorker(workers, jobs.NewServiceMaintenanceSweepWorker(servicePlanSvc, pool, merchantTZ))
+	river.AddWorker(workers, jobs.NewServiceMaintenanceSweepWorker(servicePlanSvc, serviceNoticeSvc, pool, merchantTZ))
+	river.AddWorker(workers, jobs.NewServiceNoticeWorker(serviceNoticeSvc, pool))
+	river.AddWorker(workers, jobs.NewServiceNoticeReplyWorker(serviceNoticeSvc, pool))
 	river.AddWorker(workers, jobs.NewServiceTicketOpenedWorker(serviceTicketSvc, pool))
 
 	// QB workers are registered after the river client is created (they need it for job chaining)
@@ -895,6 +941,7 @@ func run() error {
 	// Staff typing in an order a customer gave them.
 	orderEntrySvc := app.NewOrderEntryService(orderRevisionSvc, customerSvc, shippingStore, merchantTZ)
 	announcementSvc.WithJobEnqueuer(enqueuer)
+	serviceNoticeSvc.WithEnqueuer(enqueuer)
 
 	// Register scheduler worker (needs the client for transactional inserts)
 	river.AddWorker(workers, jobs.NewRenewalSchedulerWorker(subscriptionSvc, pool, riverClient, metricsReg))
@@ -990,6 +1037,10 @@ func run() error {
 		EquipmentService:       equipmentSvc,
 		ServiceTicketService:   serviceTicketSvc,
 		ServicePlanService:     servicePlanSvc,
+		ServiceNoticeService:   serviceNoticeSvc,
+		TechnicianService:      technicianSvc,
+		NameplateService:       nameplateSvc,
+		DemoMode:               demoMode,
 		Enqueuer:               enqueuer,
 		R2Client:               r2Client,
 		MediaConfig:            mediaConfig,

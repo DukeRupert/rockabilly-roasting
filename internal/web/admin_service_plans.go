@@ -73,6 +73,7 @@ func (d *Deps) handleAdminMaintenanceList(w http.ResponseWriter, r *http.Request
 	var truncated bool
 	var counts admin.MaintenanceCounts
 	var nav admin.ServiceNav
+	var noticesOn bool
 	if err := store.Tx(ctx, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
 		rows, txErr = d.ServicePlanService.ListDue(ctx, tx, filter)
@@ -87,6 +88,10 @@ func (d *Deps) handleAdminMaintenanceList(w http.ResponseWriter, r *http.Request
 		if txErr != nil {
 			return txErr
 		}
+		noticesOn, txErr = d.ServiceNoticeService.Enabled(ctx, tx)
+		if txErr != nil {
+			return txErr
+		}
 		nav, txErr = d.serviceNav(ctx, tx)
 		return txErr
 	}); err != nil {
@@ -96,17 +101,20 @@ func (d *Deps) handleAdminMaintenanceList(w http.ResponseWriter, r *http.Request
 
 	staffName, staffRole := staffNameRole(r)
 	props := admin.MaintenanceDueProps{
-		Rows:      rows,
-		Nav:       nav,
-		Scope:     scope,
-		Counts:    counts,
-		Today:     today,
-		Truncated: truncated,
-		Limit:     maintenanceListLimit,
-		StaffName: staffName,
-		StaffRole: staffRole,
-		CanWrite:  staffCan(r, auth.PermWriteService),
-		Flash:     settingsFlash(r),
+		Rows:       rows,
+		Nav:        nav,
+		Scope:      scope,
+		Counts:     counts,
+		Today:      today,
+		Truncated:  truncated,
+		Limit:      maintenanceListLimit,
+		NoticesOn:  noticesOn,
+		Demo:       d.DemoMode,
+		MerchantTZ: d.MerchantTZ,
+		StaffName:  staffName,
+		StaffRole:  staffRole,
+		CanWrite:   staffCan(r, auth.PermWriteService),
+		Flash:      settingsFlash(r),
 	}
 
 	if IsHTMX(r) {
@@ -132,6 +140,8 @@ func maintenanceScope(raw string) store.MaintenanceScope {
 		return store.MaintenanceScopeUncovered
 	case store.MaintenanceScopeHistory:
 		return store.MaintenanceScopeHistory
+	case store.MaintenanceScopeNeedsCall:
+		return store.MaintenanceScopeNeedsCall
 	}
 	return store.MaintenanceScopeAll
 }
@@ -146,6 +156,7 @@ func (d *Deps) maintenanceCounts(ctx context.Context, tx pgx.Tx, today time.Time
 		{store.MaintenanceScopeOverdue, &counts.Overdue},
 		{store.MaintenanceScopeWarranty, &counts.Warranty},
 		{store.MaintenanceScopeUncovered, &counts.Uncovered},
+		{store.MaintenanceScopeNeedsCall, &counts.NeedsCall},
 	} {
 		n, err := d.ServicePlanService.CountDue(ctx, tx, store.MaintenanceFilter{Scope: pair.scope, Now: today})
 		if err != nil {

@@ -60,6 +60,20 @@ const OrderActionUndoSkip OrderActionPurpose = "undo_skip"
 // subscriptions is past due, until the TTL runs out.
 const OrderActionUpdateCard OrderActionPurpose = "update_card"
 
+// OrderActionServiceNotice lets a client read one maintenance notice and answer
+// it. It names a notice ID. The page shows their own machines and site and
+// nothing else about the account, and the worst a forwarded link can do is ask
+// for a visit, which a person then arranges by phone.
+const OrderActionServiceNotice OrderActionPurpose = "service_notice"
+
+// OrderActionServiceJob lets an outside technician read one job: the machines,
+// the site, and the client's name and phone number. That is customer data, so
+// this is the exception to the rule on OrderActionSigner, and three things keep
+// it narrow. It carries the notice's job key rather than its ID, so reassigning
+// the job kills the link; the page is read-only; and it refuses a technician
+// who has been deactivated.
+const OrderActionServiceJob OrderActionPurpose = "service_job"
+
 // OrderActionViewConfirmation marks the browser that just paid for an order,
 // so the confirmation page may show that buyer their own email address,
 // referral link and the "where did you hear about us" question. It names an

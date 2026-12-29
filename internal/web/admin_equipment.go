@@ -166,6 +166,13 @@ func (d *Deps) handleAdminEquipmentCreate(w http.ResponseWriter, r *http.Request
 		InstalledOn:       parseOptionalDate(values.InstalledOn),
 		WarrantyExpiresOn: parseOptionalDate(values.WarrantyExpiresOn),
 		Notes:             strings.TrimSpace(values.Notes),
+		TechnicianID:      parseOptionalUUID(values.TechnicianID),
+		NameplatePhotoKey: values.NameplatePhotoKey,
+	}
+	schedule, msg := equipmentSchedule(values)
+	if msg != "" {
+		d.rejectEquipmentForm(w, r, nil, values, msg)
+		return
 	}
 
 	var created *domain.Equipment
@@ -181,6 +188,11 @@ func (d *Deps) handleAdminEquipmentCreate(w http.ResponseWriter, r *http.Request
 		params.AddressID = siteID
 
 		created, txErr = d.EquipmentService.Register(ctx, tx, params, staffActor(r))
+		if txErr != nil || schedule == nil {
+			return txErr
+		}
+		schedule.EquipmentID = created.ID
+		_, txErr = d.ServicePlanService.AssignPlan(ctx, tx, *schedule, d.merchantToday(), staffActor(r))
 		return txErr
 	}); err != nil {
 		if msg, ok := equipmentValidationMessage(err); ok {
@@ -191,8 +203,11 @@ func (d *Deps) handleAdminEquipmentCreate(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	redirectFlash(w, r, "/admin/service/equipment/"+created.ID.String(),
-		created.Description()+" is on the register.")
+	flash := created.Description() + " is on the register."
+	if schedule != nil {
+		flash = created.Description() + " is on the register, with its maintenance scheduled."
+	}
+	redirectFlash(w, r, "/admin/service/equipment/"+created.ID.String(), flash)
 }
 
 // handleAdminEquipmentUpdate saves an edit.
@@ -219,6 +234,7 @@ func (d *Deps) handleAdminEquipmentUpdate(w http.ResponseWriter, r *http.Request
 		InstalledOn:       parseOptionalDate(values.InstalledOn),
 		WarrantyExpiresOn: parseOptionalDate(values.WarrantyExpiresOn),
 		Notes:             strings.TrimSpace(values.Notes),
+		TechnicianID:      parseOptionalUUID(values.TechnicianID),
 	}
 
 	var updated *domain.Equipment
@@ -306,6 +322,7 @@ func (d *Deps) handleAdminEquipmentShow(w http.ResponseWriter, r *http.Request) 
 
 	var equipment *domain.Equipment
 	var customerName, siteLabel string
+	var technician *domain.Technician
 	var activity []domain.AuditEntry
 	var tickets []admin.ServiceTicketRow
 	var maintenance admin.EquipmentMaintenanceProps
@@ -324,6 +341,13 @@ func (d *Deps) handleAdminEquipmentShow(w http.ResponseWriter, r *http.Request) 
 			return txErr
 		}
 		customerName = customerDisplayName(customer)
+
+		if equipment.TechnicianID != nil {
+			technician, txErr = d.TechnicianService.GetByID(ctx, tx, *equipment.TechnicianID)
+			if txErr != nil {
+				return txErr
+			}
+		}
 
 		if equipment.AddressID != nil {
 			addresses, addrErr := d.CustomerService.ListAddresses(ctx, tx, equipment.CustomerID)
@@ -377,6 +401,8 @@ func (d *Deps) handleAdminEquipmentShow(w http.ResponseWriter, r *http.Request) 
 		Equipment:    *equipment,
 		CustomerName: customerName,
 		SiteLabel:    siteLabel,
+		Technician:   technician,
+		HasPhoto:     equipment.NameplatePhotoKey != "" && d.NameplateService.CanShowPhotos(),
 		Activity:     activity,
 		Tickets:      tickets,
 		Maintenance:  maintenance,
@@ -459,6 +485,31 @@ func (d *Deps) fillEquipmentFormOptions(ctx context.Context, props *admin.Equipm
 			})
 		}
 
+		technicians, err := d.TechnicianService.List(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		for _, t := range technicians {
+			label := t.Label()
+			if !t.Active {
+				// Offered only to the machine that still names them, so that
+				// saving some other edit does not quietly unassign it.
+				if props.Values.TechnicianID != t.ID.String() {
+					continue
+				}
+				label += ", inactive"
+			}
+			props.Technicians = append(props.Technicians, admin.EquipmentOption{ID: t.ID, Label: label})
+		}
+		plans, err := d.ServicePlanService.ListPlans(ctx, tx, store.ServicePlanFilter{ActiveOnly: true})
+		if err != nil {
+			return err
+		}
+		for _, p := range plans {
+			props.Plans = append(props.Plans, admin.EquipmentOption{ID: p.ID, Label: p.Name})
+		}
+		props.ScanEnabled = d.NameplateService.Enabled()
+
 		if props.CustomerID == uuid.Nil {
 			return nil
 		}
@@ -494,7 +545,37 @@ func equipmentFormValues(r *http.Request) admin.EquipmentFormValues {
 		NewSiteCity:       strings.TrimSpace(r.FormValue("new_site_city")),
 		NewSiteState:      strings.TrimSpace(r.FormValue("new_site_state")),
 		NewSitePostalCode: strings.TrimSpace(r.FormValue("new_site_postal_code")),
+		TechnicianID:      r.PostFormValue("technician_id"),
+		NameplatePhotoKey: r.PostFormValue("nameplate_photo_key"),
+		PlanID:            r.PostFormValue("plan_id"),
+		StartsOn:          r.PostFormValue("starts_on"),
+		UnderContract:     r.PostFormValue("under_contract") == "1",
+		ContractEndsOn:    r.PostFormValue("contract_ends_on"),
 	}
+}
+
+// equipmentSchedule reads the schedule half of the add form. Nil means none was
+// chosen, and a message means what was typed cannot be used. The equipment id
+// is filled in once there is one.
+func equipmentSchedule(v admin.EquipmentFormValues) (*app.AssignServicePlanParams, string) {
+	if v.PlanID == "" {
+		return nil, ""
+	}
+	planID, err := uuid.Parse(v.PlanID)
+	if err != nil {
+		return nil, app.ErrPlanNotFound.Error()
+	}
+	startsOn := parseOptionalDate(v.StartsOn)
+	if startsOn == nil {
+		return nil, "When was it last fully serviced? The schedule counts forward from that day."
+	}
+	ends := parseOptionalDate(v.ContractEndsOn)
+	if ends == nil && strings.TrimSpace(v.ContractEndsOn) != "" {
+		return nil, "That contract end date is not a date."
+	}
+	return &app.AssignServicePlanParams{
+		PlanID: planID, StartsOn: *startsOn, UnderContract: v.UnderContract, ContractEndsOn: ends,
+	}, ""
 }
 
 // equipmentValidationMessage separates "you typed something wrong" from "the
@@ -509,7 +590,11 @@ func equipmentValidationMessage(err error) (string, bool) {
 		return "The new site's ZIP isn't valid. Enter a 5-digit ZIP.", true
 	case errors.Is(err, app.ErrEquipmentMakeRequired),
 		errors.Is(err, app.ErrInvalidEquipmentCategory),
-		errors.Is(err, app.ErrInvalidEquipmentOwnership):
+		errors.Is(err, app.ErrInvalidEquipmentOwnership),
+		errors.Is(err, app.ErrPlanNotFound),
+		errors.Is(err, app.ErrPlanInactive),
+		errors.Is(err, app.ErrPlanHasNoTasks),
+		errors.Is(err, app.ErrPlanContractEndsBeforeStart):
 		return err.Error(), true
 	}
 	return "", false

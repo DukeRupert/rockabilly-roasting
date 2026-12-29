@@ -25,6 +25,8 @@ type WholesaleEquipmentProps struct {
 	// — raised by staff against the account, or against a machine since retired.
 	OtherTickets []WholesaleTicketView
 	CartCount    int
+	// ServiceNotice asks about maintenance that is due, nil when nothing is.
+	ServiceNotice *ServiceNoticeProps
 	Success      string
 	Error        string
 	// ReportingID holds the report form open on one machine after a failed
@@ -65,6 +67,7 @@ templ WholesaleEquipmentContent(props WholesaleEquipmentProps) {
 					<p class="font-oswald font-bold text-rust text-sm" style="letter-spacing:0.04em;">{ props.Error }</p>
 				</div>
 			}
+			@ServiceNoticeBanner(props.ServiceNotice)
 			if len(props.Machines) == 0 && len(props.OtherTickets) == 0 {
 				<div class="border-2 border-ink bg-cream-hi py-14 px-6 text-center shadow-stamp">
 					<p class="font-slab text-ink text-lg uppercase" style="letter-spacing:0.02em;">Nothing on the books</p>

@@ -21,6 +21,10 @@ type EquipmentShowProps struct {
 	Equipment    domain.Equipment
 	CustomerName string
 	SiteLabel    string
+	// Technician is who services it, nil when that is the shop.
+	Technician *domain.Technician
+	// HasPhoto links to the nameplate photo.
+	HasPhoto bool
 	Activity     []domain.AuditEntry
 	// Tickets are every repair ever raised against this machine, newest first.
 	// This is the argument the page exists to let staff make: "we have replaced
@@ -134,6 +138,9 @@ templ EquipmentShowContent(props EquipmentShowProps) {
 						<div>
 							<dt class="label-font text-rr-muted">Serial number</dt>
 							<dd class="mt-0.5 font-mono text-sm text-rr-body">{ equipmentSerialLabel(props.Equipment) }</dd>
+							if props.HasPhoto {
+								<dd class="mt-0.5"><a href={ templ.SafeURL("/admin/service/equipment/" + props.Equipment.ID.String() + "/photo") } target="_blank" rel="noopener" class="text-sm underline">Nameplate photo</a></dd>
+							}
 						</div>
 						<div>
 							<dt class="label-font text-rr-muted">Installed</dt>
@@ -171,6 +178,18 @@ templ EquipmentShowContent(props EquipmentShowProps) {
 					<a href={ templ.SafeURL("/admin/customers/" + props.Equipment.CustomerID.String()) } class="mt-2 inline-block text-sm font-medium text-rr-heading underline">
 						Open the customer
 					</a>
+					<h2 class="mt-4 text-sm font-semibold text-rr-heading">Looked after by</h2>
+					if props.Technician != nil {
+						<p class="mt-1 text-sm text-rr-body">{ props.Technician.Label() }</p>
+						if props.Technician.Phone != "" {
+							<p class="text-sm text-rr-muted">{ props.Technician.Phone }</p>
+						}
+						if !props.Technician.Active {
+							<p class="text-sm text-rr-red">No longer active, so notices go to the shop.</p>
+						}
+					} else {
+						<p class="mt-1 text-sm text-rr-muted">The shop</p>
+					}
 				</div>
 			</div>
 			<div class="border border-rr-border bg-rr-surface">

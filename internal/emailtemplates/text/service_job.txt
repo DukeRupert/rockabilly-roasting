@@ -1,0 +1,14 @@
+{{define "service_job.txt"}}{{if eq .Response "accepted"}}{{.Customer}} said yes. Get in touch to agree a time.{{else if eq .Response "declined"}}{{.Customer}} said not now. The work is still due, and a call may help.{{else}}Service due: {{.Customer}}. We've asked them to schedule it, and you'll hear what they say.{{end}}
+{{range .Items}}
+- {{.Machine}}{{if .Serial}} (s/n {{.Serial}}){{end}}: {{.Task}}, due {{day .DueOn}}{{if .Warranty}} (warranty){{end}}{{end}}
+
+{{if .PreferredDays}}Best days: {{.PreferredDays}}
+{{end}}{{if .ResponseNote}}They said: {{.ResponseNote}}
+{{end}}{{if .Site}}Where: {{.Site}}
+{{end}}{{if .Phone}}Phone: {{.Phone}}
+{{end}}Email: {{.CustomerEmail}}
+
+See the job: {{.LinkURL}}
+
+{{.StoreName}} - Service
+{{end}}

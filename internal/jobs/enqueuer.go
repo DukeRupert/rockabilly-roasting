@@ -275,3 +275,20 @@ func (e *Enqueuer) EnqueueAnnouncementSend(ctx context.Context, tx pgx.Tx, annou
 	}, nil)
 	return err
 }
+
+// EnqueueServiceNotice enqueues a maintenance notice in tx. The daily run is at
+// 3am, so its notices wait for the send hour; one staff asked for goes now.
+func (e *Enqueuer) EnqueueServiceNotice(ctx context.Context, tx pgx.Tx, noticeID uuid.UUID, now bool) error {
+	var opts *river.InsertOpts
+	if !now {
+		opts = e.notifyOpts()
+	}
+	_, err := e.client.InsertTx(ctx, tx, ServiceNoticeArgs{NoticeID: noticeID}, opts)
+	return err
+}
+
+// EnqueueServiceNoticeReply enqueues the client's answer for the technician.
+func (e *Enqueuer) EnqueueServiceNoticeReply(ctx context.Context, tx pgx.Tx, noticeID uuid.UUID) error {
+	_, err := e.client.InsertTx(ctx, tx, ServiceNoticeReplyArgs{NoticeID: noticeID}, nil)
+	return err
+}

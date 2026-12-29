@@ -17,11 +17,13 @@ import templruntime "github.com/a-h/templ/runtime"
 // chrome offering no choice.
 
 const (
-	serviceTabTickets     = "/admin/service"
-	serviceTabEquipment   = "/admin/service/equipment"
-	serviceTabMaintenance = "/admin/service/maintenance"
-	serviceTabPlans       = "/admin/service/plans"
-	serviceTabCosts       = "/admin/service/costs"
+	serviceTabTickets       = "/admin/service"
+	serviceTabEquipment     = "/admin/service/equipment"
+	serviceTabMaintenance   = "/admin/service/maintenance"
+	serviceTabPlans         = "/admin/service/plans"
+	serviceTabCosts         = "/admin/service/costs"
+	serviceTabTechnicians   = "/admin/service/technicians"
+	serviceTabManufacturers = "/admin/service/manufacturers"
 )
 
 // ServiceNav is the per-request state the strip needs.
@@ -46,7 +48,9 @@ func (n ServiceNav) tabs() []sectionTab {
 		{Label: "Equipment", Href: serviceTabEquipment},
 		{Label: "Maintenance", Href: serviceTabMaintenance, Count: n.OverdueMaintenance},
 		{Label: "Plans", Href: serviceTabPlans},
+		{Label: "Technicians", Href: serviceTabTechnicians},
 		{Label: "Costs", Href: serviceTabCosts},
+		{Label: "Manufacturers", Href: serviceTabManufacturers},
 	}
 }
 

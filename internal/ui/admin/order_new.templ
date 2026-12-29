@@ -442,6 +442,12 @@ templ orderNewTotalRow(label, amount string) {
 	</tr>
 }
 
+// orderHelpLink opens a section of the entering-orders guide in a new tab, so a
+// half-typed order isn't lost.
+templ orderHelpLink(section string) {
+	<a href={ templ.SafeURL("/admin/help/entering-orders#" + section) } target="_blank" rel="noopener" class="text-rr-red hover:text-rr-red-lt">How this works<span class="sr-only">{ " (opens in a new tab)" }</span></a>
+}
+
 templ OrderNewContent(props OrderNewProps) {
 	<div data-active-path={ orderNewActivePath(props) } class="hidden"></div>
 	<div class="sm:flex sm:items-start sm:justify-between sm:gap-6">
@@ -449,7 +455,10 @@ templ OrderNewContent(props OrderNewProps) {
 			<h1 class="admin-page-title">New order</h1>
 			<p class="mt-2 text-sm text-rr-muted">Type in an order a customer gave you by phone, email or in person.</p>
 		</div>
-		<a href={ templ.SafeURL(orderNewActivePath(props)) } class="mt-4 shrink-0 text-sm font-semibold text-rr-red hover:text-rr-red-lt sm:mt-0">&larr; Back to orders</a>
+		<div class="mt-4 flex shrink-0 gap-4 text-sm font-semibold sm:mt-0">
+			@orderHelpLink("enter-an-order-for-a-customer")
+			<a href={ templ.SafeURL(orderNewActivePath(props)) } class="text-rr-red hover:text-rr-red-lt">&larr; Back to orders</a>
+		</div>
 	</div>
 	if props.Error != "" {
 		<div class="mt-6 border border-rr-border bg-rr-surface px-4 py-3" role="alert">

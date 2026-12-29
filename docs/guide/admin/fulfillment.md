@@ -19,7 +19,7 @@ Each tab shows a live count; the active tab is "stamped" (ink border + offset sh
 | **Shipped** | Orders handed to a carrier (shipped / partially shipped). |
 | **Delivered** | Orders confirmed delivered (delivered / partially delivered). |
 | **All** | Every order regardless of fulfillment status (still excludes unconfirmed intents). |
-| **Load list** | How many pounds of each coffee the delivery van needs. See [Load List](#load-list-loading-the-delivery-van) below. |
+| **Load list** | How many pounds of each coffee the delivery van needs. See [Load List](#load-list--loading-the-delivery-van) below. |
 
 ### Two View Modes
 

@@ -291,18 +291,20 @@ Orders that are pending, cancelled, already refunded, or not yet paid cannot be 
 
 1. Open the order detail page.
 2. Click **Refund Order** (appears only when refund is allowed).
-3. Confirm in the dialog that appears.
-4. The order status changes to "refunded" and the payment status changes to "refunded".
+3. Check the amount in the dialog that appears, then confirm.
+4. Stripe sends the money back to the customer's card.
+5. The order status changes to "refunded" and the payment status changes to "refunded".
 
 ### What happens
 
 - The order status is set to `refunded`.
 - The payment status is set to `refunded`.
+- The customer is emailed a refund confirmation.
 - An audit record is created.
 - The progress bar is hidden on the detail page.
 - No further actions are available on the order.
 
-**Important:** You must first process the refund in the **Stripe Dashboard** before clicking "Refund Order" in the admin panel. The "Refund Order" action records the refund in the system but does not initiate the Stripe refund itself. Process the refund in Stripe first, then click "Refund Order" here to update the order and payment status.
+**Partial refunds:** "Refund Order" sends back everything that has not been refunded yet, so you do not need to refund in Stripe first. To refund only part of an order, do it in the **Stripe Dashboard**. The order stays paid, the partial refund appears in its activity, and the customer is emailed the amount. If you use "Refund Order" later, the dialog shows only what is left.
 
 ---
 

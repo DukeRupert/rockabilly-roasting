@@ -176,6 +176,6 @@ SET shipping_address_id = @address_id, updated_at = now()
 WHERE o.id = @id
   AND EXISTS (
     SELECT 1 FROM addresses a
-    WHERE a.id = @address_id AND a.customer_id = o.customer_id
+    WHERE a.id = @address_id AND a.customer_id = o.customer_id AND a.deleted_at IS NULL
   )
 RETURNING o.*;

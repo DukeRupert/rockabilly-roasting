@@ -280,6 +280,10 @@ var (
 	// Address errors
 	ErrAddressNotFound = errors.New("address not found")
 	ErrLastAddress     = errors.New("cannot delete the only address")
+	// ErrAddressHasSubscription refuses deleting an address a live subscription
+	// ships to. Hiding it would leave coffee going somewhere the customer can no
+	// longer see, and customers cannot move a subscription's address themselves.
+	ErrAddressHasSubscription = errors.New("A subscription still ships to this address. Email info@rockabillyroasting.com and we will move it for you, then you can delete this one.")
 	// ErrAddressIncomplete signals a checkout address is missing one of the
 	// fields required to price + ship an order (street, city, state, ZIP).
 	// Surfaced to the buyer with a fix-it message rather than an opaque 500.

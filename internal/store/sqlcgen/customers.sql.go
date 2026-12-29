@@ -21,7 +21,7 @@ func (q *Queries) ClearDefaultAddresses(ctx context.Context, customerID *uuid.UU
 }
 
 const countAddresses = `-- name: CountAddresses :one
-SELECT count(*) FROM addresses WHERE customer_id = $1
+SELECT count(*) FROM addresses WHERE customer_id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) CountAddresses(ctx context.Context, customerID *uuid.UUID) (int64, error) {
@@ -35,7 +35,7 @@ const createAddress = `-- name: CreateAddress :one
 INSERT INTO addresses (id, customer_id, first_name, last_name, company, line1, line2,
                        city, state, postal_code, country_code, is_default)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default
+RETURNING id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default, deleted_at
 `
 
 type CreateAddressParams struct {
@@ -82,6 +82,7 @@ func (q *Queries) CreateAddress(ctx context.Context, arg CreateAddressParams) (A
 		&i.PostalCode,
 		&i.CountryCode,
 		&i.IsDefault,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -170,7 +171,7 @@ func (q *Queries) DeleteCustomer(ctx context.Context, id uuid.UUID) error {
 }
 
 const getAddress = `-- name: GetAddress :one
-SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default FROM addresses WHERE id = $1 AND customer_id = $2
+SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default, deleted_at FROM addresses WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL
 `
 
 type GetAddressParams struct {
@@ -194,14 +195,16 @@ func (q *Queries) GetAddress(ctx context.Context, arg GetAddressParams) (Address
 		&i.PostalCode,
 		&i.CountryCode,
 		&i.IsDefault,
+		&i.DeletedAt,
 	)
 	return i, err
 }
 
 const getAddressByID = `-- name: GetAddressByID :one
-SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default FROM addresses WHERE id = $1
+SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default, deleted_at FROM addresses WHERE id = $1
 `
 
+// Returns deleted addresses too: past orders still ship-to and bill-to them.
 func (q *Queries) GetAddressByID(ctx context.Context, id uuid.UUID) (Address, error) {
 	row := q.db.QueryRow(ctx, getAddressByID, id)
 	var i Address
@@ -218,6 +221,7 @@ func (q *Queries) GetAddressByID(ctx context.Context, id uuid.UUID) (Address, er
 		&i.PostalCode,
 		&i.CountryCode,
 		&i.IsDefault,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -348,8 +352,32 @@ func (q *Queries) GetCustomerByStripeCustomerID(ctx context.Context, stripeCusto
 	return i, err
 }
 
+const hideAddress = `-- name: HideAddress :exec
+WITH hidden AS (
+    UPDATE addresses a SET deleted_at = now(), is_default = false
+    WHERE a.id = $1 AND a.customer_id = $2 AND a.deleted_at IS NULL
+    RETURNING a.id
+), machines AS (
+    UPDATE equipment SET address_id = NULL WHERE address_id IN (SELECT hidden.id FROM hidden)
+)
+UPDATE service_tickets SET address_id = NULL WHERE address_id IN (SELECT hidden.id FROM hidden)
+`
+
+type HideAddressParams struct {
+	ID         uuid.UUID  `json:"id"`
+	CustomerID *uuid.UUID `json:"customer_id"`
+}
+
+// Hides an address that cannot be deleted because an order, cart or
+// subscription points at it. Machines and service tickets are detached from it,
+// which is what their ON DELETE SET NULL does when an address really goes.
+func (q *Queries) HideAddress(ctx context.Context, arg HideAddressParams) error {
+	_, err := q.db.Exec(ctx, hideAddress, arg.ID, arg.CustomerID)
+	return err
+}
+
 const listAddresses = `-- name: ListAddresses :many
-SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default FROM addresses WHERE customer_id = $1 ORDER BY is_default DESC, id
+SELECT id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default, deleted_at FROM addresses WHERE customer_id = $1 AND deleted_at IS NULL ORDER BY is_default DESC, id
 `
 
 func (q *Queries) ListAddresses(ctx context.Context, customerID *uuid.UUID) ([]Address, error) {
@@ -374,6 +402,7 @@ func (q *Queries) ListAddresses(ctx context.Context, customerID *uuid.UUID) ([]A
 			&i.PostalCode,
 			&i.CountryCode,
 			&i.IsDefault,
+			&i.DeletedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -484,7 +513,7 @@ func (q *Queries) RecordDeadPaymentMethod(ctx context.Context, arg RecordDeadPay
 }
 
 const setDefaultAddress = `-- name: SetDefaultAddress :exec
-UPDATE addresses SET is_default = true WHERE id = $1 AND customer_id = $2
+UPDATE addresses SET is_default = true WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL
 `
 
 type SetDefaultAddressParams struct {
@@ -501,8 +530,8 @@ const updateAddress = `-- name: UpdateAddress :one
 UPDATE addresses
 SET first_name = $3, last_name = $4, company = $5, line1 = $6, line2 = $7,
     city = $8, state = $9, postal_code = $10, country_code = $11
-WHERE id = $1 AND customer_id = $2
-RETURNING id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default
+WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL
+RETURNING id, customer_id, first_name, last_name, company, line1, line2, city, state, postal_code, country_code, is_default, deleted_at
 `
 
 type UpdateAddressParams struct {
@@ -547,6 +576,7 @@ func (q *Queries) UpdateAddress(ctx context.Context, arg UpdateAddressParams) (A
 		&i.PostalCode,
 		&i.CountryCode,
 		&i.IsDefault,
+		&i.DeletedAt,
 	)
 	return i, err
 }

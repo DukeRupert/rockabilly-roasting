@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/platform/audit"
 	"github.com/dukerupert/hiri/internal/ui/layouts"
 )
 
@@ -245,6 +246,57 @@ func canCancelOrder(status domain.OrderStatus) bool {
 func canRefundOrder(status domain.OrderStatus, paymentStatus domain.PaymentStatus) bool {
 	return (status == domain.OrderStatusComplete || status == domain.OrderStatusConfirmed) &&
 		paymentStatus == domain.PaymentStatusCaptured
+}
+
+// refundAmounts is what has been refunded so far and what Refund Order would
+// send back: the order total, less any partial refunds already made in Stripe. Those are only recorded in the
+// audit log, so it reads the entry with the highest running total; entries can
+// arrive out of order, because Stripe does not promise webhook order.
+func refundAmounts(props OrderShowProps) (refunded, remaining int) {
+	remaining = props.Order.Total
+	for _, e := range props.Activity {
+		if e.Action != audit.AuditOrderPartiallyRefunded {
+			continue
+		}
+		// Metadata comes back from jsonb, where every number is a float64.
+		total, okTotal := e.Metadata["total_refunded"].(float64)
+		left, okLeft := e.Metadata["remaining_refundable"].(float64)
+		if okTotal && okLeft && int(total) > refunded {
+			refunded, remaining = int(total), int(left)
+		}
+	}
+	return refunded, remaining
+}
+
+// refundHint is the tooltip on Refund Order.
+func refundHint(props OrderShowProps) string {
+	_, remaining := refundAmounts(props)
+	return fmt.Sprintf("Refunds %s to the customer's card through Stripe. Cannot be undone from Hiri.", formatCents(remaining))
+}
+
+// refundConfirm is the dialog in front of Refund Order.
+func refundConfirm(props OrderShowProps) ActionConfirm {
+	refunded, remaining := refundAmounts(props)
+	amount := formatCents(remaining)
+	c := ActionConfirm{
+		Title:   fmt.Sprintf("Refund %s to the customer?", amount),
+		Lead:    fmt.Sprintf("Sends %s back to the card through Stripe, then marks the order refunded.", amount),
+		Confirm: fmt.Sprintf("Refund %s", amount),
+		Danger:  true,
+	}
+	if refunded > 0 {
+		c.Points = append(c.Points, fmt.Sprintf("%s of this order has already been refunded. This sends back the rest.", formatCents(refunded)))
+	} else {
+		c.Points = append(c.Points, "The whole order total is refunded. To refund only part of it, do that in Stripe instead.")
+	}
+	c.Points = append(c.Points, "This cannot be undone from Hiri.")
+	if props.Order.CustomerID != nil {
+		c.Points = append(c.Points, "Hiri emails the customer a refund confirmation. Stripe may send its own receipt too.")
+	} else {
+		c.Points = append(c.Points, "Hiri has no customer on this order to email. Stripe may send its own receipt.")
+	}
+	c.Points = append(c.Points, "Refunding does not cancel the order or stop fulfillment — cancel it separately if the coffee has not gone out.")
+	return c
 }
 
 // canMarkOrderPaid gates the manual "mark as paid" override. Mirrors
@@ -979,23 +1031,12 @@ templ orderDangerZone(props OrderShowProps) {
 					method="post"
 					action={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s/refund", props.Order.ID.String())) }
 				>
-					@ActionWrap("hint-refund", fmt.Sprintf("Refunds the full %s to the customer's card through Stripe. Cannot be undone from Hiri.", formatCents(props.Order.Total))) {
+					@ActionWrap("hint-refund", refundHint(props)) {
 						<button
 							type="submit"
 							class="btn-danger w-full justify-center"
 							aria-describedby="hint-refund"
-							{ ConfirmAttrs(ActionConfirm{
-							Title: fmt.Sprintf("Refund %s to the customer?", formatCents(props.Order.Total)),
-							Lead:  fmt.Sprintf("Sends the full %s back to the card through Stripe, then marks the order refunded.", formatCents(props.Order.Total)),
-							Points: []string{
-								"The whole order total is refunded. There is no partial refund here — issue those in Stripe.",
-								"This cannot be undone from Hiri.",
-								"Stripe may email the customer its own receipt; Hiri does not.",
-								"Refunding does not cancel the order or stop fulfillment — cancel it separately if the coffee has not gone out.",
-							},
-							Confirm: fmt.Sprintf("Refund %s", formatCents(props.Order.Total)),
-							Danger:  true,
-						})... }
+							{ ConfirmAttrs(refundConfirm(props))... }
 						>
 							Refund Order
 						</button>

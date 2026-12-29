@@ -272,7 +272,7 @@ An order can only be cancelled when its status is **pending** or **confirmed**. 
 - The progress bar is hidden on the detail page.
 - No further fulfillment or shipping actions are available.
 
-Cancellation does **not** automatically issue a refund. If payment was captured, you must separately refund the order.
+Cancellation does **not** issue a refund. If the order was paid, use **Refund Order** instead: it takes the order out of the fulfillment queue too. Once an order is cancelled, it can only be refunded in the Stripe Dashboard.
 
 ---
 
@@ -302,7 +302,8 @@ Orders that are pending, cancelled, already refunded, or not yet paid cannot be 
 - The customer is emailed a refund confirmation.
 - An audit record is created.
 - The progress bar is hidden on the detail page.
-- No further actions are available on the order.
+- The order leaves the fulfillment queue and can no longer be packed, shipped or cancelled.
+- Any shipping label already bought stays bought. Refund it separately from the shipment.
 
 **Partial refunds:** "Refund Order" sends back everything that has not been refunded yet, so you do not need to refund in Stripe first. To refund only part of an order, do it in the **Stripe Dashboard**. The order stays paid, the partial refund appears in its activity, and the customer is emailed the amount. If you use "Refund Order" later, the dialog shows only what is left.
 

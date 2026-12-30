@@ -5,10 +5,12 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
 )
 
@@ -31,6 +33,7 @@ var tocOrder = map[string][]string{
 		"dashboard",
 		"catalog",
 		"orders",
+		"entering-orders",
 		"fulfillment",
 		"subscriptions",
 		"customers",
@@ -53,11 +56,17 @@ var tocOrder = map[string][]string{
 	},
 }
 
+// guideLink is a link from one guide to another in the same folder, written as
+// the file (orders.md#search) so that it also works on GitHub.
+var guideLink = regexp.MustCompile(`href="([a-z-]+)\.md(#[^"]*)?"`)
+
 // New reads all Markdown files from the given embed.FS, converts them to HTML,
 // and returns a Registry. The FS should contain files at guide/<audience>/<slug>.md.
 func New(fs embed.FS) (*Registry, error) {
 	md := goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
+		// Heading anchors, so a page can link to one section of a guide.
+		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 		goldmark.WithRendererOptions(html.WithUnsafe()),
 	)
 
@@ -84,7 +93,7 @@ func New(fs embed.FS) (*Registry, error) {
 			art := Article{
 				Slug:  slug,
 				Title: title,
-				HTML:  template.HTML(buf.String()),
+				HTML:  template.HTML(guideLink.ReplaceAllString(buf.String(), `href="$1$2"`)),
 			}
 			r.articles[audience][slug] = art
 			r.tocs[audience] = append(r.tocs[audience], art)

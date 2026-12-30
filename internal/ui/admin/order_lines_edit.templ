@@ -453,7 +453,10 @@ templ OrderLinesEditContent(props OrderLinesEditProps) {
 				}
 			</p>
 		</div>
-		<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="mt-4 shrink-0 text-sm font-semibold text-rr-red hover:text-rr-red-lt sm:mt-0">&larr; Back to order</a>
+		<div class="mt-4 flex shrink-0 gap-4 text-sm font-semibold sm:mt-0">
+			@orderHelpLink("edit-an-unpaid-order")
+			<a href={ templ.SafeURL(fmt.Sprintf("/admin/orders/%s", props.Order.ID)) } class="text-rr-red hover:text-rr-red-lt">&larr; Back to order</a>
+		</div>
 	</div>
 	if props.Error != "" {
 		<div class="mt-6 border border-rr-border bg-rr-surface px-4 py-3" role="alert">

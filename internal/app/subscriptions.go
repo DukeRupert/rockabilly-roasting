@@ -1243,6 +1243,8 @@ func nextPeriodEnd(start time.Time, interval domain.SubscriptionInterval, count 
 		return start.AddDate(0, 0, 21*count)
 	case domain.SubscriptionIntervalEvery30Days:
 		return start.AddDate(0, 0, 30*count)
+	case domain.SubscriptionIntervalEvery42Days:
+		return start.AddDate(0, 0, 42*count)
 	case domain.SubscriptionIntervalEvery60Days:
 		return start.AddDate(0, 0, 60*count)
 	case domain.SubscriptionIntervalEvery90Days:

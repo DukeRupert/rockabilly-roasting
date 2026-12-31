@@ -22,7 +22,7 @@ ship together (§2, "The box").
 ## 2. The model
 
 **A plan** (`subscription_plans`) is *how often* and *how much off*: an interval
-in days (7, 14, 21, 30, 60, 90 — never calendar months, so "every 30 days" means
+in days (7, 14, 21, 30, 42, 60, 90 — never calendar months, so "every 30 days" means
 one thing) and a discount percentage. It names no product. A customer can change
 what they receive without changing their schedule, and the reverse.
 

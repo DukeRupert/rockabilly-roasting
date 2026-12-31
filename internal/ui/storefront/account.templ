@@ -766,6 +766,8 @@ func intervalLabel(interval domain.SubscriptionInterval) string {
 		return "Every 3 weeks"
 	case domain.SubscriptionIntervalEvery30Days:
 		return "Monthly"
+	case domain.SubscriptionIntervalEvery42Days:
+		return "Every 6 weeks"
 	case domain.SubscriptionIntervalEvery60Days:
 		return "Every 2 months"
 	case domain.SubscriptionIntervalEvery90Days:

@@ -121,6 +121,8 @@ func SubscriptionIntervalDays(interval SubscriptionInterval, count int) int {
 		return 21 * count
 	case SubscriptionIntervalEvery30Days:
 		return 30 * count
+	case SubscriptionIntervalEvery42Days:
+		return 42 * count
 	case SubscriptionIntervalEvery60Days:
 		return 60 * count
 	case SubscriptionIntervalEvery90Days:

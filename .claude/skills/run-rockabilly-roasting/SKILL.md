@@ -46,12 +46,12 @@ Subtotal $18.00 Shipping At checkout You&#39;re $32.00 away from free shipping. 
 
 | command | what it does |
 |---|---|
-| `up` | starts container `rr-pg-dev` (volume `rockabilly-roasting_pgdata`, 127.0.0.1:5437), `mage db:migrate`, builds to `/tmp/rr-run/rr-server`, launches it with outbound creds blanked, then polls `/catalog` |
+| `up` | starts the compose Postgres (volume `rockabilly-roasting_pgdata`, 127.0.0.1:5437), `mage db:migrate`, builds to `/tmp/rr-run/rr-server`, launches it with outbound creds blanked, then polls `/catalog` |
 | `smoke [slug]` | cookie-jar cart flow: scrapes `variant_id` from `/catalog/<slug>`, `POST /cart/add`, prints the cart summary text and checkout-cart JSON |
 | `shot <path> [out]` | headless chromium screenshot at 1420x1000 (**no cookies**, see Gotchas) |
 | `psql [args]` | psql on the dev DB, e.g. `app.sh psql -Atc "select ..."` |
 | `logs` | `tail -f /tmp/rr-run/server.log` (JSON lines) |
-| `down` | kills the server, stops `rr-pg-dev` (`--rm`; the volume persists) |
+| `down` | kills the server, stops the compose Postgres (the volume persists) |
 
 Override with `RR_PORT`, `RR_PG_PORT`, `RR_RUN_DIR`.
 
@@ -74,8 +74,8 @@ Coupons: none exist in the dev DB. Create a throwaway one, then delete it afterw
 
 ## Run (human path)
 
-`mage dev` (templ + CSS + build + run) uses `.env` as-is: DB on 5433 (wrong
-container on this box) and live Postmark. Don't use it for agent checks.
+`mage dev` (templ + CSS + build + run) uses `.env` as-is, live Postmark
+included. Don't use it for agent checks.
 
 ## Test
 
@@ -88,8 +88,8 @@ go test ./internal/web/ ./internal/domain/   # ok in ~6s
 
 - **Port 5433 is hiri-core's Postgres**, not this project's. `.env`'s
   `DATABASE_URL` then fails with `password authentication failed for user "rr"`.
-  `docker compose up` here can't bind 5433 either. The driver mounts the
-  compose volume on 5437 instead.
+  This project's compose Postgres is on 5437; a `.env` from before that
+  change still says 5433.
 - **Blanking env vars works because godotenv never overrides a set variable,
   even an empty one.** The driver blanks `POSTMARK_SERVER_TOKEN`,
   `SHIPPO_API_KEY`, the `QB_*` client vars and `STAFF_NOTIFICATION_EMAIL`. With

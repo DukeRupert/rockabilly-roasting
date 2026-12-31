@@ -21,7 +21,7 @@ Hiri is a single-merchant ecommerce platform written in Go. It deploys as a **si
 ## Local Development Setup
 
 ```bash
-docker compose up -d          # Postgres 17 on localhost:5433
+docker compose up -d          # Postgres 17 on localhost:5437
 cp .env.example .env          # fill in API keys
 mage db:migrate               # run migrations
 mage seed                     # create admin user (set SEED_EMAIL, SEED_PASSWORD, SEED_NAME)

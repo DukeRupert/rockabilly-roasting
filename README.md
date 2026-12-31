@@ -11,7 +11,7 @@ Requires Go 1.27+, Docker (for Postgres), and [Mage](https://magefile.org/).
 ```bash
 go install github.com/magefile/mage@latest
 
-docker compose up -d        # Postgres 17 on localhost:5433
+docker compose up -d        # Postgres 17 on localhost:5437
 cp .env.example .env        # fill in API keys
 mage db:migrate             # run migrations
 mage seed                   # create admin user — needs SEED_EMAIL, SEED_PASSWORD, SEED_NAME in .env

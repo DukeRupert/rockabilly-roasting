@@ -7,7 +7,9 @@ services:
       POSTGRES_PASSWORD: firefly
       POSTGRES_DB: rr
     ports:
-      - "5433:5432"
+      # 5437, not 5433: hiri-core's Postgres has that one, so both can run.
+      # Loopback only: Docker publishes past ufw.
+      - "127.0.0.1:${RR_PG_PORT:-5437}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 

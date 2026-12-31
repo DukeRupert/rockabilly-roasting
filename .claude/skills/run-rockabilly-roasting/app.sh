@@ -17,7 +17,6 @@
 set -euo pipefail
 
 RUN_DIR=${RR_RUN_DIR:-/tmp/rr-run}
-PG_NAME=rr-pg-dev
 PG_PORT=${RR_PG_PORT:-5437}
 APP_ADDR=127.0.0.1:${RR_PORT:-8080}
 BASE=http://${APP_ADDR}
@@ -26,15 +25,12 @@ mkdir -p "$RUN_DIR"
 
 die() { echo "app.sh: $*" >&2; exit 1; }
 
+# The compose file's Postgres, under one project name from every worktree, so
+# only one container ever opens the data volume.
+compose() { RR_PG_PORT="$PG_PORT" docker compose -p rockabilly-roasting "$@"; }
+
 pg_up() {
-  if ! docker ps --format '{{.Names}}' | grep -qx "$PG_NAME"; then
-    # Reuses the compose project's data volume; compose itself can't start
-    # because its 5433 mapping collides with hiri-core's Postgres.
-    docker run -d --rm --name "$PG_NAME" \
-      -e POSTGRES_USER=rr -e POSTGRES_PASSWORD=firefly -e POSTGRES_DB=rr \
-      -p "127.0.0.1:${PG_PORT}:5432" \
-      -v rockabilly-roasting_pgdata:/var/lib/postgresql/data postgres:17 >/dev/null
-  fi
+  compose up -d --wait postgres >/dev/null
   timeout 30 bash -c "until pg_isready -h 127.0.0.1 -p $PG_PORT -q; do sleep 0.5; done" \
     || die "postgres did not come up on $PG_PORT"
 }
@@ -84,7 +80,7 @@ cmd_shot() {
 cmd_down() {
   if pid=$(server_pid) && kill -0 "$pid" 2>/dev/null; then kill "$pid"; fi
   rm -f "$RUN_DIR/server.pid"
-  docker stop "$PG_NAME" >/dev/null 2>&1 || true
+  compose stop postgres >/dev/null 2>&1 || true
   echo down
 }
 

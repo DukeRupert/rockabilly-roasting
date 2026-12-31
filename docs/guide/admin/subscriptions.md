@@ -15,7 +15,7 @@ Fill in the following fields:
 | Field | Description |
 |-------|-------------|
 | **Name** | A human-readable label (e.g. "Every 30 Days"). Shown to customers and staff. |
-| **Interval** | The delivery cadence. Options: Every 7 Days, Every 14 Days, Every 21 Days, Every 30 Days, Every 60 Days, Every 90 Days. |
+| **Interval** | The delivery cadence. Options: Every 7 Days, Every 14 Days, Every 21 Days, Every 30 Days, Every 42 Days (6 weeks), Every 60 Days, Every 90 Days. |
 | **Discount %** | A percentage discount applied to the product price for subscribers. Enter 0 for no discount, up to 100. |
 
 Click **Create Plan** to save. New plans are created in an active state by default.

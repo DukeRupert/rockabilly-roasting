@@ -218,6 +218,7 @@ var cadenceDays = map[domain.SubscriptionInterval]int{
 	domain.SubscriptionIntervalEvery14Days: 14,
 	domain.SubscriptionIntervalEvery21Days: 21,
 	domain.SubscriptionIntervalEvery30Days: 30,
+	domain.SubscriptionIntervalEvery42Days: 42,
 	domain.SubscriptionIntervalEvery60Days: 60,
 	domain.SubscriptionIntervalEvery90Days: 90,
 }

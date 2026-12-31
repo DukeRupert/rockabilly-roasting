@@ -15,6 +15,7 @@ const (
 	SubscriptionIntervalEvery14Days   SubscriptionInterval = "every_14_days"
 	SubscriptionIntervalEvery21Days   SubscriptionInterval = "every_21_days"
 	SubscriptionIntervalEvery30Days   SubscriptionInterval = "every_30_days"
+	SubscriptionIntervalEvery42Days   SubscriptionInterval = "every_42_days"
 	SubscriptionIntervalEvery60Days   SubscriptionInterval = "every_60_days"
 	SubscriptionIntervalEvery90Days   SubscriptionInterval = "every_90_days"
 )

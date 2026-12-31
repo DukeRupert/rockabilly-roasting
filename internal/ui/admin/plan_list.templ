@@ -22,6 +22,8 @@ func planIntervalLabel(interval domain.SubscriptionInterval, count int) string {
 		return "Every 21 Days"
 	case domain.SubscriptionIntervalEvery30Days:
 		return "Every 30 Days"
+	case domain.SubscriptionIntervalEvery42Days:
+		return "Every 42 Days"
 	case domain.SubscriptionIntervalEvery60Days:
 		return "Every 60 Days"
 	case domain.SubscriptionIntervalEvery90Days:
@@ -68,6 +70,7 @@ templ PlanListContent(props PlanListProps) {
 						<option value="every_14_days">Every 14 Days</option>
 						<option value="every_21_days">Every 21 Days</option>
 						<option value="every_30_days" selected>Every 30 Days</option>
+						<option value="every_42_days">Every 42 Days (6 weeks)</option>
 						<option value="every_60_days">Every 60 Days</option>
 						<option value="every_90_days">Every 90 Days</option>
 					</select>

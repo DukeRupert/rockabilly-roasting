@@ -121,6 +121,8 @@ func SubscriptionIntervalDays(interval SubscriptionInterval, count int) int {
 		return 21 * count
 	case SubscriptionIntervalEvery30Days:
 		return 30 * count
+	case SubscriptionIntervalEvery42Days:
+		return 42 * count
 	case SubscriptionIntervalEvery60Days:
 		return 60 * count
 	case SubscriptionIntervalEvery90Days:
@@ -128,4 +130,14 @@ func SubscriptionIntervalDays(interval SubscriptionInterval, count int) int {
 	default:
 		return 0
 	}
+}
+
+// SortPlansByInterval orders plans shortest cadence first, for a list a
+// customer reads. The plans query sorts by name, which puts "Weekly" after
+// "Monthly".
+func SortPlansByInterval(plans []SubscriptionPlan) {
+	sort.SliceStable(plans, func(i, j int) bool {
+		return SubscriptionIntervalDays(plans[i].Interval, plans[i].IntervalCount) <
+			SubscriptionIntervalDays(plans[j].Interval, plans[j].IntervalCount)
+	})
 }

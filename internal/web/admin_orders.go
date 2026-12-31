@@ -1585,8 +1585,8 @@ func (d *Deps) handleAdminOrderFulfillBatch(w http.ResponseWriter, r *http.Reque
 	d.runOrderBatch(w, r, "fulfilled", d.OrderService.FulfillBatch)
 }
 
-// handleAdminOrderShipBatch marks each selected order shipped, emailing the
-// customers whose order has a tracked label. POST /admin/orders/batch/ship.
+// handleAdminOrderShipBatch marks each selected order with a label shipped and
+// emails its customer. POST /admin/orders/batch/ship.
 func (d *Deps) handleAdminOrderShipBatch(w http.ResponseWriter, r *http.Request) {
 	d.runOrderBatch(w, r, "shipped", d.OrderService.ShipBatch)
 }

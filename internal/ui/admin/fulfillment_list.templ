@@ -177,7 +177,7 @@ func fulfillmentGroupTitle(method *domain.ShippingMethod) string {
 // groups. The group's rows in preselected start ticked.
 //
 // fulfillable and shippable are the rows Mark fulfilled and Mark shipped apply
-// to, by the same domain rules the service enforces; pick narrows the
+// to, by the same rules the service enforces; pick narrows the
 // selection to one of them. A row outside the list stays ticked but is not
 // posted, so a mixed selection acts on what it can.
 func fulfillmentGroupAlpineState(g FulfillmentGroup, preselected map[uuid.UUID]bool) string {
@@ -190,7 +190,7 @@ func fulfillmentGroupAlpineState(g FulfillmentGroup, preselected map[uuid.UUID]b
 		if r.Order.CanFulfill() {
 			fulfillable = append(fulfillable, r)
 		}
-		if r.Order.CanShip() {
+		if r.Order.CanShip() && r.LabelBought {
 			shippable = append(shippable, r)
 		}
 	}
@@ -631,16 +631,15 @@ templ fulfillmentStatusVerbs(group FulfillmentGroup, props FulfillmentListProps)
 			@fulfillmentBatchReturn(props)
 			<button
 				type="submit"
-				title="Mark each selected order shipped and email its tracking number. Fulfilled orders only."
+				title="Mark each selected order shipped and email its tracking number. Fulfilled orders with a label only."
 				:disabled="pick(shippable).length === 0"
 				class="inline-flex items-center rounded-sm border border-rr-border bg-rr-surface px-3 py-1.5 text-sm font-semibold text-rr-heading hover:bg-rr-raised disabled:cursor-not-allowed disabled:opacity-50"
 				{ ConfirmJSAttrs(`{
 				title: 'Mark ' + pick(shippable).length + ' order' + (pick(shippable).length === 1 ? '' : 's') + ' shipped?',
 				lead: 'Moves each order out of this queue to the Shipped tab.',
 				points: [
-					'Customers whose order has a label are emailed their tracking number straight away.',
-					'An order with no label is marked shipped without an email.',
-				].concat(selected.length > pick(shippable).length ? [(selected.length - pick(shippable).length) + ' selected but not fulfilled yet, so left as is.'] : []),
+					'Each customer is emailed their tracking number straight away.',
+				].concat(selected.length > pick(shippable).length ? [(selected.length - pick(shippable).length) + ' selected but not fulfilled yet, or with no label bought, so left as is.'] : []),
 				confirm: 'Mark shipped',
 			}`)... }
 			>
@@ -757,7 +756,9 @@ templ fulfillmentFlatRow(row OrderRow, props FulfillmentListProps) {
 // Shared by the desktop row and the phone card so the two cannot drift.
 templ fulfillmentRowBadges(row OrderRow) {
 	@FulfillmentStatusBadge(row.Order.FulfillmentStatus)
-	if row.LabelFailed {
+	if row.LabelBought {
+		<span class="badge badge-teal" title="A shipping label has been bought for this order.">Label bought</span>
+	} else if row.LabelFailed {
 		<span class="badge badge-red" title="Most recent label purchase failed — open the order to retry.">Label failed</span>
 	}
 	if row.AccountPastDue {
@@ -778,9 +779,8 @@ templ fulfillmentFlatRowBadges(row OrderRow) {
 // desktop columns carry, stacked. showShipVia is set on the post-handoff views,
 // which have no per-method grouping to answer "how is this going out?".
 //
-// "Shipped" is a shipping *method* there, not a fulfillment state; the table's
-// "Ship via" header says so and a card has no header, so the card carries the
-// word instead.
+// The table's "Ship via" header says what the method badge is; a card has no
+// header, so it carries the word instead.
 templ fulfillmentCardBody(row OrderRow, tz *time.Location, now time.Time, showShipVia bool) {
 	{{ stale := orderIsStale(row.Order, tz, now) }}
 	<div class="flex items-baseline justify-between gap-2">

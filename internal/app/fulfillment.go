@@ -97,6 +97,12 @@ func (s *FulfillmentService) ListOrdersWithFailedLabelAttempts(ctx context.Conte
 	return ids, nil
 }
 
+// ListOrdersWithLiveLabel returns the subset of the given orders that have a
+// shipping label bought and not refunded.
+func (s *FulfillmentService) ListOrdersWithLiveLabel(ctx context.Context, tx pgx.Tx, orderIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	return s.shipments.ListOrdersWithLiveLabel(ctx, tx, orderIDs)
+}
+
 // CountFailedLabelOrdersByChannel returns how many live orders are stuck
 // without a shipping label because their BuyLabel job gave up retrying, split
 // by sales channel. These do not resolve on their own — nothing re-enqueues

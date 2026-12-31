@@ -29,14 +29,14 @@ The bulk verbs available depend on the section's shipping method:
 
 | Section | Bulk verbs |
 |---------|-----------|
-| **Ship via carrier** | Print packing slips · **Mark fulfilled** · **Mark shipped** (emails tracking to customers whose order has a label) · Print invoices · pick a carrier service and **Buy labels** (charges your Shippo account) |
+| **Ship via carrier** | Print packing slips · **Mark fulfilled** · **Mark shipped** (needs a label; emails the customer their tracking number) · Print invoices · pick a carrier service and **Buy labels** (charges your Shippo account) |
 | **Pickup** | Print packing slips · **Mark fulfilled** · **Mark ready for pickup** (emails the customer) · **Mark picked up** |
 | **Local delivery** | Print packing slips · **Mark fulfilled** · **Out for delivery** (emails the customer) |
 | **No shipping method** | Print packing slips · **Mark fulfilled** · Print invoices |
 
-**Mark fulfilled** and **Mark shipped** are on the retail queue only. The number on each button is how many of the selected orders it will change: Mark fulfilled takes paid orders that aren't fulfilled yet, and Mark shipped takes fulfilled ones. The rest are left alone.
+**Mark fulfilled** and **Mark shipped** are on the retail queue only. The number on each button is how many of the selected orders it will change: Mark fulfilled takes paid orders that aren't fulfilled yet, and Mark shipped takes fulfilled ones with a shipping label (marked **Label bought**). To ship an order on a label bought somewhere else, use **Mark Shipped** on its own page; no tracking email is sent. The rest are left alone.
 
-**Your selection is kept.** After a status change, the orders you picked stay ticked as long as they are still on the tab, so you can mark a batch fulfilled and then mark the same batch shipped. Shipped orders leave the queue for the **Shipped** tab. Buying labels does not keep the selection, so the same labels aren't bought twice. Buy them before you mark the batch fulfilled and shipped, or the customers get no tracking email.
+**Your selection is kept.** After a status change, the orders you picked stay ticked as long as they are still on the tab, so you can mark a batch fulfilled and then mark the same batch shipped. Shipped orders leave the queue for the **Shipped** tab. Buying labels does not keep the selection, so the same labels aren't bought twice. Buy them first, then mark the batch fulfilled and shipped.
 
 After a bulk verb runs, a banner at the top of the page summarizes the result — how many succeeded, and a linked per-order list of any that were skipped (with the reason) so you can jump in and fix them.
 
@@ -79,7 +79,7 @@ Click an order number to go to its detail page. Review:
 
 - The line items (what to pack)
 - The shipping address (where to send it)
-- The shipping method (pickup, local delivery, or shipped)
+- The shipping method (pickup, local delivery, or carrier)
 - Any customer notes
 
 ### 3. Print a Packing Slip
@@ -103,7 +103,7 @@ Once items are packed, click **Fulfill Order** on the order detail page.
 
 ### 5. Buy a Shipping Label
 
-For orders with shipping method "Shipped", buy a label directly from the order detail page. There is **no dimensions form** — you only pick a carrier service; weight, box size, and addresses are all derived server-side.
+For orders with shipping method "Carrier", buy a label directly from the order detail page. There is **no dimensions form** — you only pick a carrier service; weight, box size, and addresses are all derived server-side.
 
 **To buy a label:**
 
@@ -130,7 +130,7 @@ Once a label has been bought and stored, a **Label ({tracking number})** link ap
 
 ### 7. Mark as Shipped
 
-After attaching the shipping label and handing the package to the carrier, click **Mark Shipped** on the order detail page (`POST /admin/orders/{id}/ship`). This button appears only for carrier ("Shipped") orders — pickup and local-delivery orders use their own verbs instead (see [Non-Shipped Orders](#fulfillment-for-non-shipped-orders) below).
+After attaching the shipping label and handing the package to the carrier, click **Mark Shipped** on the order detail page (`POST /admin/orders/{id}/ship`). This button appears only for carrier orders — pickup and local-delivery orders use their own verbs instead (see [Non-Shipped Orders](#fulfillment-for-non-shipped-orders) below).
 
 **Requirements for marking shipped:**
 - Fulfillment status must be **fulfilled**

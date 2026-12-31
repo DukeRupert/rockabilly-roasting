@@ -61,6 +61,8 @@ func (d *Deps) registerOrderRoutes(mux routeMux) {
 	mux.Handle("POST /admin/orders/{id}/ready-for-pickup", fulfill(d.handleAdminOrderReadyForPickup))
 	mux.Handle("POST /admin/orders/{id}/picked-up", fulfill(d.handleAdminOrderPickedUp))
 	mux.Handle("POST /admin/orders/{id}/out-for-delivery", fulfill(d.handleAdminOrderOutForDelivery))
+	mux.Handle("POST /admin/orders/batch/fulfill", fulfill(d.handleAdminOrderFulfillBatch))
+	mux.Handle("POST /admin/orders/batch/ship", fulfill(d.handleAdminOrderShipBatch))
 	mux.Handle("POST /admin/orders/batch/ready-for-pickup", fulfill(d.handleAdminOrderReadyForPickupBatch))
 	mux.Handle("POST /admin/orders/batch/picked-up", fulfill(d.handleAdminOrderPickedUpBatch))
 	mux.Handle("POST /admin/orders/batch/out-for-delivery", fulfill(d.handleAdminOrderOutForDeliveryBatch))

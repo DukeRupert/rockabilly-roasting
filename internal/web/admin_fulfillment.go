@@ -268,6 +268,7 @@ func (d *Deps) renderFulfillmentList(w http.ResponseWriter, r *http.Request, cha
 		StaffName:   name,
 		StaffRole:   role,
 		BatchResult: parseBatchResultQuery(r.URL.Query()),
+		Selected:    parseSelectedQuery(r.URL.Query()),
 	}
 
 	if isFulfillmentActionView(view) {
@@ -283,6 +284,20 @@ func (d *Deps) renderFulfillmentList(w http.ResponseWriter, r *http.Request, cha
 	admin.FulfillmentList(props).Render(ctx, w) //nolint:errcheck
 }
 
+// parseSelectedQuery reads the orders a bulk verb's redirect asks to keep
+// ticked. Anything unreadable means nothing is ticked.
+func parseSelectedQuery(q url.Values) map[uuid.UUID]bool {
+	ids, status, _ := parseBatchOrderIDs(q.Get("selected"))
+	if status != 0 {
+		return nil
+	}
+	selected := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		selected[id] = true
+	}
+	return selected
+}
+
 // parseBatchResultQuery decodes the structured ?batch_result=… params written
 // by the bulk-verb handlers' redirect target. Returns nil when the params are
 // absent or any required piece is malformed — the banner silently disappears
@@ -295,7 +310,7 @@ func parseBatchResultQuery(q url.Values) *admin.BatchActionResult {
 		return nil
 	}
 	switch verb {
-	case "ready-for-pickup", "picked-up", "out-for-delivery":
+	case "fulfilled", "shipped", "ready-for-pickup", "picked-up", "out-for-delivery":
 	default:
 		return nil
 	}
@@ -318,7 +333,7 @@ func parseBatchResultQuery(q url.Values) *admin.BatchActionResult {
 		return result
 	}
 	idParts := strings.Split(q.Get("fail_ids"), ",")
-	reasonParts := strings.Split(q.Get("fail_reasons"), ",")
+	reasonParts := q["fail_reasons"]
 	n := len(idParts)
 	if len(reasonParts) < n {
 		n = len(reasonParts)

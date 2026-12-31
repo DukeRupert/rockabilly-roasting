@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dukerupert/hiri/internal/app"
 	"github.com/dukerupert/hiri/internal/domain"
@@ -1453,19 +1454,38 @@ func parseBatchOrderIDs(raw string) ([]uuid.UUID, int, string) {
 // queue paths (defaulting to retail) so a forged return_to can't bounce staff
 // off to an arbitrary URL.
 func fulfillmentReturnPath(r *http.Request) string {
-	if r.FormValue("return_to") == "/admin/wholesale/fulfillment" {
+	if r.PostFormValue("return_to") == "/admin/wholesale/fulfillment" {
 		return "/admin/wholesale/fulfillment"
 	}
 	return "/admin/fulfillment"
 }
 
+// fulfillmentReturnView is the tab a batch action was started from: Ready to
+// ship when it says so, otherwise the default. Only those two have bulk verbs.
+func fulfillmentReturnView(r *http.Request) string {
+	if r.PostFormValue("return_view") == "ready_to_ship" {
+		return "ready_to_ship"
+	}
+	return ""
+}
+
 // buildBatchResultRedirect constructs the fulfillment-queue redirect URL
-// carrying the result of a just-completed bulk verb. basePath is the queue the
-// action was launched from (see fulfillmentReturnPath). Reasons are joined with
-// commas; failureReasonFor's output never contains commas today so the
-// receiver can split unambiguously.
-func buildBatchResultRedirect(basePath, verb string, outcome app.BatchOutcome) string {
+// carrying the result of a just-completed bulk verb. basePath and view are the
+// queue and tab the action was launched from (see fulfillmentReturnPath).
+// Reasons are repeated params, one per failed order, because the text may
+// contain commas.
+func buildBatchResultRedirect(basePath, view, verb string, outcome app.BatchOutcome, selected []uuid.UUID) string {
 	v := url.Values{}
+	if view != "" {
+		v.Set("view", view)
+	}
+	if len(selected) > 0 {
+		parts := make([]string, len(selected))
+		for i, id := range selected {
+			parts[i] = id.String()
+		}
+		v.Set("selected", strings.Join(parts, ","))
+	}
 	v.Set("batch_result", verb)
 	v.Set("ok", strconv.Itoa(len(outcome.Succeeded)))
 	v.Set("fail", strconv.Itoa(len(outcome.Failed)))
@@ -1483,7 +1503,7 @@ func buildBatchResultRedirect(basePath, verb string, outcome app.BatchOutcome) s
 			reasons[i] = outcome.Failed[i].Reason
 		}
 		v.Set("fail_ids", strings.Join(ids, ","))
-		v.Set("fail_reasons", strings.Join(reasons, ","))
+		v["fail_reasons"] = reasons
 		if truncated {
 			v.Set("fail_truncated", "1")
 		}
@@ -1527,73 +1547,66 @@ func (d *Deps) handleAdminOrderPackingSlipBatch(w http.ResponseWriter, r *http.R
 	admin.PackingSlipBatch(admin.PackingSlipBatchProps{Items: items}).Render(ctx, w) //nolint:errcheck
 }
 
-// handleAdminOrderReadyForPickupBatch applies MarkReadyForPickup to each order
-// in the posted order_ids list. POST /admin/orders/batch/ready-for-pickup.
-// Same redirect-with-banner shape as handleAdminOrderPickedUpBatch. Each
-// successful row enqueues a "your order is ready" email.
+// orderBatchVerb is one of OrderService's bulk methods.
+type orderBatchVerb func(context.Context, *pgxpool.Pool, []uuid.UUID, app.Actor) (app.BatchOutcome, error)
+
+// runOrderBatch applies a bulk verb to the posted order_ids, then redirects to
+// the queue it was started from. The redirect carries the result for the
+// banner, including per-order failure reasons, and the selection, so the rows
+// still on the queue stay ticked for the next step.
+func (d *Deps) runOrderBatch(w http.ResponseWriter, r *http.Request, verb string, run orderBatchVerb) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	ids, status, msg := parseBatchOrderIDs(r.PostFormValue("order_ids"))
+	if status != 0 {
+		http.Error(w, msg, status)
+		return
+	}
+	// selected is everything ticked; order_ids may be only the part of it this
+	// verb applies to. It is display state, so a bad value falls back to
+	// order_ids rather than refusing the action.
+	selected, status, _ := parseBatchOrderIDs(r.PostFormValue("selected"))
+	if status != 0 {
+		selected = ids
+	}
+	outcome, err := run(r.Context(), d.Pool, ids, staffActor(r))
+	if err != nil {
+		Error(w, r, err)
+		return
+	}
+	http.Redirect(w, r, buildBatchResultRedirect(fulfillmentReturnPath(r), fulfillmentReturnView(r), verb, outcome, selected), http.StatusSeeOther)
+}
+
+// handleAdminOrderFulfillBatch marks each selected order fulfilled.
+// POST /admin/orders/batch/fulfill.
+func (d *Deps) handleAdminOrderFulfillBatch(w http.ResponseWriter, r *http.Request) {
+	d.runOrderBatch(w, r, "fulfilled", d.OrderService.FulfillBatch)
+}
+
+// handleAdminOrderShipBatch marks each selected order shipped, emailing the
+// customers whose order has a tracked label. POST /admin/orders/batch/ship.
+func (d *Deps) handleAdminOrderShipBatch(w http.ResponseWriter, r *http.Request) {
+	d.runOrderBatch(w, r, "shipped", d.OrderService.ShipBatch)
+}
+
+// handleAdminOrderReadyForPickupBatch marks each selected order ready and
+// emails the customer. POST /admin/orders/batch/ready-for-pickup.
 func (d *Deps) handleAdminOrderReadyForPickupBatch(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
-		return
-	}
-	ids, status, msg := parseBatchOrderIDs(r.FormValue("order_ids"))
-	if status != 0 {
-		http.Error(w, msg, status)
-		return
-	}
-	outcome, err := d.OrderService.MarkReadyForPickupBatch(ctx, d.Pool, ids, staffActor(r))
-	if err != nil {
-		Error(w, r, err)
-		return
-	}
-	http.Redirect(w, r, buildBatchResultRedirect(fulfillmentReturnPath(r), "ready-for-pickup", outcome), http.StatusSeeOther)
+	d.runOrderBatch(w, r, "ready-for-pickup", d.OrderService.MarkReadyForPickupBatch)
 }
 
-// handleAdminOrderPickedUpBatch applies MarkPickedUp to each order in the
-// posted order_ids list. POST /admin/orders/batch/picked-up. Always redirects
-// to /admin/fulfillment with a structured batch_result query string the
-// fulfillment list templ renders as the inline banner — including per-order
-// failure reasons so staff can fix the rejected rows.
+// handleAdminOrderPickedUpBatch marks each selected order picked up.
+// POST /admin/orders/batch/picked-up.
 func (d *Deps) handleAdminOrderPickedUpBatch(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
-		return
-	}
-	ids, status, msg := parseBatchOrderIDs(r.FormValue("order_ids"))
-	if status != 0 {
-		http.Error(w, msg, status)
-		return
-	}
-	outcome, err := d.OrderService.MarkPickedUpBatch(ctx, d.Pool, ids, staffActor(r))
-	if err != nil {
-		Error(w, r, err)
-		return
-	}
-	http.Redirect(w, r, buildBatchResultRedirect(fulfillmentReturnPath(r), "picked-up", outcome), http.StatusSeeOther)
+	d.runOrderBatch(w, r, "picked-up", d.OrderService.MarkPickedUpBatch)
 }
 
-// handleAdminOrderOutForDeliveryBatch applies MarkOutForDelivery to each order
-// in the posted order_ids list. POST /admin/orders/batch/out-for-delivery.
-// Same redirect-with-banner shape as handleAdminOrderPickedUpBatch.
+// handleAdminOrderOutForDeliveryBatch marks each selected order out for
+// delivery and emails the customer. POST /admin/orders/batch/out-for-delivery.
 func (d *Deps) handleAdminOrderOutForDeliveryBatch(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
-		return
-	}
-	ids, status, msg := parseBatchOrderIDs(r.FormValue("order_ids"))
-	if status != 0 {
-		http.Error(w, msg, status)
-		return
-	}
-	outcome, err := d.OrderService.MarkOutForDeliveryBatch(ctx, d.Pool, ids, staffActor(r))
-	if err != nil {
-		Error(w, r, err)
-		return
-	}
-	http.Redirect(w, r, buildBatchResultRedirect(fulfillmentReturnPath(r), "out-for-delivery", outcome), http.StatusSeeOther)
+	d.runOrderBatch(w, r, "out-for-delivery", d.OrderService.MarkOutForDeliveryBatch)
 }
 
 // loadOrderInvoiceProps fetches everything needed to render a single invoice

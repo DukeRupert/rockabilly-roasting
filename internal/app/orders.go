@@ -1456,6 +1456,26 @@ type BatchFailure struct {
 	Reason  string
 }
 
+// FulfillBatch applies FulfillOrder to each ID independently, refusing unpaid
+// orders as the order page's button does. Same per-order independence and
+// ordering guarantees as MarkPickedUpBatch. No email is sent.
+func (s *OrderService) FulfillBatch(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, actor Actor) (BatchOutcome, error) {
+	return s.runBulkOrderVerb(ctx, pool, ids, func(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+		_, err := s.FulfillOrder(ctx, tx, id, RefuseUnpaid, actor)
+		return err
+	})
+}
+
+// ShipBatch applies ShipOrder to each ID independently. Same per-order
+// independence and ordering guarantees as MarkPickedUpBatch. Each order with a
+// tracked label enqueues its shipped email in its own tx.
+func (s *OrderService) ShipBatch(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, actor Actor) (BatchOutcome, error) {
+	return s.runBulkOrderVerb(ctx, pool, ids, func(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+		_, err := s.ShipOrder(ctx, tx, id, actor)
+		return err
+	})
+}
+
 // MarkReadyForPickupBatch applies MarkReadyForPickup to each ID independently.
 // Same per-order independence and ordering guarantees as MarkPickedUpBatch.
 // Each successful row enqueues a "your order is ready" email in its own tx.

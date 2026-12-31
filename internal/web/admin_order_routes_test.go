@@ -42,6 +42,8 @@ var orderRoutePerms = map[string]string{
 	"POST /admin/orders/{id}/ready-for-pickup":                auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/picked-up":                       auth.PermUpdateFulfillment,
 	"POST /admin/orders/{id}/out-for-delivery":                auth.PermUpdateFulfillment,
+	"POST /admin/orders/batch/fulfill":                        auth.PermUpdateFulfillment,
+	"POST /admin/orders/batch/ship":                           auth.PermUpdateFulfillment,
 	"POST /admin/orders/batch/ready-for-pickup":               auth.PermUpdateFulfillment,
 	"POST /admin/orders/batch/picked-up":                      auth.PermUpdateFulfillment,
 	"POST /admin/orders/batch/out-for-delivery":               auth.PermUpdateFulfillment,

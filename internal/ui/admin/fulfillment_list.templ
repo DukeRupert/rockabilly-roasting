@@ -3,7 +3,6 @@ package admin
 import (
 	"fmt"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -58,11 +57,20 @@ type FulfillmentListProps struct {
 	// handler parses ?batch_result=… query params from the redirect and forwards
 	// them here for the banner partial to render. Nil on a normal page load.
 	BatchResult *BatchActionResult
+	// Selected is the orders to render already ticked: the ones a bulk verb
+	// was just run on. Orders no longer in the list are ignored.
+	Selected map[uuid.UUID]bool
+}
+
+// retail reports whether this is the retail queue, the only one offering
+// bulk Mark fulfilled and Mark shipped.
+func (p FulfillmentListProps) retail() bool {
+	return p.BasePath == "/admin/fulfillment"
 }
 
 // BatchActionResult is the staff-facing summary of a just-completed bulk
-// fulfillment operation. Verb names the operation ("ready-for-pickup",
-// "picked-up", "out-for-delivery"); Succeeded counts the orders that
+// fulfillment operation. Verb names the operation ("fulfilled", "shipped",
+// "ready-for-pickup", "picked-up", "out-for-delivery"); Succeeded counts the orders that
 // completed; Failures carries per-order rejection details. Truncated is true
 // when the redirect URL's reason list was capped to fit within URL-length
 // limits.
@@ -85,6 +93,10 @@ type BatchActionFailure struct {
 // batchVerbLabel returns the human phrase for the banner header.
 func batchVerbLabel(verb string) string {
 	switch verb {
+	case "fulfilled":
+		return "marked fulfilled"
+	case "shipped":
+		return "marked shipped"
 	case "ready-for-pickup":
 		return "marked ready for pickup"
 	case "picked-up":
@@ -162,15 +174,32 @@ func fulfillmentGroupTitle(method *domain.ShippingMethod) string {
 
 // fulfillmentGroupAlpineState builds a unique Alpine x-data scope per group
 // so each section tracks its own multi-select set without leaking across
-// groups. Uses the method key as a stable suffix.
-func fulfillmentGroupAlpineState(g FulfillmentGroup) string {
-	ids := make([]string, len(g.Rows))
-	for i, r := range g.Rows {
-		ids[i] = `"` + r.Order.ID.String() + `"`
+// groups. The group's rows in preselected start ticked.
+//
+// fulfillable and shippable are the rows Mark fulfilled and Mark shipped apply
+// to, by the same domain rules the service enforces; pick narrows the
+// selection to one of them. A row outside the list stays ticked but is not
+// posted, so a mixed selection acts on what it can.
+func fulfillmentGroupAlpineState(g FulfillmentGroup, preselected map[uuid.UUID]bool) string {
+	var all, selected, fulfillable, shippable []OrderRow
+	for _, r := range g.Rows {
+		all = append(all, r)
+		if preselected[r.Order.ID] {
+			selected = append(selected, r)
+		}
+		if r.Order.CanFulfill() {
+			fulfillable = append(fulfillable, r)
+		}
+		if r.Order.CanShip() {
+			shippable = append(shippable, r)
+		}
 	}
 	return `{
-		selected: [],
-		allIds: [` + strings.Join(ids, ",") + `]
+		selected: ` + orderListIDsJSON(selected) + `,
+		allIds: ` + orderListIDsJSON(all) + `,
+		fulfillable: ` + orderListIDsJSON(fulfillable) + `,
+		shippable: ` + orderListIDsJSON(shippable) + `,
+		pick(ids) { return this.selected.filter((id) => ids.includes(id)) }
 	}`
 }
 
@@ -186,17 +215,21 @@ func fulfillmentGroupAnchor(method *domain.ShippingMethod) string {
 // fulfillmentGroupHintCopy is the affordance hint shown above a group's table
 // when nothing in it is selected — it names the bulk verb available for that
 // shipping method so staff know what the checkboxes unlock without clicking.
-func fulfillmentGroupHintCopy(method *domain.ShippingMethod) string {
+func fulfillmentGroupHintCopy(method *domain.ShippingMethod, retail bool) string {
+	fulfill, ship := "", ""
+	if retail {
+		fulfill, ship = "mark fulfilled, ", "mark shipped, "
+	}
 	if method == nil {
-		return "Select orders to print packing slips or invoices in bulk."
+		return "Select orders to " + fulfill + "print packing slips, or print invoices in bulk."
 	}
 	switch *method {
 	case domain.ShippingMethodShipped:
-		return "Select orders to print packing slips, print invoices, or buy labels in bulk."
+		return "Select orders to " + fulfill + ship + "print packing slips, print invoices, or buy labels in bulk."
 	case domain.ShippingMethodPickup:
-		return "Select orders to print packing slips, mark ready for pickup, or mark picked up in bulk."
+		return "Select orders to " + fulfill + "print packing slips, mark ready for pickup, or mark picked up in bulk."
 	case domain.ShippingMethodLocalDelivery:
-		return "Select orders to print packing slips or send out for delivery in bulk."
+		return "Select orders to " + fulfill + "print packing slips, or send out for delivery in bulk."
 	}
 	return "Select orders to print packing slips in bulk."
 }
@@ -340,7 +373,7 @@ templ fulfillmentActionView(props FulfillmentListProps) {
 }
 
 templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps) {
-	<section id={ fulfillmentGroupAnchor(group.Method) } class="flex flex-col" x-data={ fulfillmentGroupAlpineState(group) }>
+	<section id={ fulfillmentGroupAnchor(group.Method) } class="flex flex-col" x-data={ fulfillmentGroupAlpineState(group, props.Selected) }>
 		<!-- Section header: method badge + row count, plus the hint that the
 		     action bar replaces once any row in the group is selected. -->
 		<header class="flex flex-wrap items-end justify-between gap-3 mb-2 sm:order-1">
@@ -351,7 +384,7 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 				<span class="text-xs text-rr-muted tabular-nums">{ fmt.Sprintf("%d", len(group.Rows)) }</span>
 			</div>
 			<p x-show="selected.length === 0" class="text-xs text-rr-muted">
-				{ fulfillmentGroupHintCopy(group.Method) }
+				{ fulfillmentGroupHintCopy(group.Method, props.retail()) }
 			</p>
 			<!-- Bulk action bar — per-method verbs. Print packing slips is the
 			     pack-and-ship workhorse and appears on every group; the
@@ -444,6 +477,9 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 				>
 					Print packing slips
 				</button>
+				if props.retail() {
+					@fulfillmentStatusVerbs(group, props)
+				}
 				if group.Method != nil && *group.Method == domain.ShippingMethodShipped {
 					<button
 						type="button"
@@ -488,7 +524,7 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 				} else if group.Method != nil && *group.Method == domain.ShippingMethodPickup {
 					<form method="post" action="/admin/orders/batch/ready-for-pickup" class="contents">
 						<input type="hidden" name="order_ids" :value="selected.join(',')"/>
-						<input type="hidden" name="return_to" value={ props.BasePath }/>
+						@fulfillmentBatchReturn(props)
 						<button
 							type="submit"
 							title="Mark each selected order ready for pickup and email the customer."
@@ -508,7 +544,7 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 					</form>
 					<form method="post" action="/admin/orders/batch/picked-up" class="contents">
 						<input type="hidden" name="order_ids" :value="selected.join(',')"/>
-						<input type="hidden" name="return_to" value={ props.BasePath }/>
+						@fulfillmentBatchReturn(props)
 						<button
 							type="submit"
 							title="Mark each selected order as picked up by the customer."
@@ -528,7 +564,7 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 				} else if group.Method != nil && *group.Method == domain.ShippingMethodLocalDelivery {
 					<form method="post" action="/admin/orders/batch/out-for-delivery" class="contents">
 						<input type="hidden" name="order_ids" :value="selected.join(',')"/>
-						<input type="hidden" name="return_to" value={ props.BasePath }/>
+						@fulfillmentBatchReturn(props)
 						<button
 							type="submit"
 							title="Email a delivery notification to each customer and mark the orders out for delivery."
@@ -559,6 +595,59 @@ templ fulfillmentGroupSection(group FulfillmentGroup, props FulfillmentListProps
 			</div>
 		</div>
 	</section>
+}
+
+// fulfillmentBatchReturn is the part of a bulk form that brings staff back to
+// the same tab with the same orders ticked.
+templ fulfillmentBatchReturn(props FulfillmentListProps) {
+	<input type="hidden" name="selected" :value="selected.join(',')"/>
+	<input type="hidden" name="return_to" value={ props.BasePath }/>
+	<input type="hidden" name="return_view" value={ props.View }/>
+}
+
+// fulfillmentStatusVerbs is the retail pair Mark fulfilled, then Mark shipped.
+// Each button counts and posts only the selected orders it applies to.
+//
+// Mark fulfilled has no confirm: it emails nobody and Revert Fulfillment
+// undoes it. Mark shipped does, because the email it sends can't be recalled.
+templ fulfillmentStatusVerbs(group FulfillmentGroup, props FulfillmentListProps) {
+	if props.View == "needs_action" {
+		<form method="post" action="/admin/orders/batch/fulfill" class="contents">
+			<input type="hidden" name="order_ids" :value="pick(fulfillable).join(',')"/>
+			@fulfillmentBatchReturn(props)
+			<button
+				type="submit"
+				title="Mark each selected order packed. Paid, unfulfilled orders only. No email is sent."
+				:disabled="pick(fulfillable).length === 0"
+				class="inline-flex items-center rounded-sm border border-rr-border bg-rr-surface px-3 py-1.5 text-sm font-semibold text-rr-heading hover:bg-rr-raised disabled:cursor-not-allowed disabled:opacity-50"
+			>
+				Mark fulfilled (<span class="tabular-nums" x-text="pick(fulfillable).length">0</span>)
+			</button>
+		</form>
+	}
+	if group.Method != nil && *group.Method == domain.ShippingMethodShipped {
+		<form method="post" action="/admin/orders/batch/ship" class="contents">
+			<input type="hidden" name="order_ids" :value="pick(shippable).join(',')"/>
+			@fulfillmentBatchReturn(props)
+			<button
+				type="submit"
+				title="Mark each selected order shipped and email its tracking number. Fulfilled orders only."
+				:disabled="pick(shippable).length === 0"
+				class="inline-flex items-center rounded-sm border border-rr-border bg-rr-surface px-3 py-1.5 text-sm font-semibold text-rr-heading hover:bg-rr-raised disabled:cursor-not-allowed disabled:opacity-50"
+				{ ConfirmJSAttrs(`{
+				title: 'Mark ' + pick(shippable).length + ' order' + (pick(shippable).length === 1 ? '' : 's') + ' shipped?',
+				lead: 'Moves each order out of this queue to the Shipped tab.',
+				points: [
+					'Customers whose order has a label are emailed their tracking number straight away.',
+					'An order with no label is marked shipped without an email.',
+				].concat(selected.length > pick(shippable).length ? [(selected.length - pick(shippable).length) + ' selected but not fulfilled yet, so left as is.'] : []),
+				confirm: 'Mark shipped',
+			}`)... }
+			>
+				Mark shipped (<span class="tabular-nums" x-text="pick(shippable).length">0</span>)
+			</button>
+		</form>
+	}
 }
 
 // fulfillmentFlatView renders post-handoff queues (Shipped / Delivered /

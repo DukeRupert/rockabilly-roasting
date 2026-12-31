@@ -73,12 +73,18 @@ type Deps struct {
 	EquipmentService     *app.EquipmentService
 	ServiceTicketService *app.ServiceTicketService
 	ServicePlanService   *app.ServicePlanService
-	AuditWriter          *audit.AuditWriter // for cross-boundary audit events (OAuth connect/disconnect); prefer recording through a service
-	PaymentProvider      payments.Provider
-	RiverClient          *river.Client[pgx.Tx]
-	Enqueuer             app.JobEnqueuer // shared job enqueuer; applies notification quiet hours (see jobs.Enqueuer)
-	R2Client             *media.R2Client
-	MediaConfig          *media.Config
+	ServiceNoticeService *app.ServiceNoticeService
+	TechnicianService    *app.TechnicianService
+	NameplateService     *app.NameplateService
+	// DemoMode adds the controls a sales demo needs. cmd/server refuses to set
+	// it against a database that is not named as a demo.
+	DemoMode        bool
+	AuditWriter     *audit.AuditWriter // for cross-boundary audit events (OAuth connect/disconnect); prefer recording through a service
+	PaymentProvider payments.Provider
+	RiverClient     *river.Client[pgx.Tx]
+	Enqueuer        app.JobEnqueuer // shared job enqueuer; applies notification quiet hours (see jobs.Enqueuer)
+	R2Client        *media.R2Client
+	MediaConfig     *media.Config
 	// QB resolves which Intuit app is configured — a database row now, so it
 	// can change while the server runs — and is itself the quickbooks.Client
 	// handlers call. It is never nil: an unconfigured deployment gets
@@ -216,6 +222,13 @@ func NewRouter(deps *Deps) http.Handler {
 	// See web/update_card.go.
 	mux.HandleFunc("GET /subscriptions/update-card", deps.handleUpdateCardPage)
 	mux.HandleFunc("POST /subscriptions/update-card", deps.handleUpdateCard)
+	// A maintenance notice's links: the client's answer page and an outside
+	// technician's job sheet. Public and token-authenticated like the three
+	// above. See web/service_notice.go.
+	mux.HandleFunc("GET /service/notice", deps.handleServiceNotice)
+	mux.HandleFunc("POST /service/notice", deps.handleServiceNoticeRespond)
+	mux.HandleFunc("POST /service/notice/seen", deps.handleServiceNoticeSeen)
+	mux.HandleFunc("GET /service/job", deps.handleServiceJob)
 	mux.HandleFunc("GET /privacy", deps.handlePrivacyPage)
 	mux.HandleFunc("GET /terms", deps.handleTermsPage)
 	mux.HandleFunc("GET /shipping", deps.handleShippingPage)
@@ -736,6 +749,7 @@ func NewRouter(deps *Deps) http.Handler {
 	}
 	settingsServiceRoute("GET /admin/settings/service", deps.handleAdminSettingsService)
 	settingsServiceRoute("POST /admin/settings/service", deps.handleAdminServiceLaborRatesUpdate)
+	settingsServiceRoute("POST /admin/settings/service/notices", deps.handleAdminServiceNoticesToggle)
 	settingsRoute("GET /admin/settings/box-presets", deps.handleAdminBoxPresets)
 	settingsRoute("POST /admin/settings/box-presets", deps.handleAdminBoxPresetCreate)
 	settingsRoute("POST /admin/settings/box-presets/{id}", deps.handleAdminBoxPresetUpdate)
@@ -806,6 +820,8 @@ func NewRouter(deps *Deps) http.Handler {
 	// The site picker fragment, refreshed when the customer select changes.
 	serviceWrite("GET /admin/service/equipment/addresses", deps.handleAdminEquipmentAddresses)
 	serviceWrite("POST /admin/service/equipment", deps.handleAdminEquipmentCreate)
+	serviceWrite("POST /admin/service/equipment/scan", deps.handleAdminEquipmentScan)
+	serviceRead("GET /admin/service/equipment/{id}/photo", deps.handleAdminEquipmentPhoto)
 	serviceRead("GET /admin/service/equipment/{id}", deps.handleAdminEquipmentShow)
 	serviceWrite("GET /admin/service/equipment/{id}/edit", deps.handleAdminEquipmentEdit)
 	serviceWrite("POST /admin/service/equipment/{id}", deps.handleAdminEquipmentUpdate)
@@ -816,6 +832,13 @@ func NewRouter(deps *Deps) http.Handler {
 	// one on.
 	serviceRead("GET /admin/service/maintenance", deps.handleAdminMaintenanceList)
 	serviceRead("GET /admin/service/maintenance/calendar", deps.handleAdminMaintenanceCalendar)
+	serviceWrite("POST /admin/service/maintenance/run", deps.handleAdminMaintenanceRun)
+	serviceWrite("POST /admin/service/notices/{id}/resend", deps.handleAdminServiceNoticeResend)
+	serviceWrite("GET /admin/service/notices/{id}/open/{who}", deps.handleAdminServiceNoticeOpen)
+	serviceRead("GET /admin/service/technicians", deps.handleAdminTechnicianList)
+	serviceWrite("POST /admin/service/technicians", deps.handleAdminTechnicianCreate)
+	serviceWrite("POST /admin/service/technicians/{id}", deps.handleAdminTechnicianUpdate)
+	serviceRead("GET /admin/service/manufacturers", deps.handleAdminServiceManufacturers)
 	serviceWrite("POST /admin/service/maintenance/{id}/complete", deps.handleAdminMaintenanceComplete)
 	serviceWrite("POST /admin/service/maintenance/{id}/skip", deps.handleAdminMaintenanceSkip)
 
@@ -976,6 +999,8 @@ func crossOriginProtection(next http.Handler) http.Handler {
 var bodyLimitOverrides = map[string]int64{
 	// White-label label art. Handler cap is maxLabelImageBytes (10 MiB).
 	"/wholesale/white-label": maxLabelImageBytes + (1 << 20),
+	// Nameplate photos, read by the server and not only stored.
+	"/admin/service/equipment/scan": maxNameplatePhotoBytes + (1 << 20),
 }
 
 // maxBodySizeMiddleware limits request body size for non-webhook routes.

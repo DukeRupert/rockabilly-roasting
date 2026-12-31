@@ -13,7 +13,7 @@ import (
 )
 
 const getStoreSettings = `-- name: GetStoreSettings :one
-SELECT id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents FROM store_settings WHERE id = true
+SELECT id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents, service_notices_enabled FROM store_settings WHERE id = true
 `
 
 func (q *Queries) GetStoreSettings(ctx context.Context) (StoreSetting, error) {
@@ -34,6 +34,7 @@ func (q *Queries) GetStoreSettings(ctx context.Context) (StoreSetting, error) {
 		&i.QbShippingItemName,
 		&i.ServiceLaborRateCents,
 		&i.ServiceTravelRateCents,
+		&i.ServiceNoticesEnabled,
 	)
 	return i, err
 }
@@ -43,7 +44,7 @@ UPDATE store_settings
 SET default_wholesale_price_list_id = $1,
     updated_at = now()
 WHERE id = true
-RETURNING id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents
+RETURNING id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents, service_notices_enabled
 `
 
 func (q *Queries) UpdateDefaultWholesalePriceList(ctx context.Context, defaultWholesalePriceListID *uuid.UUID) (StoreSetting, error) {
@@ -64,6 +65,7 @@ func (q *Queries) UpdateDefaultWholesalePriceList(ctx context.Context, defaultWh
 		&i.QbShippingItemName,
 		&i.ServiceLaborRateCents,
 		&i.ServiceTravelRateCents,
+		&i.ServiceNoticesEnabled,
 	)
 	return i, err
 }
@@ -75,7 +77,7 @@ SET tax_mode   = $1,
     tax_label  = $3,
     updated_at = now()
 WHERE id = true
-RETURNING id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents
+RETURNING id, tax_mode, tax_rate, tax_label, created_at, updated_at, default_wholesale_price_list_id, qb_billing_mode, qb_sales_item_id, qb_sales_item_name, qb_shipping_item_id, qb_shipping_item_name, service_labor_rate_cents, service_travel_rate_cents, service_notices_enabled
 `
 
 type UpdateTaxConfigParams struct {
@@ -102,6 +104,7 @@ func (q *Queries) UpdateTaxConfig(ctx context.Context, arg UpdateTaxConfigParams
 		&i.QbShippingItemName,
 		&i.ServiceLaborRateCents,
 		&i.ServiceTravelRateCents,
+		&i.ServiceNoticesEnabled,
 	)
 	return i, err
 }

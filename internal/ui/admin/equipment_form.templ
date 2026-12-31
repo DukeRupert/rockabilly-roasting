@@ -26,6 +26,11 @@ type EquipmentFormProps struct {
 	CustomerID uuid.UUID
 	Customers  []EquipmentOption
 	Addresses  []EquipmentOption
+	// Technicians and Plans fill the "who looks after it" and schedule pickers.
+	Technicians []EquipmentOption
+	Plans       []EquipmentOption
+	// ScanEnabled shows the photo button. Off when no API key is set.
+	ScanEnabled bool
 	// Values echo back what was typed when a save is rejected, so a fat-fingered
 	// serial does not cost the other eight fields.
 	Values    EquipmentFormValues
@@ -57,6 +62,14 @@ type EquipmentFormValues struct {
 	NewSiteCity       string
 	NewSiteState      string
 	NewSitePostalCode string
+	// TechnicianID is who services it; blank means the shop's own inbox.
+	TechnicianID      string
+	NameplatePhotoKey string
+	// The schedule, set only when adding. PlanID blank means none yet.
+	PlanID         string
+	StartsOn       string
+	UnderContract  bool
+	ContractEndsOn string
 }
 
 // HasNewSite reports whether a site was typed rather than picked.
@@ -94,6 +107,9 @@ func EquipmentFormValuesFrom(e *domain.Equipment) EquipmentFormValues {
 	}
 	if e.AddressID != nil {
 		v.AddressID = e.AddressID.String()
+	}
+	if e.TechnicianID != nil {
+		v.TechnicianID = e.TechnicianID.String()
 	}
 	if e.InstalledOn != nil {
 		v.InstalledOn = e.InstalledOn.Format("2006-01-02")
@@ -142,7 +158,21 @@ templ EquipmentFormContent(props EquipmentFormProps) {
 			<p class="text-sm font-medium text-rr-red">{ props.Error }</p>
 		</div>
 	}
+	if props.ScanEnabled && !props.isEdit() {
+		<div class="mt-6 border border-rr-border bg-rr-raised p-4" x-data="nameplateScan">
+			<!-- The input is the button: a label wrapped round it opens the camera on
+			     a phone and the file picker on a desk, and stays a real, focusable
+			     control for a keyboard. -->
+			<label class="btn-secondary cursor-pointer focus-within:outline focus-within:outline-2" x-bind:class="busy && 'opacity-60'">
+				<span>Scan the nameplate</span>
+				<input type="file" accept="image/*" capture="environment" class="sr-only" x-on:change="scan($event)" x-bind:disabled="busy"/>
+			</label>
+			<p class="mt-2 text-sm text-rr-muted" x-show="!message">Take a photo of the label and the make, model and serial number fill themselves in.</p>
+			<p class="mt-2 text-sm" role="status" aria-live="polite" x-bind:class="failed ? 'text-rr-red' : 'text-rr-body'" x-text="message"></p>
+		</div>
+	}
 	<form method="post" action={ templ.SafeURL(props.action()) } class="mt-6 border border-rr-border bg-rr-surface p-6">
+		<input type="hidden" id="nameplate_photo_key" name="nameplate_photo_key" value={ props.Values.NameplatePhotoKey }/>
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
 			<div class="sm:col-span-3">
 				<label for="customer_id" class="block text-sm font-medium text-rr-heading">Customer</label>
@@ -259,7 +289,20 @@ templ EquipmentFormContent(props EquipmentFormProps) {
 					class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm"
 				>{ props.Values.Notes }</textarea>
 			</div>
+			<div class="sm:col-span-3">
+				<label for="technician_id" class="block text-sm font-medium text-rr-heading">Who looks after it</label>
+				<select id="technician_id" name="technician_id" class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm">
+					<option value="">The shop</option>
+					for _, t := range props.Technicians {
+						<option value={ t.ID.String() } selected?={ props.Values.TechnicianID == t.ID.String() }>{ t.Label }</option>
+					}
+				</select>
+				<p class="mt-1 text-xs text-rr-muted">They hear when it is due and what the client says. <a href="/admin/service/technicians" class="underline">Technicians</a></p>
+			</div>
 		</div>
+		if !props.isEdit() {
+			@equipmentScheduleFields(props)
+		}
 		<div class="mt-6 flex items-center gap-3">
 			<button type="submit" class="btn-confirm">
 				if props.isEdit() {
@@ -271,6 +314,55 @@ templ EquipmentFormContent(props EquipmentFormProps) {
 			<a href={ templ.SafeURL(props.cancelHref()) } class="text-sm text-rr-muted underline">Cancel</a>
 		</div>
 	</form>
+}
+
+// equipmentScheduleFields puts a new machine on a maintenance plan in the same
+// save. An existing machine's plans are managed on its own page, where it can be
+// on more than one.
+templ equipmentScheduleFields(props EquipmentFormProps) {
+	<fieldset class="mt-6 border-t border-rr-border pt-4" x-data={ equipmentPlanState(props.Values) }>
+		<legend class="sr-only">Maintenance schedule</legend>
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+			<div class="sm:col-span-3">
+				<label for="plan_id" class="block text-sm font-medium text-rr-heading">Maintenance schedule</label>
+				<select id="plan_id" name="plan_id" x-model="plan" class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm">
+					<option value="">None for now</option>
+					for _, p := range props.Plans {
+						<option value={ p.ID.String() } selected?={ props.Values.PlanID == p.ID.String() }>{ p.Label }</option>
+					}
+				</select>
+				if len(props.Plans) == 0 {
+					<p class="mt-1 text-xs text-rr-muted">No plans written yet. <a href="/admin/service/plans" class="underline">Write one</a> first, or add it later.</p>
+				}
+			</div>
+			<div class="sm:col-span-3" x-show="plan" x-cloak>
+				<label for="starts_on" class="block text-sm font-medium text-rr-heading">Last fully serviced</label>
+				<input type="date" id="starts_on" name="starts_on" value={ props.Values.StartsOn } class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm"/>
+				<p class="mt-1 text-xs text-rr-muted">Every due date counts forward from this day. For a new machine, use the day it was installed.</p>
+			</div>
+			<div class="sm:col-span-3" x-show="plan" x-cloak>
+				<label class="flex items-center gap-2 text-sm text-rr-body">
+					<input type="checkbox" name="under_contract" value="1" checked?={ props.Values.UnderContract } class="rounded-sm border-rr-border"/>
+					They pay for this maintenance
+				</label>
+				<p class="mt-1 text-xs text-rr-muted">Without this, the client is told the visit will be billed.</p>
+			</div>
+			<div class="sm:col-span-3" x-show="plan" x-cloak>
+				<label for="contract_ends_on" class="block text-sm font-medium text-rr-heading">Contract runs to</label>
+				<input type="date" id="contract_ends_on" name="contract_ends_on" value={ props.Values.ContractEndsOn } class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm"/>
+				<p class="mt-1 text-xs text-rr-muted">Leave blank for open-ended.</p>
+			</div>
+		</div>
+	</fieldset>
+}
+
+// equipmentPlanState seeds the picker. Only a parsed id goes into the
+// expression: the value is echoed from a posted form.
+func equipmentPlanState(v EquipmentFormValues) string {
+	if id, err := uuid.Parse(v.PlanID); err == nil {
+		return "{ plan: '" + id.String() + "' }"
+	}
+	return "{ plan: '' }"
 }
 
 // equipmentOptionLabel resolves a stored id back to its label for the read-only

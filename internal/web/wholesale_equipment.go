@@ -100,6 +100,7 @@ func (d *Deps) renderWholesaleEquipment(w http.ResponseWriter, r *http.Request, 
 	props.Customer = customer
 	props.CompanyName = wholesaleCompanyName(customer)
 	props.CartCount = d.wholesaleCartItemCount(r)
+	props.ServiceNotice = d.serviceBanner(ctx, customer.ID)
 	props.Machines, props.OtherTickets = groupMachineTickets(machines, lastService, tickets, notes)
 
 	if IsHTMX(r) {

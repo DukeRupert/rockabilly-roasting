@@ -1,0 +1,118 @@
+package admin
+
+import (
+	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
+
+// The people who service machines: our own crew, and outside technicians who
+// get their jobs by email and never sign in.
+//
+// Part of the equipment service module; see docs/equipment-service-module.md.
+
+// TechnicianListProps is the page's state.
+type TechnicianListProps struct {
+	Technicians []domain.Technician
+	Staff       []EquipmentOption
+	Nav         ServiceNav
+	StaffName   string
+	StaffRole   string
+	CanWrite    bool
+	Flash       Flash
+}
+
+func technicianStaffID(t domain.Technician) string {
+	if t.StaffID == nil {
+		return ""
+	}
+	return t.StaffID.String()
+}
+
+templ TechnicianListContent(props TechnicianListProps) {
+	@serviceSection(props.Nav, serviceTabTechnicians)
+	<h1 class="admin-page-title">Technicians</h1>
+	<p class="mt-1 text-sm text-rr-muted">
+		Who looks after the machines. Give a machine a technician and they hear when it is due and what the client said. Link one to a staff login and their emails open the admin; without a login, they get a page showing only their own jobs.
+	</p>
+	@adminFlash(props.Flash)
+	<div class="mt-4 border border-rr-border bg-rr-surface">
+		if len(props.Technicians) == 0 {
+			<p class="px-4 py-10 text-center text-sm text-rr-muted">Nobody yet. Until there is, notices about due work go to the shop's own inbox.</p>
+		}
+		<ul role="list" class="divide-y divide-rr-border">
+			for _, t := range props.Technicians {
+				<li class="px-4 py-4">
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="text-sm font-medium text-rr-heading">{ t.Label() }</span>
+						if !t.Active {
+							<span class="badge badge-grey">Inactive</span>
+						} else if t.Outside() {
+							<span class="badge badge-slate">No login</span>
+						} else {
+							<span class="badge badge-teal">Staff</span>
+						}
+					</div>
+					<p class="mt-0.5 text-sm text-rr-muted">
+						{ t.Email }
+						if t.Phone != "" {
+							· { t.Phone }
+						}
+					</p>
+					if props.CanWrite {
+						<details class="mt-2">
+							<summary class="cursor-pointer text-xs text-rr-muted underline">Edit</summary>
+							<form method="post" action={ templ.SafeURL("/admin/service/technicians/" + t.ID.String()) } class="mt-3">
+								@technicianFields(t, props.Staff, t.ID.String())
+								<label class="mt-3 flex items-center gap-2 text-sm text-rr-body">
+									<input type="checkbox" name="active" value="1" checked?={ t.Active } class="rounded-sm border-rr-border"/>
+									Active. Untick this and their emails stop and their job links close.
+								</label>
+								<button type="submit" class="btn-secondary mt-3">Save</button>
+							</form>
+						</details>
+					}
+				</li>
+			}
+		</ul>
+	</div>
+	if props.CanWrite {
+		<div class="mt-6 border border-rr-border bg-rr-surface p-4">
+			<h2 class="text-sm font-semibold text-rr-heading">Add a technician</h2>
+			<form method="post" action="/admin/service/technicians" class="mt-3">
+				@technicianFields(domain.Technician{}, props.Staff, "new")
+				<button type="submit" class="btn-confirm mt-4">Add technician</button>
+			</form>
+		</div>
+	}
+}
+
+templ technicianFields(t domain.Technician, staff []EquipmentOption, key string) {
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+		@technicianField("name", "Name", "text", t.Name, key, true)
+		@technicianField("company", "Company, if they work elsewhere", "text", t.Company, key, false)
+		@technicianField("email", "Email", "email", t.Email, key, true)
+		@technicianField("phone", "Phone", "tel", t.Phone, key, false)
+		<div>
+			<label for={ "tech-staff-" + key } class="label-font block text-rr-muted">Staff login</label>
+			<select id={ "tech-staff-" + key } name="staff_id" class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm">
+				<option value="">None, they work from email</option>
+				for _, s := range staff {
+					<option value={ s.ID.String() } selected?={ technicianStaffID(t) == s.ID.String() }>{ s.Label }</option>
+				}
+			</select>
+		</div>
+	</div>
+}
+
+templ technicianField(name, label, kind, value, key string, required bool) {
+	<div>
+		<label for={ "tech-" + name + "-" + key } class="label-font block text-rr-muted">{ label }</label>
+		<input type={ kind } id={ "tech-" + name + "-" + key } name={ name } value={ value } required?={ required } autocomplete="off" class="mt-1 w-full rounded-sm border border-rr-border bg-rr-surface px-3 py-2 text-sm"/>
+	</div>
+}
+
+templ TechnicianList(props TechnicianListProps) {
+	@layouts.Admin(layouts.AdminProps{Title: "Technicians", ActivePath: "/admin/service", StaffName: props.StaffName, StaffRole: props.StaffRole}) {
+		@TechnicianListContent(props)
+	}
+}

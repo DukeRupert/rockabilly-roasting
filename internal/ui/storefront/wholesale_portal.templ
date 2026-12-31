@@ -65,10 +65,13 @@ type WholesalePortalProps struct {
 	Products    []QuickOrderProduct
 	CartCount   int
 	LastOrder   *PortalLastOrder
+	// ServiceNotice asks about maintenance that is due, nil when nothing is.
+	ServiceNotice *ServiceNoticeProps
 }
 
 templ WholesalePortalContent(props WholesalePortalProps) {
 	<div class="space-y-8 py-8 sm:py-10">
+		@ServiceNoticeBanner(props.ServiceNotice)
 		<!-- Header -->
 		<div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-5">
 			<div>

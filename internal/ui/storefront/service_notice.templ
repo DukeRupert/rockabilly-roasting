@@ -1,0 +1,249 @@
+package storefront
+
+import (
+	"time"
+
+	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/ui/utils"
+)
+
+// The pages behind the links in a maintenance notice: the client's, where they
+// answer, and an outside technician's read-only job sheet. Plus the banner that
+// asks a signed-in client the same question.
+//
+// These stand on their own plain layout instead of the storefront's. They are
+// opened from an email on a phone, by somebody who may never have seen the
+// shop, so there is no cart, no analytics and nothing to sign in to. The name
+// at the top is the shop's own.
+//
+// Part of the equipment service module; see docs/equipment-service-module.md.
+
+// ServiceNoticeProps is everything either page or the banner shows.
+type ServiceNoticeProps struct {
+	Token           string
+	StoreName       string
+	ContactEmail    string
+	Customer        string
+	CustomerPhone   string
+	CustomerEmail   string
+	Site            string
+	Technician      string
+	TechnicianPhone string
+	Rows            []domain.MaintenanceDueRow
+	Billable        bool
+	Response        domain.ServiceNoticeResponse
+	PreferredDays   string
+	ResponseNote    string
+	// InAccount says the answer came from the banner, so it lands back on the
+	// signed-in Equipment page.
+	InAccount bool
+}
+
+func serviceDay(t time.Time) string { return t.UTC().Format("Monday, January 2") }
+
+templ serviceNoticeLayout(title, storeName string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<title>{ title } | { storeName }</title>
+			<link rel="stylesheet" href={ utils.ScriptURL("/static/css/output.css") }/>
+			<script defer src={ utils.ScriptURL("/static/js/alpine.min.js") }></script>
+		</head>
+		<body class="min-h-screen bg-paper font-oswald text-ink">
+			<header class="border-b-2 border-ink px-6 py-4 text-center">
+				<p class="text-lg font-bold">{ storeName }</p>
+			</header>
+			<main class="mx-auto max-w-xl px-6 py-10">
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
+
+// serviceSeenScript reports the notice as seen once it is actually on screen: a
+// tab opened in the background has not been read.
+const serviceSeenScript = `
+	const tell = () => {
+		if (document.visibilityState !== 'visible') return;
+		document.removeEventListener('visibilitychange', tell);
+		fetch('/service/notice/seen', { method: 'POST', body: new URLSearchParams({ t: $el.dataset.token }) });
+	};
+	document.addEventListener('visibilitychange', tell);
+	tell();
+`
+
+templ serviceSeen(token string) {
+	<span class="hidden" x-data data-token={ token } x-init={ serviceSeenScript }></span>
+}
+
+templ serviceNoticeRows(rows []domain.MaintenanceDueRow, showSerial bool) {
+	<ul class="mt-4 divide-y-2 divide-ink border-2 border-ink bg-cream-hi">
+		for _, r := range rows {
+			<li class="px-4 py-3">
+				<p class="font-bold">
+					{ r.MachineDescription() }
+					if showSerial && r.EquipmentSerial != "" {
+						<span class="font-normal text-ink-soft">· serial { r.EquipmentSerial }</span>
+					}
+				</p>
+				<p class="text-ink-soft">{ r.TaskName }, due { serviceDay(r.DueOn) }</p>
+				if r.WarrantyRequired {
+					<p class="mt-1 text-sm text-ink-soft">Needed to keep the manufacturer's warranty.</p>
+				}
+				if showSerial && r.TaskInstructions != "" {
+					<p class="mt-2 whitespace-pre-line text-sm text-ink-soft">{ r.TaskInstructions }</p>
+				}
+			</li>
+		}
+	</ul>
+}
+
+// serviceNoticeAnswer is the question itself, shared by the page and the
+// banner. hx-boost is off because the storefront boosts every form on the page
+// and this one leaves it.
+templ serviceNoticeAnswer(props ServiceNoticeProps) {
+	if props.Billable {
+		<p class="mt-4 border-l-4 border-rust pl-3">This visit isn't fully covered by a service contract, so it will be billed.</p>
+	}
+	<form method="post" action="/service/notice" hx-boost="false" class="mt-5" x-data="{ no: false }">
+		<input type="hidden" name="t" value={ props.Token }/>
+		if props.InAccount {
+			<input type="hidden" name="from" value="account"/>
+		}
+		<div x-show="!no">
+			<label for="preferred_days" class="block font-bold">Which days suit you?</label>
+			<input type="text" id="preferred_days" name="preferred_days" maxlength="200" placeholder="Tuesday or Thursday, before 10" class="mt-1 w-full border-2 border-ink bg-cream-hi px-3 py-2"/>
+			<div class="mt-4 flex flex-wrap gap-3">
+				<button type="submit" name="response" value="accepted" class="btn-stamp border-2 border-ink bg-rust px-5 py-3 font-bold text-paper">Yes, schedule it</button>
+				<button type="button" x-on:click="no = true; $nextTick(() => $refs.why.focus())" class="border-2 border-ink bg-paper px-5 py-3 font-bold">Not now</button>
+			</div>
+		</div>
+		<div x-show="no" style="display:none">
+			<label for="note" class="block font-bold">Anything we should know? (optional)</label>
+			<input type="text" id="note" name="note" x-ref="why" maxlength="500" placeholder="Closed for a refit until March" class="mt-1 w-full border-2 border-ink bg-cream-hi px-3 py-2"/>
+			<div class="mt-4 flex flex-wrap gap-3">
+				<button type="submit" name="response" value="declined" class="btn-stamp border-2 border-ink bg-ink px-5 py-3 font-bold text-paper">Send "not now"</button>
+				<button type="button" x-on:click="no = false" class="px-2 py-3 underline">Go back</button>
+			</div>
+		</div>
+	</form>
+}
+
+templ serviceNoticeContact(props ServiceNoticeProps) {
+	<p class="mt-8 text-ink-soft">
+		if props.Technician != "" {
+			{ props.Technician } looks after your equipment.
+			if dial := domain.DialNumber(props.TechnicianPhone); dial != "" {
+				Call <a href={ templ.SafeURL("tel:" + dial) } class="underline">{ props.TechnicianPhone }</a>, or write
+			} else {
+				Write
+			}
+		} else {
+			Questions? Write
+		}
+		to <a href={ templ.SafeURL("mailto:" + props.ContactEmail) } class="underline">{ props.ContactEmail }</a>.
+	</p>
+}
+
+// ServiceNoticePage is the client's page, before and after they answer.
+templ ServiceNoticePage(props ServiceNoticeProps) {
+	@serviceNoticeLayout("Your service", props.StoreName) {
+		if len(props.Rows) == 0 {
+			<h1 class="text-3xl font-bold">All taken care of</h1>
+			<p class="mt-3">There's nothing left to schedule from this notice.</p>
+		} else if props.Response == domain.ServiceNoticeAccepted {
+			<h1 class="text-3xl font-bold">Thanks, we'll be in touch</h1>
+			<p class="mt-3">
+				We'll contact you to agree a time.
+				if props.PreferredDays != "" {
+					You said: { props.PreferredDays }.
+				}
+			</p>
+			@serviceNoticeRows(props.Rows, false)
+		} else {
+			if props.Response == domain.ServiceNoticeDeclined {
+				<h1 class="text-3xl font-bold">Got it, not now</h1>
+				<p class="mt-3">We've passed that on. The work is still due, so if you change your mind you can say yes here.</p>
+			} else {
+				<h1 class="text-3xl font-bold">Your equipment is due for service</h1>
+				if props.Site != "" {
+					<p class="mt-3">At { props.Site }</p>
+				}
+				@serviceSeen(props.Token)
+			}
+			@serviceNoticeRows(props.Rows, false)
+			@serviceNoticeAnswer(props)
+		}
+		@serviceNoticeContact(props)
+	}
+}
+
+// ServiceJobPage is the technician's job sheet. Read-only.
+templ ServiceJobPage(props ServiceNoticeProps) {
+	@serviceNoticeLayout("Service job", props.StoreName) {
+		<h1 class="text-3xl font-bold">{ props.Customer }</h1>
+		<p class="mt-3 border-l-4 border-ink pl-3 font-bold">
+			switch props.Response {
+				case domain.ServiceNoticeAccepted:
+					They said yes. Get in touch to agree a time.
+				case domain.ServiceNoticeDeclined:
+					They said not now.
+				default:
+					We've asked them. No answer yet.
+			}
+		</p>
+		<dl class="mt-5 space-y-3">
+			if props.PreferredDays != "" {
+				<div><dt class="text-ink-soft">Best days</dt><dd>{ props.PreferredDays }</dd></div>
+			}
+			if props.ResponseNote != "" {
+				<div><dt class="text-ink-soft">They said</dt><dd>{ props.ResponseNote }</dd></div>
+			}
+			if props.Site != "" {
+				<div><dt class="text-ink-soft">Where</dt><dd>{ props.Site }</dd></div>
+			}
+			if props.CustomerPhone != "" {
+				<div>
+					<dt class="text-ink-soft">Phone</dt>
+					<dd>
+						if dial := domain.DialNumber(props.CustomerPhone); dial != "" {
+							<a href={ templ.SafeURL("tel:" + dial) } class="underline">{ props.CustomerPhone }</a>
+						} else {
+							{ props.CustomerPhone }
+						}
+					</dd>
+				</div>
+			}
+			<div><dt class="text-ink-soft">Email</dt><dd><a href={ templ.SafeURL("mailto:" + props.CustomerEmail) } class="underline">{ props.CustomerEmail }</a></dd></div>
+		</dl>
+		@serviceNoticeRows(props.Rows, true)
+	}
+}
+
+// ServiceLinkProblemPage is every way one of these links can fail to open.
+templ ServiceLinkProblemPage(storeName, contactEmail, heading, message string) {
+	@serviceNoticeLayout(heading, storeName) {
+		<h1 class="text-3xl font-bold">{ heading }</h1>
+		<p class="mt-3">{ message }</p>
+		<p class="mt-3">Need a hand? Write to <a href={ templ.SafeURL("mailto:" + contactEmail) } class="underline">{ contactEmail }</a>.</p>
+	}
+}
+
+// ServiceNoticeBanner asks a signed-in client the same question, at the top of
+// the ordering and Equipment pages, until they answer.
+templ ServiceNoticeBanner(props *ServiceNoticeProps) {
+	if props != nil {
+		<section aria-label="Service due" class="mb-8 border-2 border-ink bg-candle-soft p-5 shadow-stamp">
+			@serviceSeen(props.Token)
+			<h2 class="text-xl font-bold">Your equipment is due for service</h2>
+			if props.Site != "" {
+				<p class="mt-1">At { props.Site }</p>
+			}
+			@serviceNoticeRows(props.Rows, false)
+			@serviceNoticeAnswer(*props)
+		</section>
+	}
+}

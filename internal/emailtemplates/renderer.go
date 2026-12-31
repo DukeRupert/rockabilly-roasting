@@ -363,6 +363,36 @@ type ServiceTicketOpenedData struct {
 	StoreName     string
 }
 
+// ServiceNoticeData holds both halves of a maintenance notice: the client's
+// "your machine is due" and the technician's copy of the same job. Response is
+// empty until the client answers, and the technician's template leads with it.
+type ServiceNoticeData struct {
+	Customer        string
+	CustomerEmail   string
+	Phone           string
+	PhoneDial       string // Phone in tel: form; blank when it cannot be dialed
+	Site            string
+	Items           []ServiceNoticeItem
+	Billable        bool // some of the work is outside a contract
+	Technician      string
+	TechnicianPhone string
+	Response        string // "", accepted, declined
+	PreferredDays   string
+	ResponseNote    string
+	LinkURL         string
+	ContactEmail    string
+	StoreName       string
+}
+
+// ServiceNoticeItem is one job on a notice.
+type ServiceNoticeItem struct {
+	Machine  string
+	Serial   string
+	Task     string
+	DueOn    time.Time // a calendar day: render with {{day}}
+	Warranty bool      // needed to keep the manufacturer's warranty
+}
+
 // QBTokenAlertData holds data for the staff warning that the QuickBooks// QBTokenAlertData holds data for the staff warning that the QuickBooks
 // connection (refresh token) is about to lapse or already has.
 type QBTokenAlertData struct {

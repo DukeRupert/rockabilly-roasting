@@ -292,6 +292,16 @@ type MaintenanceDueRow struct {
 	EquipmentStatus       EquipmentStatus
 	EquipmentWarrantyEnds *time.Time
 	AddressID             *uuid.UUID
+
+	// Who services the machine, and the number to ring the client on. Blank
+	// when nobody is set and when no number was ever taken.
+	TechnicianID   *uuid.UUID
+	TechnicianName string
+	CustomerPhone  string
+
+	// Notice is what the client has been told about this job and what they
+	// said. Nil until they are told.
+	Notice *ServiceNotice
 }
 
 // MachineDescription is the machine in one line, matching Equipment.Description.

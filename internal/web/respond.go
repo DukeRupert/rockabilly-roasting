@@ -275,6 +275,26 @@ func mapError(err error) (int, string) {
 		errors.Is(err, app.ErrTicketEquipmentMismatch):
 		return http.StatusBadRequest, err.Error()
 
+	// Technicians and maintenance notices.
+	case errors.Is(err, app.ErrTechnicianNotFound),
+		errors.Is(err, app.ErrServiceNoticeNotFound):
+		return http.StatusNotFound, err.Error()
+
+	case errors.Is(err, app.ErrTechnicianNameRequired),
+		errors.Is(err, app.ErrTechnicianEmailInvalid),
+		errors.Is(err, app.ErrInvalidServiceNoticeResponse),
+		errors.Is(err, app.ErrNameplateUnreadable):
+		return http.StatusBadRequest, err.Error()
+
+	// The notice is real and somebody or something got there first.
+	case errors.Is(err, app.ErrTechnicianEmailTaken),
+		errors.Is(err, app.ErrServiceNoticeAccepted),
+		errors.Is(err, app.ErrServiceNoticeClosed),
+		errors.Is(err, app.ErrServiceNoticeSending),
+		errors.Is(err, app.ErrServiceNoticesOff),
+		errors.Is(err, app.ErrServiceNoticesNotConfigured):
+		return http.StatusConflict, err.Error()
+
 	// Equipment validation. Each message is the correction to make, not a
 	// restatement of the rule.
 	case errors.Is(err, app.ErrEquipmentMakeRequired),

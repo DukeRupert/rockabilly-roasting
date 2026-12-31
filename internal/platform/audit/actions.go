@@ -87,6 +87,18 @@ const (
 	// apart from a job that stopped running.
 	AuditMaintenanceSwept = "equipment.maintenance_swept"
 
+	// Client notices, recorded against each machine they cover.
+	AuditServiceNoticeCreated  = "equipment.service_notice_created"
+	AuditServiceNoticeResent   = "equipment.service_notice_resent"
+	AuditServiceNoticeAccepted = "equipment.service_notice_accepted"
+	AuditServiceNoticeDeclined = "equipment.service_notice_declined"
+	// AuditServiceNoticesSetting records the switch that lets this shop write
+	// to clients at all.
+	AuditServiceNoticesSetting = "service.notices_setting"
+
+	AuditTechnicianCreated = "technician.created"
+	AuditTechnicianUpdated = "technician.updated"
+
 	// AuditServiceLaborRatesUpdated records a change to what an hour of the
 	// crew's time costs.
 	//

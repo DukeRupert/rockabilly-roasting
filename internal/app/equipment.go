@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -47,6 +48,11 @@ func (s *EquipmentService) Register(ctx context.Context, tx pgx.Tx, p RegisterEq
 
 	if err := validateEquipment(p.Make, p.Category, p.Ownership); err != nil {
 		return nil, err
+	}
+
+	// Posted back by the form, so not to be trusted: see ValidPhotoKey.
+	if !ValidPhotoKey(p.NameplatePhotoKey) {
+		p.NameplatePhotoKey = ""
 	}
 
 	equipment, err := s.equipment.Create(ctx, tx, p)
@@ -231,4 +237,9 @@ func validateEquipment(make string, category domain.EquipmentCategory, ownership
 // ListWithCustomer returns register rows with each machine's owner attached.
 func (s *EquipmentService) ListWithCustomer(ctx context.Context, tx pgx.Tx, f store.EquipmentFilter) ([]domain.EquipmentWithCustomer, error) {
 	return s.equipment.ListWithCustomer(ctx, tx, f)
+}
+
+// SummaryByMake counts machines in service by manufacturer.
+func (s *EquipmentService) SummaryByMake(ctx context.Context, tx pgx.Tx, today time.Time) ([]domain.EquipmentMakeSummary, error) {
+	return s.equipment.SummaryByMake(ctx, tx, today)
 }

@@ -161,6 +161,10 @@ type Equipment struct {
 	InstalledOn       *time.Time
 	WarrantyExpiresOn *time.Time
 	Notes             string
+	// TechnicianID is who normally services it. Nil falls back to the shop.
+	TechnicianID *uuid.UUID
+	// NameplatePhotoKey is the R2 key of the photo its details were read from.
+	NameplatePhotoKey string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 }

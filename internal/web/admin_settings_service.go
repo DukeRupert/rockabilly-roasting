@@ -156,6 +156,14 @@ func (d *Deps) rejectServiceSettings(w http.ResponseWriter, r *http.Request, val
 }
 
 func (d *Deps) renderServiceSettings(w http.ResponseWriter, r *http.Request, props admin.SettingsServiceProps) {
+	if err := store.Tx(r.Context(), d.Pool, func(tx pgx.Tx) error {
+		var err error
+		props.NoticesOn, err = d.ServiceNoticeService.SettingEnabled(r.Context(), tx)
+		return err
+	}); err != nil {
+		Error(w, r, err)
+		return
+	}
 	if IsHTMX(r) {
 		admin.SettingsServiceContent(props).Render(r.Context(), w) //nolint:errcheck
 		return

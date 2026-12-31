@@ -28,6 +28,8 @@ type fakeEnqueuer struct {
 	pastDue []pastDueCall
 	// firstDelivery records each first-delivery email asked for.
 	firstDelivery []firstDeliveryCall
+	notices       []uuid.UUID
+	noticeReplies []uuid.UUID
 }
 
 type firstDeliveryCall struct {
@@ -95,6 +97,14 @@ func (f *fakeEnqueuer) EnqueueAnnouncementSend(context.Context, pgx.Tx, uuid.UUI
 	return nil
 }
 func (f *fakeEnqueuer) EnqueueServiceTicketOpened(context.Context, pgx.Tx, uuid.UUID, bool) error {
+	return nil
+}
+func (f *fakeEnqueuer) EnqueueServiceNotice(_ context.Context, _ pgx.Tx, id uuid.UUID, _ bool) error {
+	f.notices = append(f.notices, id)
+	return nil
+}
+func (f *fakeEnqueuer) EnqueueServiceNoticeReply(_ context.Context, _ pgx.Tx, id uuid.UUID) error {
+	f.noticeReplies = append(f.noticeReplies, id)
 	return nil
 }
 

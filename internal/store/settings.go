@@ -193,3 +193,23 @@ func (s *SettingsStore) UpdateServiceLaborRates(ctx context.Context, tx pgx.Tx, 
 	}
 	return nil
 }
+
+// ServiceNoticesEnabled reports whether clients are written to when their
+// maintenance comes due.
+func (s *SettingsStore) ServiceNoticesEnabled(ctx context.Context, tx pgx.Tx) (bool, error) {
+	var on bool
+	if err := tx.QueryRow(ctx,
+		`SELECT service_notices_enabled FROM store_settings WHERE id = true`).Scan(&on); err != nil {
+		return false, fmt.Errorf("get service notices setting: %w", err)
+	}
+	return on, nil
+}
+
+// UpdateServiceNoticesEnabled turns client maintenance notices on or off.
+func (s *SettingsStore) UpdateServiceNoticesEnabled(ctx context.Context, tx pgx.Tx, on bool) error {
+	if _, err := tx.Exec(ctx,
+		`UPDATE store_settings SET service_notices_enabled = $1, updated_at = now() WHERE id = true`, on); err != nil {
+		return fmt.Errorf("update service notices setting: %w", err)
+	}
+	return nil
+}

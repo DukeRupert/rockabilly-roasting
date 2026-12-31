@@ -1,0 +1,77 @@
+package admin
+
+import (
+	"strconv"
+
+	"github.com/dukerupert/hiri/internal/domain"
+	"github.com/dukerupert/hiri/internal/ui/layouts"
+)
+
+// How each manufacturer's machines are being looked after in the field. Counts
+// only, with no client named anywhere, so the page can be shown to a
+// manufacturer as it stands.
+//
+// Part of the equipment service module; see docs/equipment-service-module.md.
+
+// ServiceManufacturersProps is the page's state.
+type ServiceManufacturersProps struct {
+	Makes     []domain.EquipmentMakeSummary
+	Nav       ServiceNav
+	StaffName string
+	StaffRole string
+}
+
+templ ServiceManufacturersContent(props ServiceManufacturersProps) {
+	@serviceSection(props.Nav, serviceTabManufacturers)
+	<h1 class="admin-page-title">Manufacturers</h1>
+	<p class="mt-1 text-sm text-rr-muted">
+		Every machine in service, by make. Warranty at risk means the machine is still under warranty and a service the warranty depends on is past its date.
+	</p>
+	<div class="mt-4 overflow-x-auto border border-rr-border bg-rr-surface">
+		if len(props.Makes) == 0 {
+			<p class="px-4 py-10 text-center text-sm text-rr-muted">No machines on the register yet.</p>
+		} else {
+			<table class="min-w-full divide-y divide-rr-border text-sm">
+				<thead>
+					<tr class="text-left">
+						<th scope="col" class="label-font px-4 py-2 text-rr-muted">Make</th>
+						for _, h := range []string{"Machines", "Under warranty", "On schedule", "Overdue", "Warranty at risk", "No schedule"} {
+							<th scope="col" class="label-font px-4 py-2 text-right text-rr-muted">{ h }</th>
+						}
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-rr-border">
+					for _, m := range props.Makes {
+						<tr>
+							<th scope="row" class="px-4 py-3 text-left font-medium text-rr-heading">{ m.Make }</th>
+							<td class="px-4 py-3 text-right text-rr-body">{ strconv.Itoa(m.Machines) }</td>
+							<td class="px-4 py-3 text-right text-rr-body">{ strconv.Itoa(m.UnderWarranty) }</td>
+							<td class="px-4 py-3 text-right text-rr-body">{ strconv.Itoa(m.OnSchedule()) }</td>
+							<td class="px-4 py-3 text-right">
+								@manufacturerCount(m.Overdue, "badge badge-amber")
+							</td>
+							<td class="px-4 py-3 text-right">
+								@manufacturerCount(m.WarrantyAtRisk, "badge badge-red")
+							</td>
+							<td class="px-4 py-3 text-right text-rr-body">{ strconv.Itoa(m.NoPlan()) }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</div>
+}
+
+templ manufacturerCount(n int, badge string) {
+	if n > 0 {
+		<span class={ badge }>{ strconv.Itoa(n) }</span>
+	} else {
+		<span class="text-rr-muted">0</span>
+	}
+}
+
+templ ServiceManufacturers(props ServiceManufacturersProps) {
+	@layouts.Admin(layouts.AdminProps{Title: "Manufacturers", ActivePath: "/admin/service", StaffName: props.StaffName, StaffRole: props.StaffRole}) {
+		@ServiceManufacturersContent(props)
+	}
+}

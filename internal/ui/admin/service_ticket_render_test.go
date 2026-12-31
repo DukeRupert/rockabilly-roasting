@@ -197,7 +197,7 @@ func TestFormatMinutesReadsLikeATechWouldSayIt(t *testing.T) {
 // A "0" in a tab badge reads as a number to check rather than nothing to do.
 func TestServiceNavBadgeHidesAtZero(t *testing.T) {
 	tabs := ServiceNav{}.tabs()
-	require.Len(t, tabs, 5)
+	require.Len(t, tabs, 7)
 	for _, tab := range tabs {
 		assert.Equal(t, 0, tab.Count, "%s", tab.Label)
 	}

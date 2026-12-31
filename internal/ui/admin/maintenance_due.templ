@@ -40,6 +40,14 @@ type MaintenanceDueProps struct {
 	StaffRole string
 	CanWrite  bool
 	Flash     Flash
+	// NoticesOn says this shop writes to clients. It decides which list of
+	// people to ring is offered: with notices, those who did not say yes;
+	// without, everybody whose work is not under contract.
+	NoticesOn bool
+	// Demo adds the controls that stand in for waiting overnight and for an
+	// inbox. Never set on a real shop.
+	Demo       bool
+	MerchantTZ *time.Location
 }
 
 // MaintenanceCounts is the size of each scope.
@@ -49,6 +57,7 @@ type MaintenanceCounts struct {
 	Overdue   int
 	Warranty  int
 	Uncovered int
+	NeedsCall int
 }
 
 // Scope values, matching the query-string values the handler parses.
@@ -57,14 +66,19 @@ const (
 	maintenanceScopeWarranty  = "warranty"
 	maintenanceScopeUncovered = "uncovered"
 	maintenanceScopeHistory   = "history"
+	maintenanceScopeNeedsCall = "needs_call"
 )
 
 func maintenanceScopeTabs(p MaintenanceDueProps) []sectionTab {
+	calls := sectionTab{Label: "Call list", Href: "/admin/service/maintenance?scope=uncovered", Count: p.Counts.Uncovered}
+	if p.NoticesOn {
+		calls = sectionTab{Label: "Needs a call", Href: "/admin/service/maintenance?scope=needs_call", Count: p.Counts.NeedsCall}
+	}
 	return []sectionTab{
 		{Label: "Everything due", Href: "/admin/service/maintenance"},
 		{Label: "Overdue", Href: "/admin/service/maintenance?scope=overdue", Count: p.Counts.Overdue},
 		{Label: "Warranty at risk", Href: "/admin/service/maintenance?scope=warranty", Count: p.Counts.Warranty},
-		{Label: "Call list", Href: "/admin/service/maintenance?scope=uncovered", Count: p.Counts.Uncovered},
+		calls,
 		{Label: "Done and skipped", Href: "/admin/service/maintenance?scope=history"},
 	}
 }
@@ -146,6 +160,8 @@ func maintenanceEmptyLine(scope string) string {
 		return "No warranties are at risk."
 	case maintenanceScopeUncovered:
 		return "Nobody needs ringing — every machine with work coming up is on a contract."
+	case maintenanceScopeNeedsCall:
+		return "Nobody needs ringing. Every client who was asked has said yes or still has time to answer."
 	case maintenanceScopeHistory:
 		return "No maintenance has been logged yet."
 	}
@@ -159,10 +175,19 @@ templ MaintenanceDueContent(props MaintenanceDueProps) {
 		<div class="sm:flex-auto">
 			<h1 class="admin-page-title">Maintenance</h1>
 			<p class="mt-1 text-sm text-rr-muted">
-				Preventive work the shop owes, machine by machine. Contract customers get a ticket opened for them overnight; everyone else needs a phone call.
+				if props.NoticesOn {
+					Preventive work the shop owes, machine by machine. Clients are emailed when it comes due, and their answers show here.
+				} else {
+					Preventive work the shop owes, machine by machine. Contract customers get a ticket opened for them overnight; everyone else needs a phone call.
+				}
 			</p>
 		</div>
 		<div class="mt-4 flex gap-2 sm:mt-0 sm:ml-16 sm:flex-none">
+			if props.Demo && props.CanWrite {
+				<form method="post" action="/admin/service/maintenance/run">
+					<button type="submit" class="btn-confirm">Run today's check</button>
+				</form>
+			}
 			<a href="/admin/service/maintenance/calendar" class="btn-secondary">Calendar</a>
 			<a href="/admin/service/plans" class="btn-secondary">Plans</a>
 		</div>
@@ -241,6 +266,9 @@ templ maintenanceRow(row domain.MaintenanceDueRow, props MaintenanceDueProps) {
 						· serial { row.EquipmentSerial }
 					}
 				</div>
+				if row.Status == domain.MaintenanceStatusPending && (props.NoticesOn || row.Notice != nil) {
+					@maintenanceNotice(row, props)
+				}
 				if row.WarrantyAtRisk(props.Today) {
 					<p class="mt-2 text-sm text-rr-red">
 						This one keeps the manufacturer's warranty alive, and it is past due. Worth a call today.
@@ -257,6 +285,80 @@ templ maintenanceRow(row domain.MaintenanceDueRow, props MaintenanceDueProps) {
 			}
 		</div>
 	</li>
+}
+
+// serviceNoticeBadge colours how far a notice has got.
+func serviceNoticeBadge(s domain.ServiceNoticeState) string {
+	switch s {
+	case domain.ServiceNoticeStateAccepted:
+		return "badge badge-green"
+	case domain.ServiceNoticeStateSeen:
+		return "badge badge-teal"
+	case domain.ServiceNoticeStateDeclined:
+		return "badge badge-amber"
+	case domain.ServiceNoticeStateFailed:
+		return "badge badge-red"
+	}
+	return "badge badge-slate"
+}
+
+func serviceNoticeWhen(n *domain.ServiceNotice, loc *time.Location) string {
+	at := n.StateAt()
+	if at == nil {
+		return ""
+	}
+	if loc == nil {
+		loc = time.UTC
+	}
+	return at.In(loc).Format("Jan 2, 3:04 PM")
+}
+
+// maintenanceNotice is where the client's side of the job has got to, and what
+// to do when an email has not been enough.
+templ maintenanceNotice(row domain.MaintenanceDueRow, props MaintenanceDueProps) {
+	<div class="mt-2 text-sm text-rr-body">
+		if row.Notice == nil {
+			<span class="text-rr-muted">Client not told yet.</span>
+		} else {
+			<div class="flex flex-wrap items-center gap-2">
+				<span class={ serviceNoticeBadge(row.Notice.State()) }>{ row.Notice.State().Label() }</span>
+				<span class="text-xs text-rr-muted">{ serviceNoticeWhen(row.Notice, props.MerchantTZ) }</span>
+				if props.NoticesOn && props.CanWrite && row.Notice.Response != domain.ServiceNoticeAccepted && row.Notice.State() != domain.ServiceNoticeStateNotSent {
+					<form method="post" action={ templ.SafeURL("/admin/service/notices/" + row.Notice.ID.String() + "/resend") }>
+						<input type="hidden" name="scope" value={ props.Scope }/>
+						<button type="submit" class="text-xs underline">Send again</button>
+					</form>
+				}
+				if props.Demo {
+					<a href={ templ.SafeURL("/admin/service/notices/" + row.Notice.ID.String() + "/open/client") } target="_blank" rel="noopener" class="text-xs underline">Client's page</a>
+					if row.TechnicianID != nil {
+						<a href={ templ.SafeURL("/admin/service/notices/" + row.Notice.ID.String() + "/open/technician") } target="_blank" rel="noopener" class="text-xs underline">Technician's page</a>
+					}
+				}
+			</div>
+			if row.Notice.PreferredDays != "" {
+				<p class="mt-1">Best days: { row.Notice.PreferredDays }</p>
+			}
+			if row.Notice.ResponseNote != "" {
+				<p class="mt-1">They said: { row.Notice.ResponseNote }</p>
+			}
+			if row.Notice.NeedsCall(time.Now()) {
+				<p class="mt-1 text-rr-red">
+					Needs a call.
+					if dial := domain.DialNumber(row.CustomerPhone); dial != "" {
+						<a href={ templ.SafeURL("tel:" + dial) } class="underline">{ row.CustomerPhone }</a>
+					} else if row.CustomerPhone != "" {
+						{ row.CustomerPhone }
+					} else {
+						No phone number on file.
+					}
+				</p>
+			}
+		}
+		if row.TechnicianName != "" {
+			<p class="mt-1 text-xs text-rr-muted">Looked after by { row.TechnicianName }</p>
+		}
+	</div>
 }
 
 // maintenanceRowActions is the log-it form.

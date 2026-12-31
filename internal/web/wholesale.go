@@ -347,9 +347,10 @@ func (d *Deps) handleWholesaleQuickOrder(w http.ResponseWriter, r *http.Request)
 	}
 
 	props := storefront.WholesalePortalProps{
-		CompanyName: companyName,
-		Products:    templateProducts,
-		CartCount:   d.wholesaleCartItemCount(r),
+		CompanyName:   companyName,
+		Products:      templateProducts,
+		CartCount:     d.wholesaleCartItemCount(r),
+		ServiceNotice: d.serviceBanner(ctx, customer.ID),
 	}
 	if lastOrder != nil {
 		props.LastOrder = &storefront.PortalLastOrder{

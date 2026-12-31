@@ -20,6 +20,14 @@ func equipmentEventLabel(action string) string {
 		return "Back in service"
 	case audit.AuditEquipmentRetired:
 		return "Retired"
+	case audit.AuditServiceNoticeCreated:
+		return "Client told service is due"
+	case audit.AuditServiceNoticeResent:
+		return "Client reminded"
+	case audit.AuditServiceNoticeAccepted:
+		return "Client said yes to a visit"
+	case audit.AuditServiceNoticeDeclined:
+		return "Client said not now"
 	}
 	parts := strings.SplitN(action, ".", 2)
 	if len(parts) == 2 {

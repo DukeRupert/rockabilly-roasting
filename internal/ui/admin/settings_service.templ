@@ -22,6 +22,8 @@ type SettingsServiceProps struct {
 	// unset. Echoed back on a rejected save so nothing is retyped.
 	Values    ServiceRateValues
 	Error     string
+	// NoticesOn is the switch for writing to clients.
+	NoticesOn bool
 	StaffName string
 	StaffRole string
 	Flash     Flash
@@ -118,6 +120,37 @@ templ SettingsServiceContent(props SettingsServiceProps) {
 				Each hour is stamped with the rate in force when it was logged. Changing these prices the next hour; every past one keeps what it was booked at. To correct an hour that was priced wrong — or logged before you set a rate at all — reprice it on its own ticket.
 			</p>
 		</div>
+	</div>
+	@serviceNoticesCard(props.NoticesOn)
+}
+
+// serviceNoticesCard is the switch that lets this shop write to clients.
+templ serviceNoticesCard(on bool) {
+	<div class="mt-6 max-w-2xl border border-rr-border bg-rr-surface px-4 py-4">
+		<div class="flex flex-wrap items-center gap-2">
+			<h2 class="text-sm font-semibold text-rr-heading">Tell clients when service is due</h2>
+			if on {
+				<span class="badge badge-green">On</span>
+			} else {
+				<span class="badge badge-grey">Off</span>
+			}
+		</div>
+		<p class="mt-1 text-sm text-rr-muted">
+			When a machine comes due, the client gets one email per site with a link to say yes or not now. Whoever looks after the machine is told too, and hears the answer. Signed-in wholesale clients see the same question when they order.
+		</p>
+		if !on {
+			<p class="mt-2 text-sm text-rr-muted">
+				Turning this on writes to every client with work already due, after the next overnight check. Look over the <a href="/admin/service/maintenance" class="underline">due list</a> first.
+			</p>
+		}
+		<form method="post" action="/admin/settings/service/notices" class="mt-4">
+			if on {
+				<button type="submit" class="btn-secondary">Turn it off</button>
+			} else {
+				<input type="hidden" name="enabled" value="1"/>
+				<button type="submit" class="btn-confirm">Turn it on</button>
+			}
+		</form>
 	</div>
 }
 

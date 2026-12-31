@@ -1,0 +1,15 @@
+{{define "service_notice.txt"}}Your equipment is due for service
+
+Hi {{.Customer}}, this is what's coming up{{if .Site}} at {{.Site}}{{end}}:
+{{range .Items}}
+- {{.Machine}}: {{.Task}}, due {{day .DueOn}}{{if .Warranty}} (needed to keep the manufacturer's warranty){{end}}{{end}}
+{{if .Billable}}
+This visit isn't fully covered by a service contract, so it will be billed.
+{{end}}
+Want us to schedule it? Say yes or not now here:
+{{.LinkURL}}
+
+Questions? {{if .Technician}}{{.Technician}} looks after your equipment{{if .TechnicianPhone}}: {{.TechnicianPhone}}{{end}}. {{end}}You can also write to {{.ContactEmail}}.
+
+{{.StoreName}}
+{{end}}

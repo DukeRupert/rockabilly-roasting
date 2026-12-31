@@ -1,0 +1,58 @@
+{{define "service_job.html"}}<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;padding:0;background-color:#F5F0E6;font-family:Arial,Helvetica,sans-serif;color:#1A1612;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F5F0E6;padding:24px 0;">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;max-width:100%;">
+  <tr><td style="background-color:#1A1612;padding:24px;text-align:center;">
+    <span style="color:#F5F0E6;font-size:20px;font-weight:bold;">{{.StoreName}}</span>
+  </td></tr>
+  <tr><td style="padding:32px 24px;">
+    <h1 style="margin:0 0 16px;font-size:22px;color:#1A1612;">{{if eq .Response "accepted"}}{{.Customer}} said yes{{else if eq .Response "declined"}}{{.Customer}} said not now{{else}}Service due: {{.Customer}}{{end}}</h1>
+    <p style="margin:0 0 20px;">{{if eq .Response "accepted"}}Get in touch to agree a time.{{else if eq .Response "declined"}}The work is still due. A call may help.{{else}}We've asked them to schedule it, and you'll hear what they say.{{end}}</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background-color:#F5F0E6;border-radius:6px;">
+      {{range .Items}}
+      <tr><td style="padding:12px 16px;">
+        <p style="margin:0;font-weight:bold;">{{.Machine}}{{if .Serial}} &middot; s/n {{.Serial}}{{end}}</p>
+        <p style="margin:4px 0 0;font-size:14px;">{{.Task}}, due {{day .DueOn}}</p>
+        {{if .Warranty}}<p style="margin:4px 0 0;font-size:13px;color:#666;">Needed to keep the manufacturer's warranty.</p>{{end}}
+      </td></tr>
+      {{end}}
+    </table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+{{if .PreferredDays}}      <tr>
+        <td style="padding:6px 0;font-size:13px;color:#666;width:120px;">Best days</td>
+        <td style="padding:6px 0;font-size:13px;">{{.PreferredDays}}</td>
+      </tr>
+{{end}}{{if .ResponseNote}}      <tr>
+        <td style="padding:6px 0;font-size:13px;color:#666;width:120px;">They said</td>
+        <td style="padding:6px 0;font-size:13px;">{{.ResponseNote}}</td>
+      </tr>
+{{end}}{{if .Site}}      <tr>
+        <td style="padding:6px 0;font-size:13px;color:#666;width:120px;">Where</td>
+        <td style="padding:6px 0;font-size:13px;">{{.Site}}</td>
+      </tr>
+{{end}}{{if .Phone}}      <tr>
+        <td style="padding:6px 0;font-size:13px;color:#666;width:120px;">Phone</td>
+        <td style="padding:6px 0;font-size:13px;">{{if .PhoneDial}}<a href="tel:{{.PhoneDial}}">{{.Phone}}</a>{{else}}{{.Phone}}{{end}}</td>
+      </tr>
+{{end}}      <tr>
+        <td style="padding:6px 0;font-size:13px;color:#666;width:120px;">Email</td>
+        <td style="padding:6px 0;font-size:13px;">{{.CustomerEmail}}</td>
+      </tr>
+    </table>
+    <table cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
+      <tr><td style="background-color:#C0271D;border-radius:6px;padding:12px 32px;text-align:center;">
+        <a href="{{.LinkURL}}" style="color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;">See the job</a>
+      </td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="background-color:#F5F0E6;padding:16px 24px;text-align:center;font-size:12px;color:#666;">
+    {{.StoreName}} &middot; Service
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>{{end}}

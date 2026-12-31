@@ -771,6 +771,12 @@ const (
 	// MaintenanceScopeBookable — covered work inside its lead window with no
 	// ticket against it yet. What the daily sweep opens routine tickets for.
 	MaintenanceScopeBookable MaintenanceScope = "bookable"
+	// MaintenanceScopeUnannounced — inside its lead window and not yet on a
+	// notice. What the daily run tells clients and technicians about.
+	MaintenanceScopeUnannounced MaintenanceScope = "unannounced"
+	// MaintenanceScopeNeedsCall — the client was written to and said no, could
+	// not be reached, or has gone quiet.
+	MaintenanceScopeNeedsCall MaintenanceScope = "needs_call"
 	// MaintenanceScopeHistory — what has been done and skipped.
 	MaintenanceScopeHistory MaintenanceScope = "history"
 )
@@ -781,6 +787,8 @@ type MaintenanceFilter struct {
 	CustomerID  *uuid.UUID
 	EquipmentID *uuid.UUID
 	PlanID      *uuid.UUID
+	// NoticeID narrows to the jobs one notice covers.
+	NoticeID *uuid.UUID
 	// From and To bound due_on. The calendar sets both to a month; the due list
 	// leaves them zero.
 	From time.Time
@@ -846,6 +854,17 @@ func maintenanceWhere(f MaintenanceFilter) (string, []any) {
 			"d.due_on <= "+nowArg()+" + (t.lead_days * INTERVAL '1 day')",
 			"a.under_contract",
 			"(a.contract_ends_on IS NULL OR a.contract_ends_on >= d.due_on)")
+	case MaintenanceScopeUnannounced:
+		where = append(where, "d.status = 'pending'", "n.id IS NULL",
+			"d.due_on <= "+nowArg()+" + (t.lead_days * INTERVAL '1 day')")
+	case MaintenanceScopeNeedsCall:
+		// domain.ServiceNotice.NeedsCall in SQL, measured against the clock
+		// rather than f.Now: the five days run from the minute the mail went,
+		// and f.Now is a calendar day.
+		args = append(args, time.Now().Add(-domain.ServiceNoticeSilentAfter))
+		where = append(where, "d.status = 'pending'", fmt.Sprintf(
+			"(n.response = 'declined' OR (n.response IS NULL AND ((n.send_failed_at IS NOT NULL AND n.seen_at IS NULL) OR n.client_sent_at < $%d)))",
+			len(args)))
 	case MaintenanceScopeUncovered:
 		// ticket_id IS NULL, exactly as Bookable carries it. This is the call
 		// list: once somebody has rung the cafe and booked the visit, the row
@@ -866,6 +885,9 @@ func maintenanceWhere(f MaintenanceFilter) (string, []any) {
 	}
 	if f.PlanID != nil {
 		add("a.plan_id = $%d", *f.PlanID)
+	}
+	if f.NoticeID != nil {
+		add("ni.notice_id = $%d", *f.NoticeID)
 	}
 	if !f.From.IsZero() {
 		add("d.due_on >= $%d", f.From)
@@ -897,18 +919,27 @@ const maintenanceRowColumns = maintenanceDueColumns + `,
 	a.plan_id, pl.name,
 	a.under_contract, a.contract_ends_on,
 	e.customer_id, COALESCE(NULLIF(c.company_name, ''), TRIM(c.first_name || ' ' || c.last_name), c.email),
-	e.make, e.model, e.serial_number, e.status, e.warranty_expires_on, e.address_id`
+	e.make, e.model, e.serial_number, e.status, e.warranty_expires_on, e.address_id,
+	e.technician_id, COALESCE(tech.name, ''), COALESCE(c.phone, ''),
+	n.id, n.client_sent_at, n.send_failed_at, n.seen_at, COALESCE(n.response, ''),
+	n.responded_at, COALESCE(n.preferred_days, ''), COALESCE(n.response_note, '')`
 
 const maintenanceRowFrom = ` FROM service_maintenance_due d
 	JOIN service_plan_tasks t ON t.id = d.task_id
 	JOIN equipment_service_plans a ON a.id = d.assignment_id
 	JOIN service_plans pl ON pl.id = a.plan_id
 	JOIN equipment e ON e.id = d.equipment_id
-	JOIN customers c ON c.id = e.customer_id`
+	JOIN customers c ON c.id = e.customer_id
+	LEFT JOIN technicians tech ON tech.id = e.technician_id
+	-- At most one row each: due_id is service_notice_items' primary key.
+	LEFT JOIN service_notice_items ni ON ni.due_id = d.id
+	LEFT JOIN service_notices n ON n.id = ni.notice_id`
 
 func scanMaintenanceRow(row rowScanner) (*domain.MaintenanceDueRow, error) {
 	var r domain.MaintenanceDueRow
-	var status, equipmentStatus string
+	var status, equipmentStatus, response string
+	var noticeID *uuid.UUID
+	var n domain.ServiceNotice
 	if err := row.Scan(
 		&r.ID, &r.AssignmentID, &r.TaskID, &r.EquipmentID, &r.DueOn, &status,
 		&r.CompletedOn, &r.CompletedByStaffID, &r.TicketID, &r.Notes, &r.CreatedAt, &r.UpdatedAt,
@@ -918,11 +949,19 @@ func scanMaintenanceRow(row rowScanner) (*domain.MaintenanceDueRow, error) {
 		&r.CustomerID, &r.CustomerName,
 		&r.EquipmentMake, &r.EquipmentModel, &r.EquipmentSerial, &equipmentStatus,
 		&r.EquipmentWarrantyEnds, &r.AddressID,
+		&r.TechnicianID, &r.TechnicianName, &r.CustomerPhone,
+		&noticeID, &n.ClientSentAt, &n.SendFailedAt, &n.SeenAt, &response,
+		&n.RespondedAt, &n.PreferredDays, &n.ResponseNote,
 	); err != nil {
 		return nil, err
 	}
 	r.Status = domain.MaintenanceStatus(status)
 	r.EquipmentStatus = domain.EquipmentStatus(equipmentStatus)
+	if noticeID != nil {
+		n.ID = *noticeID
+		n.Response = domain.ServiceNoticeResponse(response)
+		r.Notice = &n
+	}
 	return &r, nil
 }
 

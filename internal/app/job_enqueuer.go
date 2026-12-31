@@ -51,4 +51,9 @@ type JobEnqueuer interface {
 	// reported a broken machine. urgent skips the quiet-hours deferral, which
 	// is what a machine that is down right now is for.
 	EnqueueServiceTicketOpened(ctx context.Context, tx pgx.Tx, ticketID uuid.UUID, urgent bool) error
+	// EnqueueServiceNotice emails a maintenance notice. now skips the overnight
+	// hold, for one a person has just asked to send.
+	EnqueueServiceNotice(ctx context.Context, tx pgx.Tx, noticeID uuid.UUID, now bool) error
+	// EnqueueServiceNoticeReply tells the technician what the client answered.
+	EnqueueServiceNoticeReply(ctx context.Context, tx pgx.Tx, noticeID uuid.UUID) error
 }

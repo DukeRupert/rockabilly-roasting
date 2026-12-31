@@ -595,6 +595,25 @@ var (
 	ErrPlanAssignmentEnded    = errors.New("that plan has already been taken off this machine")
 
 	ErrMaintenanceNotFound = errors.New("scheduled maintenance not found")
+
+	ErrTechnicianNotFound     = errors.New("technician not found")
+	ErrTechnicianNameRequired = errors.New("who is it? give the technician a name")
+	ErrTechnicianEmailInvalid = errors.New("give the technician one email address, like pat@example.com")
+	ErrTechnicianEmailTaken   = errors.New("there is already a technician with that email address")
+
+	ErrServiceNoticeNotFound        = errors.New("service notice not found")
+	ErrInvalidServiceNoticeResponse = errors.New("choose yes or not now")
+	// ErrServiceNoticeAccepted guards the one answer that cannot be taken back
+	// from the page: a visit is already being arranged.
+	ErrServiceNoticeAccepted = errors.New("this visit has already been agreed to")
+	ErrServiceNoticeClosed   = errors.New("that service has already been taken care of")
+	ErrServiceNoticeSending  = errors.New("that notice is already on its way")
+	ErrServiceNoticesOff     = errors.New("client notices are switched off in Settings, Service")
+	// ErrServiceNoticesNotConfigured stops the switch being turned on where it
+	// would send nothing: every notice carries a signed link.
+	ErrServiceNoticesNotConfigured = errors.New("client notices need ORDER_ACTION_SECRET set on the server first")
+
+	ErrNameplateUnreadable = errors.New("could not read a nameplate in that photo, so try a closer, straighter shot or type the details in")
 	// ErrMaintenanceAlreadyClosed makes the double submit safe: the second
 	// click finds the item already done and says so, rather than writing a
 	// second follow-on occurrence.

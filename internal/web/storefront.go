@@ -984,6 +984,7 @@ func (d *Deps) handleStorefrontProduct(w http.ResponseWriter, r *http.Request) {
 			if txErr != nil {
 				return txErr
 			}
+			domain.SortPlansByInterval(plans)
 		}
 
 		// Get options with values.

@@ -42,7 +42,7 @@ Tick the checkboxes on one or more rows (or the header checkbox to select the wh
 
 - **Print invoices** -- opens a print-ready invoice for each selected order in a new tab.
 
-Buying shipping labels in bulk is **not** here — it lives on the [Fulfillment](fulfillment.md) page, grouped by shipping method. The Orders bulk bar is for documents and lookup only.
+Buying shipping labels and marking orders fulfilled or shipped in bulk are **not** here — they live on the [Fulfillment](fulfillment.md) page, grouped by shipping method. The Orders bulk bar is for documents and lookup only.
 
 ### Pagination
 

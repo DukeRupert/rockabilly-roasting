@@ -29,10 +29,14 @@ The bulk verbs available depend on the section's shipping method:
 
 | Section | Bulk verbs |
 |---------|-----------|
-| **Ship via carrier** | Print packing slips · Print invoices · pick a carrier service and **Buy labels** (charges your Shippo account) |
-| **Pickup** | Print packing slips · **Mark ready for pickup** (emails the customer) · **Mark picked up** |
-| **Local delivery** | Print packing slips · **Out for delivery** (emails the customer) |
-| **No shipping method** | Print packing slips · Print invoices |
+| **Ship via carrier** | Print packing slips · **Mark fulfilled** · **Mark shipped** (emails tracking to customers whose order has a label) · Print invoices · pick a carrier service and **Buy labels** (charges your Shippo account) |
+| **Pickup** | Print packing slips · **Mark fulfilled** · **Mark ready for pickup** (emails the customer) · **Mark picked up** |
+| **Local delivery** | Print packing slips · **Mark fulfilled** · **Out for delivery** (emails the customer) |
+| **No shipping method** | Print packing slips · **Mark fulfilled** · Print invoices |
+
+**Mark fulfilled** and **Mark shipped** are on the retail queue only. The number on each button is how many of the selected orders it will change: Mark fulfilled takes paid orders that aren't fulfilled yet, and Mark shipped takes fulfilled ones. The rest are left alone.
+
+**Your selection is kept.** After a status change, the orders you picked stay ticked as long as they are still on the tab, so you can mark a batch fulfilled and then mark the same batch shipped. Shipped orders leave the queue for the **Shipped** tab. Buying labels does not keep the selection, so the same labels aren't bought twice. Buy them before you mark the batch fulfilled and shipped, or the customers get no tracking email.
 
 After a bulk verb runs, a banner at the top of the page summarizes the result — how many succeeded, and a linked per-order list of any that were skipped (with the reason) so you can jump in and fix them.
 
@@ -61,7 +65,7 @@ Action views show up to 100 grouped orders per page; flat lookup views show 25 p
 
 ## Daily Fulfillment Workflow
 
-For volume, work straight from the grouped queue: select a batch within a shipping-method section and use that section's bulk verb (Buy labels, Mark ready for pickup, Mark picked up, Out for delivery). The per-order steps below describe the same transitions from an individual order's detail page — useful for one-offs or when you need to review an order before acting.
+For volume, work straight from the grouped queue: select a batch within a shipping-method section and use that section's bulk verb (Buy labels, Mark fulfilled, Mark shipped, Mark ready for pickup, Mark picked up, Out for delivery). The per-order steps below describe the same transitions from an individual order's detail page — useful for one-offs or when you need to review an order before acting.
 
 The typical order fulfillment process follows these steps:
 

@@ -21,11 +21,21 @@ func batchRow(status domain.FulfillmentStatus, method domain.ShippingMethod) Ord
 func TestFulfillmentGroupAlpineState_SelectionAndEligibility(t *testing.T) {
 	todo := batchRow(domain.FulfillmentStatusUnfulfilled, domain.ShippingMethodShipped)
 	packed := batchRow(domain.FulfillmentStatusFulfilled, domain.ShippingMethodShipped)
-	got := fulfillmentGroupAlpineState(FulfillmentGroup{Rows: []OrderRow{todo, packed}},
+	packed.LabelBought = true
+	unlabeled := batchRow(domain.FulfillmentStatusFulfilled, domain.ShippingMethodShipped)
+	got := fulfillmentGroupAlpineState(FulfillmentGroup{Rows: []OrderRow{todo, packed, unlabeled}},
 		map[uuid.UUID]bool{packed.Order.ID: true, uuid.New(): true})
 	assert.Contains(t, got, `selected: ["`+packed.Order.ID.String()+`"],`, "an order no longer listed is not selected")
 	assert.Contains(t, got, `fulfillable: ["`+todo.Order.ID.String()+`"],`)
-	assert.Contains(t, got, `shippable: ["`+packed.Order.ID.String()+`"],`)
+	assert.Contains(t, got, `shippable: ["`+packed.Order.ID.String()+`"],`, "only the packed order with a label")
+}
+
+// "Shipped" is a status; as the name of a method it read as already sent.
+func TestShippingMethodLabel_CarrierIsNotCalledShipped(t *testing.T) {
+	var b bytes.Buffer
+	require.NoError(t, ShippingMethodBadge(domain.ShippingMethodShipped).Render(context.Background(), &b))
+	assert.Contains(t, b.String(), "Carrier")
+	assert.NotContains(t, b.String(), "Shipped")
 }
 
 func TestFulfillmentBatchVerbs_WhereTheyShow(t *testing.T) {

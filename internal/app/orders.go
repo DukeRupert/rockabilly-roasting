@@ -1467,11 +1467,22 @@ func (s *OrderService) FulfillBatch(ctx context.Context, pool *pgxpool.Pool, ids
 }
 
 // ShipBatch applies ShipOrder to each ID independently. Same per-order
-// independence and ordering guarantees as MarkPickedUpBatch. Each order with a
-// tracked label enqueues its shipped email in its own tx.
+// independence and ordering guarantees as MarkPickedUpBatch. Each order
+// enqueues its shipped email in its own tx.
+//
+// Unlike ShipOrder it refuses an order with no live label: in a batch, a
+// missing label is a parcel nobody noticed. An order going out on a label
+// bought elsewhere is marked shipped on its own page.
 func (s *OrderService) ShipBatch(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, actor Actor) (BatchOutcome, error) {
 	return s.runBulkOrderVerb(ctx, pool, ids, func(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
-		_, err := s.ShipOrder(ctx, tx, id, actor)
+		labeled, err := s.shipments.ListOrdersWithLiveLabel(ctx, tx, []uuid.UUID{id})
+		if err != nil {
+			return err
+		}
+		if !labeled[id] {
+			return fmt.Errorf("no shipping label bought: %w", ErrInvalidOrderStatus)
+		}
+		_, err = s.ShipOrder(ctx, tx, id, actor)
 		return err
 	})
 }

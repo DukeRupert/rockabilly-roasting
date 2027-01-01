@@ -201,6 +201,14 @@ func (d *Deps) renderFulfillmentList(w http.ResponseWriter, r *http.Request, cha
 			}
 		}
 
+		labeled, txErr := d.FulfillmentService.ListOrdersWithLiveLabel(ctx, tx, orderIDs)
+		if txErr != nil {
+			return txErr
+		}
+		for i := range rows {
+			rows[i].LabelBought = labeled[rows[i].Order.ID]
+		}
+
 		// Colors retail rows by type. Wholesale has no subscriptions to flag.
 		if channel == domain.OrderChannelRetail {
 			subscriptionOrders, subErr := d.SubscriptionService.SubscriptionOrderFlags(ctx, tx, orders)

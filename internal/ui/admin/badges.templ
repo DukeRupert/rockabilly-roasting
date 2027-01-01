@@ -167,7 +167,7 @@ func ShippingMethodTooltip(method domain.ShippingMethod) string {
 	case domain.ShippingMethodLocalDelivery:
 		return "Hand-delivered in the local area."
 	case domain.ShippingMethodShipped:
-		return "Ships via carrier."
+		return "To be sent by carrier (needs a shipping label)."
 	}
 	return ""
 }
@@ -472,7 +472,7 @@ func shippingMethodBadgeClasses(method domain.ShippingMethod) string {
 	case domain.ShippingMethodLocalDelivery:
 		return "badge badge-dot badge-teal"
 	case domain.ShippingMethodShipped:
-		return "badge badge-dot badge-green-solid"
+		return "badge badge-dot badge-indigo"
 	default:
 		return "badge badge-dot badge-grey"
 	}
@@ -485,7 +485,9 @@ func shippingMethodLabel(method domain.ShippingMethod) string {
 	case domain.ShippingMethodLocalDelivery:
 		return "Local Delivery"
 	case domain.ShippingMethodShipped:
-		return "Shipped"
+		// Not "Shipped": that is a fulfillment status, and staff read it as
+		// already sent.
+		return "Carrier"
 	default:
 		return string(method)
 	}

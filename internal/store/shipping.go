@@ -507,6 +507,30 @@ func (s *ShippingStore) ListOrdersWithFailedLabelAttempts(ctx context.Context, t
 	return out, rows.Err()
 }
 
+// ListOrdersWithLiveLabel returns the subset of orderIDs that have a live
+// shipping label, by domain.Shipment.BlocksRebuy: one bought and not refunded.
+func (s *ShippingStore) ListOrdersWithLiveLabel(ctx context.Context, tx pgx.Tx, orderIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	out := make(map[uuid.UUID]bool)
+	if len(orderIDs) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT order_id, refund_status FROM shipments WHERE order_id = ANY($1)`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list orders with a live label: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sh domain.Shipment
+		if err := rows.Scan(&sh.OrderID, &sh.RefundStatus); err != nil {
+			return nil, fmt.Errorf("scan shipment row: %w", err)
+		}
+		if sh.BlocksRebuy() {
+			out[sh.OrderID] = true
+		}
+	}
+	return out, rows.Err()
+}
+
 // failedLabelOrdersCTE is the shared body behind CountFailedLabelOrdersByChannel
 // and ListFailedLabelOrders. It finds every order whose most recent buy_label
 // job ended in a terminal failure (cancelled or discarded) and that still needs

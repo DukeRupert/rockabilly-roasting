@@ -16,7 +16,7 @@ The order table displays:
 |--------|-------------|
 | **Order** | Order number (e.g., `RR-10042`), a **Wholesale** tag for B2B accounts, and the customer's name and email. Click anywhere in the row to open the order detail page. |
 | **State** | A single status badge. For cancelled, refunded, on-hold, and pending orders it shows the **order status**; otherwise it shows the **fulfillment status** (the actionable signal). A red **Label failed** badge appears if the most recent label purchase failed. |
-| **Shipping** | Shipping method: Pickup, Local Delivery, or Shipped. Hidden below large screens. |
+| **Shipping** | Shipping method: Pickup, Local Delivery, or Carrier (to be sent by mail; the State column says whether it has gone). Hidden below large screens. |
 | **Total** | Order total plus a payment-status chip (paid, awaiting, refunded, etc.). |
 | **Placed** | Relative date the order was placed ("Today 3:04 PM", "Yesterday", "3d ago"). Non-terminal orders sitting 48h+ turn rust with a flag on the row's leading edge. Hidden on small screens. |
 
@@ -79,7 +79,7 @@ The detail page has a "Guided actions" block; which buttons appear depends on th
 | Button | When it appears | What it does |
 |--------|----------------|--------------|
 | **Fulfill Order** | Payment captured, fulfillment is "unfulfilled", order not cancelled/refunded | Marks the order fulfilled and changes order status to "processing" |
-| **Buy Label** / **Retry Buy Label** | Carrier ("Shipped") order, payment captured, no existing shipment/in-flight attempt | Pick a USPS service and enqueue a label-purchase job (no dimensions form; see Fulfillment guide). "Retry" shows after a failed attempt |
+| **Buy Label** / **Retry Buy Label** | Carrier order, payment captured, no existing shipment/in-flight attempt | Pick a USPS service and enqueue a label-purchase job (no dimensions form; see Fulfillment guide). "Retry" shows after a failed attempt |
 | **Mark as Paid** | Wholesale order not yet paid, or an unpaid retail order staff typed in | Records a payment taken outside Stripe. No card is charged |
 | **Mark Shipped** | Carrier order, fulfillment is "fulfilled", not cancelled/refunded | Marks the order shipped and changes order status to "complete" |
 | **Mark Ready for Pickup** | Pickup order, unfulfilled or fulfilled | Sets fulfillment to "ready for pickup" and emails the customer |
@@ -101,7 +101,7 @@ Three summary cards appear below the actions:
 
 If applicable, a card shows:
 
-- **Shipping method** (Pickup, Local Delivery, or Shipped)
+- **Shipping method** (Pickup, Local Delivery, or Carrier)
 - **Requested delivery date** (for wholesale/B2B orders)
 - **PO number** (customer purchase order reference)
 

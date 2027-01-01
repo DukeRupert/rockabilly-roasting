@@ -23,6 +23,9 @@ type OrderRow struct {
 	CustomerEmail string
 	AccountType   domain.AccountType
 	LabelFailed   bool
+	// LabelBought marks an order with a live shipping label. Only the
+	// fulfillment queue fills it in.
+	LabelBought bool
 	// AccountPastDue flags an order whose customer has invoices past terms —
 	// staff hold new fulfillment for that account until the balance clears.
 	AccountPastDue bool
@@ -411,11 +414,9 @@ templ orderCardList(props OrderListProps) {
 						<div class="mt-2 flex flex-wrap items-center gap-1.5">
 							@orderRowStateBadges(row)
 							if row.Order.ShippingMethod != "" {
-								<!-- "Shipped" is a shipping *method* here, not a
-								     fulfillment state. In the table the "Shipping"
-								     column header says so; a card has no header, and
-								     "Unfulfilled · Shipped" side by side reads as a
-								     contradiction — so the card carries the word. -->
+								<!-- The table's "Shipping" column header says what
+								     this badge is; a card has no header, so it
+								     carries the word. -->
 								<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
 									<span class="label-font text-[0.65rem] text-rr-muted">Via</span>
 									@ShippingMethodBadge(row.Order.ShippingMethod)
